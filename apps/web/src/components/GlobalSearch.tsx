@@ -220,17 +220,15 @@ export function GlobalSearch({
   const { index: subjects } = useSubjectIndex();
 
   const allRows = useMemo<readonly Row[]>(() => {
-    const destinations = DESTINATIONS.map(
-      (item): Row => ({
-        key: `page:${item.to}`,
-        to: item.to,
-        title: item.title,
-        description: item.description,
-        icon: item.icon,
-        group: item.group,
-        keywords: item.keywords,
-      }),
-    );
+    const destinations = DESTINATIONS.map((item): Row => ({
+      key: `page:${item.to}`,
+      to: item.to,
+      title: item.title,
+      description: item.description,
+      icon: item.icon,
+      group: item.group,
+      keywords: item.keywords,
+    }));
 
     const courses = [...subjects.values()]
       .map((identity): Row => {

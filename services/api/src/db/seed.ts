@@ -287,7 +287,6 @@ export async function seed(sql: Sql): Promise<SeedSummary> {
       terms_note = EXCLUDED.terms_note
   `;
 
-
   /*
    * THE SOURCE THE CATALOGUE CRAWLER ACTUALLY USES.
    *
@@ -365,7 +364,6 @@ export async function seed(sql: Sql): Promise<SeedSummary> {
       terms_note = EXCLUDED.terms_note,
       notes = EXCLUDED.notes
   `;
-
 
   /*
    * THE SIX SOURCE FAMILIES, REGISTERED AND REFUSED (Phase 7C §3, §5, §103).

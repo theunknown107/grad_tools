@@ -225,8 +225,8 @@ export function ExamsPage() {
             ))}
           </Rows>
           <p className={styles.note}>
-            <Icon name="info" size="nav" /> You added these. GradTools does not download
-            examination time tables, so nothing here updates on its own.
+            <Icon name="info" size="nav" /> You added these. GradTools does not download examination
+            time tables, so nothing here updates on its own.
           </p>
         </Panel>
       )}

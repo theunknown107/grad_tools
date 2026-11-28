@@ -241,7 +241,9 @@ describe('a saved result', () => {
     expect(within(detail as HTMLElement).getByText(/not applicable/i)).toBeTruthy();
     expect(within(detail as HTMLElement).queryByText(/0 \/ 50/)).toBeNull();
 
-    const backlog = within(detail as HTMLElement).getByText('Backlog').closest('div');
+    const backlog = within(detail as HTMLElement)
+      .getByText('Backlog')
+      .closest('div');
     expect(backlog?.textContent).toMatch(/No$/);
   });
 

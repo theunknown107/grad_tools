@@ -68,7 +68,8 @@ export function AnnouncementsPage() {
   const needle = query.trim().toLowerCase();
   const shown = (onlyRelevant ? sorted.filter((item) => isRelevant(item, context)) : sorted).filter(
     (item) =>
-      needle === '' || `${item.title} ${item.body ?? ''} ${item.publisher}`.toLowerCase().includes(needle),
+      needle === '' ||
+      `${item.title} ${item.body ?? ''} ${item.publisher}`.toLowerCase().includes(needle),
   );
 
   /*
@@ -178,7 +179,6 @@ export function AnnouncementsPage() {
               },
             ]}
           />
-
         </div>
 
         {/*

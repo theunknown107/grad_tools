@@ -314,7 +314,6 @@ export function DashboardPage() {
           */}
           <Snapshot stats={statistics} attendance={thisSemester} />
 
-
           {/*
             THE DESIGN'S ORDER: what needs attention, then what is on today,
             then what changed. It ran Today, calendar, attention — which opens

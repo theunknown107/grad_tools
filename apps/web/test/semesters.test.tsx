@@ -87,7 +87,9 @@ describe('the degree screen', () => {
     // option, and the card's label carries the state as well as the number.
     expect(await screen.findByRole('button', { name: /^Semester 1,/ })).toBeTruthy();
     for (const number of [2, 3, 4, 5, 6, 7, 8]) {
-      expect(screen.getByRole('button', { name: new RegExp(`^Semester ${String(number)},`) })).toBeTruthy();
+      expect(
+        screen.getByRole('button', { name: new RegExp(`^Semester ${String(number)},`) }),
+      ).toBeTruthy();
     }
   });
 
@@ -119,9 +121,7 @@ describe('the degree screen', () => {
      * exactly one semester carries each lifecycle state.
      */
     await screen.findByRole('button', { name: /^Semester 1,/ });
-    const panel = screen
-      .getByRole('heading', { name: 'Semester progression' })
-      .closest('section');
+    const panel = screen.getByRole('heading', { name: 'Semester progression' }).closest('section');
     expect(panel).not.toBeNull();
 
     const pills = (label: string) =>

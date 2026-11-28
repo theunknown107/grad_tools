@@ -312,7 +312,6 @@ export function TimetablePage() {
     setFaculty('');
   };
 
-
   /*
    * -----------------------------------------------------------------------
    * WHICH TIMETABLE AM I LOOKING AT? (§23, §24)
@@ -515,9 +514,7 @@ export function TimetablePage() {
                     while it is Monday invites recording attendance for a class
                     that has not happened (§10, §30).
                   */
-                  {...(activeDay === todayName
-                    ? { outcomeOf, onMark: setOutcome, holiday }
-                    : {})}
+                  {...(activeDay === todayName ? { outcomeOf, onMark: setOutcome, holiday } : {})}
                   onEdit={editSlot}
                   onRemove={remove}
                 />
