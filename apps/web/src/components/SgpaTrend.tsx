@@ -235,7 +235,8 @@ export function SgpaTrend({
       <figcaption className={styles.caption}>
         Scale starts at 4.0, the lowest passing grade point (22OB 6.1). Semesters without a
         computable SGPA are left blank rather than joined.
-        {cumulative.length > 0 && ' The dashed line is the cumulative standing after each semester.'}
+        {cumulative.length > 0 &&
+          ' The dashed line is the cumulative standing after each semester.'}
       </figcaption>
     </figure>
   );

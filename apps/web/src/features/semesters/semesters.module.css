@@ -241,11 +241,7 @@
    * there is no stacking order to get wrong.
    */
   background:
-    linear-gradient(
-        to left,
-        color-mix(in oklab, var(--accent-weak) 50%, transparent),
-        transparent
-      )
+    linear-gradient(to left, color-mix(in oklab, var(--accent-weak) 50%, transparent), transparent)
       right / 33% 100% no-repeat,
     var(--surface);
   border: 1px solid var(--border);

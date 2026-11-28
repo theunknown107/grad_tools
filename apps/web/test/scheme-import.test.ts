@@ -450,7 +450,9 @@ describe('a row whose code cell names more than one code', () => {
    * EVERY VALUE IS SYNTHETIC.
    */
   it('reads a cell that slashes two whole codes together', () => {
-    const parsed = parseScheme(page(row(322, 'BQQ358x/BQQL358x', 'Invented Enhancement Course', 1)));
+    const parsed = parseScheme(
+      page(row(322, 'BQQ358x/BQQL358x', 'Invented Enhancement Course', 1)),
+    );
 
     expect(parsed.courses.map((course) => [course.code, course.viaAlternativeTo])).toEqual([
       ['BQQ358x', null],
@@ -524,9 +526,11 @@ describe('a code cell the PDF broke apart', () => {
       { text: '456x', x: COL.code + 21, y: 322, width: 21, height: HEIGHT },
     ];
     const parsed = parseScheme(
-      page([...row(322, 'BQQIGNORED', 'Invented Enhancement Course', 1), ...pieces].filter(
-        (item) => item.text !== 'BQQIGNORED',
-      )),
+      page(
+        [...row(322, 'BQQIGNORED', 'Invented Enhancement Course', 1), ...pieces].filter(
+          (item) => item.text !== 'BQQIGNORED',
+        ),
+      ),
     );
 
     expect(parsed.courses.map((course) => course.code)).toEqual(['BQQ456x']);
@@ -541,9 +545,11 @@ describe('a code cell the PDF broke apart', () => {
       { text: '456x', x: COL.code + 60, y: 322, width: 21, height: HEIGHT },
     ];
     const parsed = parseScheme(
-      page([...row(322, 'BQQIGNORED', 'Invented Course', 1), ...pieces].filter(
-        (item) => item.text !== 'BQQIGNORED',
-      )),
+      page(
+        [...row(322, 'BQQIGNORED', 'Invented Course', 1), ...pieces].filter(
+          (item) => item.text !== 'BQQIGNORED',
+        ),
+      ),
     );
     expect(parsed.courses).toHaveLength(0);
   });
@@ -670,7 +676,11 @@ describe('a credit the row prints off its own baseline', () => {
       at('50', COL.see, 322),
     ];
     const parsed = parseScheme(
-      page(row(398, 'BQQ400', 'Invented Course Zero', 3), row(360, 'BQQ401', 'Invented Course One', 4), bare),
+      page(
+        row(398, 'BQQ400', 'Invented Course Zero', 3),
+        row(360, 'BQQ401', 'Invented Course One', 4),
+        bare,
+      ),
     );
     expect(parsed.courses.map((course) => course.code)).not.toContain('BQQ403');
   });

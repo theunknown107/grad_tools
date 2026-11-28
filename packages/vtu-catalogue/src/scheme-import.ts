@@ -221,7 +221,9 @@ function joinCodeCells(items: readonly PositionedText[]): PositionedText[] {
   /* ---- One baseline, no gaps ------------------------------------------- */
   const rows: PositionedText[][] = [];
   for (const item of [...usable].sort((a, b) => b.y - a.y || a.x - b.x)) {
-    const row = rows.find((candidate) => Math.abs((candidate[0] as PositionedText).y - item.y) <= line * 0.5);
+    const row = rows.find(
+      (candidate) => Math.abs((candidate[0] as PositionedText).y - item.y) <= line * 0.5,
+    );
     if (row === undefined) rows.push([item]);
     else row.push(item);
   }
@@ -245,7 +247,13 @@ function joinCodeCells(items: readonly PositionedText[]): PositionedText[] {
         const first = parts[0] as PositionedText;
         const last = parts[parts.length - 1] as PositionedText;
         for (const part of parts) consumed.add(part);
-        joined.push({ text, x: first.x, y: first.y, width: last.x + last.width - first.x, height: first.height });
+        joined.push({
+          text,
+          x: first.x,
+          y: first.y,
+          width: last.x + last.width - first.x,
+          height: first.height,
+        });
         break;
       }
     }
