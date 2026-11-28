@@ -21,14 +21,14 @@ flowchart LR
 
   subgraph server["API service (trusted)"]
     api["Express API<br/><code>services/api</code>"]
-    monitor["VTU source monitor<br/>scheduled, default every 60 min<br/><code>services/api/src/monitor</code>"]
+    monitor["Notice monitor worker<br/>runs over supplied snapshots<br/><code>services/api/src/monitor</code>"]
     docai["Document-AI fallback router<br/>free-tier, zero-retention providers only<br/><code>services/api/src/documents</code>"]
   end
 
   refdb[("Reference database<br/>schemes, courses, VTU notices<br/><code>DATABASE_URL</code>")]
   clouddb[("Student cloud database<br/>Supabase Postgres, RLS<br/><code>SUPABASE_DB_URL</code>")]
   clerk["Clerk<br/>sign-in"]
-  vtu["VTU websites<br/>(external, untrusted)"]
+  vtu["VTU websites<br/>(external; linked to, not fetched at runtime)"]
   llm["AI document providers<br/>(external, optional)"]
 
   student --> web
@@ -41,8 +41,9 @@ flowchart LR
   api -- "verifies session" --> clerk
   api --> refdb
   api --> clouddb
-  monitor -- "fetch notices, circulars" --> vtu
+  monitor -. "live fetch: not implemented,<br/>blocked until VTU terms are reviewed" .-x vtu
   monitor --> refdb
+  web -. "outbound links only" .-> vtu
   api --> docai
   docai -.-> llm
 ```
@@ -82,8 +83,8 @@ sequenceDiagram
 
 ```mermaid
 flowchart TB
-  sched["Scheduler<br/><code>monitor/schedule.ts</code><br/>min 5 min, default 60 min"]
-  acquire["Acquire<br/>fetch VTU pages and documents<br/><code>monitor/acquire.ts</code>, <code>sources/fetch.ts</code>"]
+  sched["Worker schedule<br/><code>scripts/vtu-monitor.ts</code>, <code>monitor/schedule.ts</code><br/>min 5 min, default 60 min"]
+  acquire["Acquire<br/>supplied snapshot only; live fetch refused<br/><code>monitor/acquire.ts</code>"]
   classify["Classify notice<br/><code>monitor/classify.ts</code>"]
   applic["Decide who it applies to<br/><code>monitor/applicability.ts</code>"]
   store[("Reference DB<br/><code>monitor/store.ts</code>")]
@@ -98,6 +99,13 @@ flowchart TB
   inbox --> bell --> stream --> app
   applic -- "audience unresolved" --> held["Listed in the app,<br/>never sent as a notification"]
 ```
+
+**GradTools does not fetch anything from VTU at runtime.** `acquireLive` is
+always refused: every source in the registry has `terms_status = unknown`, a
+database CHECK constraint keeps it that way until someone reviews VTU's terms of
+use, and no live adapter is implemented behind that gate. The monitor processes
+snapshots an operator supplies. Course catalogues, college and branch lists were
+bundled from one-time, supervised retrievals.
 
 The monitor runs as a separate worker process. A notification is committed to
 the inbox before the doorbell rings, so a dropped connection loses nothing: the
