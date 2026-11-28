@@ -6,6 +6,34 @@ Built for students following the **VTU 2022 scheme (22OB)**.
 
 > GradTools is an independent student project. It is not affiliated with, endorsed by, or connected to Visvesvaraya Technological University.
 
+## GradTools in Action
+
+These screenshots and recordings show what GradTools looks like in use: a student's results, SGPA and CGPA, attendance and timetable in one place, with academic figures that show the regulation clause they come from.
+
+> **Source revision.** The media below was captured from the GradTools application at revision [`148046d`](https://github.com/theunknown107/grad_tools/commit/148046d) (27 November 2026), which is later than the milestone this README describes. Some screens it shows, such as document import and the account pages, are not part of the code on this branch; the [Status](#status) section below describes what this branch contains.
+>
+> **Synthetic data.** Every screen shows an invented "Demo Student". All grades, marks, attendance figures and timetable entries are made up, and no real student information appears.
+
+<p>
+  <a href="docs/media/screenshots/dashboard-desktop.webp"><img src="docs/media/screenshots/dashboard-desktop.webp" alt="GradTools dashboard for an invented demo student: CGPA 8.40, percentage 84.0% labelled CGPA × 10 (22OB 6.7), credits, backlogs, attendance and an SGPA progression chart"></a>
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><a href="docs/media/screenshots/attendance.webp"><img src="docs/media/screenshots/attendance.webp" alt="Attendance page: the 85% rule from 22OB 3.7, overall attendance and today's classes"></a><br><sub>Attendance against the 85% rule</sub></td>
+    <td width="50%"><a href="docs/media/screenshots/result-details.webp"><img src="docs/media/screenshots/result-details.webp" alt="Semester 4 result: SGPA, credits, grade points and the course table"></a><br><sub>One semester's results, course by course</sub></td>
+  </tr>
+</table>
+
+Workflow recordings (GIF, about 11–12 seconds each):
+
+- [Importing a result card](docs/media/demos/result-import.gif): the document is read on the device, reviewed course by course and saved only after confirmation.
+- [Marking attendance](docs/media/demos/attendance-management.gif): marking a class updates the course from 78.6% to 79.1%, and Undo restores it.
+- [Following a figure back to its rule](docs/media/demos/academic-performance.gif): from a semester's results to SGPA and CGPA, the formula tooltip citing 22OB 6.6, and the percentage rule 22OB 6.7.
+- [Moving around the timetable](docs/media/demos/timetable-navigation.gif): week view, day view and back.
+
+The [complete media gallery](docs/media/README.md) has all twelve screenshots, including mobile and dark-theme views, and describes how each was captured.
+
 ## Status
 
 **Milestone M3 complete.** The rules engine and the experimental vertical slice are built and browser-accessible. There is no API, no database, no authentication and no deployment yet: those are later, individually approved milestones.
