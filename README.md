@@ -1,77 +1,88 @@
 # GradTools
 
-A student-facing academic utility layer that brings routine academic workflows and information into one place.
+GradTools is a local-first academic companion for students under VTU's 2022
+scheme (22OB). It shows how each SGPA, CGPA, attendance or eligibility figure
+was worked out and which regulation clause it comes from.
 
-Built for students following the **VTU 2022 scheme (22OB)**.
+> GradTools is an independent student project. It is not affiliated with,
+> endorsed by, or operated by Visvesvaraya Technological University (VTU). For
+> official results, regulations and circulars, use VTU's own website.
 
-> GradTools is an independent student project. It is not affiliated with, endorsed by, or connected to Visvesvaraya Technological University.
+[![verify](https://github.com/theunknown107/grad_tools/actions/workflows/verify.yml/badge.svg)](https://github.com/theunknown107/grad_tools/actions/workflows/verify.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Status
+## What it does
 
-**Milestone M3 complete.** The rules engine and the experimental vertical slice are built and browser-accessible. There is no API, no database, no authentication and no deployment yet: those are later, individually approved milestones.
+| Area               | What a student gets                                                                                                                           |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Results            | Enter results by hand, or import a result sheet (PDF, photo, DOCX, XLSX). SGPA, CGPA, percentage and class are computed with the clause cited |
+| Attendance         | Mark classes from the timetable, with undo. Checks against the 85% rule, shows that condonation is discretionary, and plans classes to attend |
+| Timetable          | Import a class timetable from a PDF, photo or Word file, then review it before saving. Day and week views, with one-off overrides             |
+| Backlogs           | Attempts, re-exams and supplementary results per course                                                                                       |
+| Exams and calendar | Import an exam timetable or academic calendar the student already has                                                                         |
+| Notices            | A notice feed filtered by scheme, branch and semester. A notice whose audience can't be determined is listed but never pushed                 |
+| Account (optional) | Sign in to sync across devices, export server-held data, or delete the account. The app works fully without signing in                        |
+| Android            | A Capacitor build of the same app                                                                                                             |
 
-| Component                 | State                                                                                                    |
-| ------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `packages/academic-rules` | Implemented, 100% covered                                                                                |
-| `apps/web`                | Experimental vertical slice: dashboard, SGPA/CGPA, attendance, bunk planner, results, timetable, profile |
-| Testing infrastructure    | 366 tests, plus a real-browser visual and accessibility harness                                          |
-| API, database, auth       | **Not started** — later milestones                                                                       |
+**Not done yet, or deliberately limited:**
 
-Stage 1 is genuinely local-first: everything a student enters stays in their browser, and the app makes no network call for student data.
+- 2022-scheme screens only. A 2025 rule set exists and is clause-checked, but the attendance, calculator and dashboard screens still compute only for 2022.
+- Non-autonomous colleges only. The bundled course catalogue covers CSBS and the first-year CSE and Civil streams. Other branches enter their own subjects.
+- No live data from VTU. GradTools never fetches VTU's sites at runtime; result pages are linked, not scraped. See [the architecture notes](docs/architecture/README.md#3-vtu-notice-monitoring-and-notifications).
+- Timetable recognition has been measured on a small set of real documents from one college. Always review an import before saving it.
+- No background push notifications on Android yet. Notices arrive only while the app is open.
 
-```bash
-pnpm install
-pnpm --filter @gradtools/web dev     # http://localhost:5173
+## How a student's data is handled
+
+Everything is stored on the device (IndexedDB) by default. Documents are read
+on the device with pdf.js, tesseract.js and officeparser. Nothing leaves the
+device except requests for public reference data. Signing in (Clerk) only adds
+sync, to a Postgres database where row-level security limits every row to its
+owner. "Read with AI" is a separate, optional button for signed-in students.
+The server only routes it to free-tier, zero-data-retention providers, and the
+student reviews the result before anything is saved.
+
+Diagrams: [docs/architecture](docs/architecture/README.md).
+
+## Quick start
+
+Requirements: Node.js 22+, pnpm 10 (`corepack enable` picks up the pinned version).
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --filter @gradtools/web dev   # http://localhost:5173
 ```
 
-## Documentation
+The web app runs without any environment variables, in local-only mode. To run
+the API or sign-in locally, copy `.env.example` to `.env` and fill in the values
+it lists.
 
-`docs/` holds 33 approved documents that are the source of truth for this project. Code implements them; it does not diverge from them silently.
-
-Start with [`docs/01_PRODUCT_VISION.md`](docs/01_PRODUCT_VISION.md), then [`docs/07_SYSTEM_ARCHITECTURE.md`](docs/07_SYSTEM_ARCHITECTURE.md).
-
-**[`docs/16_ACADEMIC_RULES_ENGINE.md`](docs/16_ACADEMIC_RULES_ENGINE.md) is the canonical source for every academic calculation.** No other document, module or screen may define these rules.
-
-## Requirements
-
-- Node 22+
-- pnpm 10+
-
-## Getting started
-
-```bash
-pnpm install
-pnpm verify     # format check, lint, typecheck, tests, build
-```
-
-Individual steps:
-
-```bash
-pnpm test           # run the suite
-pnpm test:watch     # watch mode
-pnpm test:coverage   # coverage (academic-rules must stay at 100%)
-pnpm lint
-pnpm typecheck
-pnpm build
+```sh
+pnpm verify          # format check, lint, typecheck, build, tests (what CI runs)
+pnpm test            # tests only
+pnpm test:coverage   # coverage; academic-rules must stay at 100%
 ```
 
 ## Repository layout
 
 ```
-apps/                    web app (later milestone)
-services/                API (later milestone)
-packages/
-  academic-rules/        pure, zero-dependency academic calculations
-docs/                    33 approved project documents
-tests/                   cross-cutting suites (later milestones)
+apps/web/                 React + Vite web app, and the Capacitor Android project
+services/api/             Express API, student sync, notice monitor worker
+packages/academic-rules/  grades, SGPA/CGPA, attendance: pure, zero-dependency
+packages/vtu-catalogue/   bundled schemes, courses, colleges, result sessions
+packages/shared-types/    types and route constants shared by web and API
+rust/timetable-rs/        paused experiment, not used by any build
+docs/                     product, architecture, rules and operations documents
+tests/                    browser QA harnesses (run by hand, not in CI)
 ```
 
 ## The academic rules engine
 
-`packages/academic-rules` is the project's most important architectural boundary.
+`packages/academic-rules` holds every academic calculation. No screen or other
+module defines its own.
 
 ```ts
-import { calculateSGPA, calculatePercentage, vtu2022RuleSet } from '@gradtools/academic-rules';
+import { calculateSGPA, vtu2022RuleSet } from '@gradtools/academic-rules';
 
 const sgpa = calculateSGPA(
   [
@@ -88,34 +99,37 @@ if (sgpa.ok) {
 }
 ```
 
-Its invariants, enforced by lint **and** by `test/purity.test.ts`:
+Its invariants are enforced by lint and by `test/purity.test.ts`:
 
-1. **Zero dependencies, zero I/O.** No Node built-ins, no browser globals, no clock, no randomness. It runs identically in a browser and on a server.
-2. **Every calculation takes an explicit `RuleSet`.** There is no overload that omits it, so nothing can compute an academic number without stating which scheme's rules apply.
-3. **Rules are data, not code.** Every threshold, band and formula lives on the rule set. Supporting another scheme is a new rule set, never a new branch.
-4. **Every result is discriminated.** `NaN`, `Infinity` and silent clamping never reach a caller; an impossible input returns an explicit, explained failure.
-5. **Every result carries its derivation.** A caller structurally cannot display a number without also having its formula, inputs, steps and regulation clause.
-6. **No AI, ever.** Deterministic arithmetic only — see [`docs/19_RECOMMENDATION_AND_AI_POLICY.md`](docs/19_RECOMMENDATION_AND_AI_POLICY.md).
+1. **Zero dependencies, zero I/O.** No clock, no randomness, no browser or Node globals. It gives the same answer in the browser and on the server.
+2. **Every calculation takes an explicit rule set,** so no number is computed without saying which scheme's rules apply.
+3. **Rules are data.** Thresholds, bands and formulas live on the rule set. A new scheme is a new rule set, not a new code branch.
+4. **No silent failures.** An impossible input returns an explained failure, never `NaN`, `Infinity` or a clamped value.
+5. **Every result carries its derivation:** formula, inputs, steps and regulation clause.
+6. **No AI in calculations.** Arithmetic only. See [docs/19](docs/19_RECOMMENDATION_AND_AI_POLICY.md).
 
 ### One rule worth knowing
 
-The VTU 2022 regulation states **`Percentage = CGPA × 10`** (clause 22OB 6.7, with a worked example of CGPA 8.20 → 82.0%).
+The 2022 regulation states **Percentage = CGPA × 10** (22OB 6.7, with the worked
+example CGPA 8.20 → 82.0%). Many third-party calculators use
+`(CGPA − 0.75) × 10` instead, which gives 74.5% for the same CGPA. That formula
+does not appear in the regulation, and GradTools does not use it.
 
-Essentially every third-party VTU calculator publishes `(CGPA − 0.75) × 10`, which would give 74.5% for that same example — a 7.5 point difference, enough to change a class classification. That formula does not appear in the 2022 regulation, is not implemented here, and eight regression tests exist to keep it that way.
+### Where the regulation is silent
 
-## Unresolved rules
-
-Some behaviour is genuinely not stated in the source regulation. Where that is true, the engine **refuses to compute** rather than guessing, returning `unverified_rule`:
-
-| Grade         | Status                                                              |
-| ------------- | ------------------------------------------------------------------- |
-| `AB` (Absent) | Grade-point behaviour not stated in 22OB 6.2 — see `docs/32` OQ-018 |
-| `IC`, `W`     | Placeholders with no grade point of their own                       |
-
-Filling these in requires verification against a real grade card or an authoritative clause, not an assumption.
+If a rule isn't stated in the source regulation, the engine refuses to compute
+and returns `unverified_rule` rather than guessing. Today that covers the grade
+points for `AB` (absent), `IC` and `W` (see `docs/32`, OQ-018). Filling these in
+needs an authoritative clause or a real grade card, not another calculator.
 
 ## Contributing
 
-See [`docs/26_GIT_AND_DEVELOPMENT_WORKFLOW.md`](docs/26_GIT_AND_DEVELOPMENT_WORKFLOW.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). A change to an academic rule must cite
+the VTU regulation clause it implements. To report a rule that looks wrong, use
+the "Academic rule correction" issue template. For security problems, see
+[SECURITY.md](SECURITY.md).
 
-Every change touching an academic rule must cite its regulation clause, and is verified against the source document rather than against another calculator.
+## License
+
+[MIT](LICENSE). Bundled fonts, icons and the OCR engine are npm dependencies
+under their own licences.
