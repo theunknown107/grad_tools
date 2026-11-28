@@ -30,6 +30,16 @@ import { extname, join, resolve } from 'node:path';
 
 const DIST = resolve('apps/web/dist');
 const OUT = resolve(process.env.OUT ?? '.qa/screenshots');
+
+/*
+ * The seeded student has accepted the current terms. Without this every route
+ * renders the terms gate, which passes axe, so the sweep reported CLEAN while
+ * checking nothing else. Read from the source so a new terms version can't
+ * silently bring that back.
+ */
+const TERMS_VERSION = (await readFile('packages/shared-types/src/terms.ts', 'utf8')).match(
+  /version: '([^']+)'/,
+)[1];
 const PORT = 4322;
 
 /*
@@ -257,6 +267,10 @@ const run = async () => {
 
     await page.goto(`http://127.0.0.1:${PORT}/`);
     await seed(page, data);
+    await page.evaluate((version) => {
+      localStorage.setItem('gradtools:v1:terms-accepted', version);
+      localStorage.setItem('gradtools:v1:first-run-done', '1');
+    }, TERMS_VERSION);
 
     for (const [path, name] of ROUTES) {
       await page.goto(`http://127.0.0.1:${PORT}${path}`);
