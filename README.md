@@ -11,6 +11,13 @@ was worked out and which regulation clause it comes from.
 [![verify](https://github.com/theunknown107/grad_tools/actions/workflows/verify.yml/badge.svg)](https://github.com/theunknown107/grad_tools/actions/workflows/verify.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+<p>
+  <img src="docs/media/screenshots/dashboard-desktop.webp" alt="GradTools dashboard showing CGPA, percentage with its 22OB 6.7 formula, attendance and an SGPA chart, for an invented demo student" width="640">
+  <img src="docs/media/screenshots/attendance-phone.webp" alt="GradTools attendance page on a phone, explaining the 85% rule and showing courses below the DX floor, for an invented demo student" width="180">
+</p>
+
+<sub>Screenshots use invented data ([details](docs/media/README.md)).</sub>
+
 ## What it does
 
 | Area               | What a student gets                                                                                                                           |
