@@ -1,0 +1,29 @@
+# Dependency update pull requests. Deliberately quiet: weekly, grouped, and
+# capped, so updates arrive as a few reviewable PRs rather than a flood.
+# Major-version upgrades are left to a person (they need reading, not merging).
+
+version: 2
+updates:
+  - package-ecosystem: npm # the pnpm workspace (root lockfile)
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
