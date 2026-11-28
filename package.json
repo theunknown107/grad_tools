@@ -1,5 +1,6 @@
 {
   "name": "gradtools",
+  "license": "MIT",
   "version": "0.1.0",
   "private": true,
   "description": "Student-facing academic utility layer that brings routine academic workflows and information into one place.",
