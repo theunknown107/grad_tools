@@ -17,7 +17,8 @@ added.
 - Architecture diagrams drawn from the current code (`docs/architecture`).
 - Product and research dossier (`docs/pitch`): feature baseline, register of
   official VTU documents, rule-to-code mapping, literature review, roadmap.
-- Screenshots with invented data (`docs/media`).
+- Screenshots and short GIF recordings of the running app with an invented
+  demo student (`docs/media`), and a README built around them.
 
 ### Changed
 
