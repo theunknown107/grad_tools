@@ -103,6 +103,12 @@ export function Calendar({
       onSelect={onSelect}
       {...(disabled === undefined ? {} : { disabled })}
       {...(month === undefined ? {} : { month })}
+      /*
+       * OPEN ON THE CHOSEN DATE. Uncontrolled, DayPicker opens on today's
+       * month, so a saved date in any other month was off screen and the
+       * picker looked empty. The selected date decides the opening month.
+       */
+      {...(month === undefined && selected !== undefined ? { defaultMonth: selected } : {})}
       {...(onMonthChange === undefined ? {} : { onMonthChange })}
       modifiers={{
         ...(marks?.holiday === undefined ? {} : { holiday: [...marks.holiday] }),

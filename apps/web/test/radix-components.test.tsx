@@ -673,6 +673,25 @@ describe('DatePicker', () => {
     const selected = await screen.findByRole('gridcell', { selected: true });
     expect(selected.textContent).toBe('6');
   });
+
+  it('opens on the month of the chosen date, not on the current month', async () => {
+    // Regression: the calendar opened on today's month, so a saved date in any
+    // other month was off screen. "Today" is pinned to November so this holds
+    // whatever the real clock says; only Date is faked, timers stay real.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 28, 10, 0));
+    try {
+      const user = userEvent.setup();
+      render(<DatePicker label="Effective from" value="2026-09-06" onChange={() => undefined} />);
+
+      await user.click(screen.getByRole('button', { name: 'Effective from' }));
+      expect((await screen.findByRole('grid')).getAttribute('aria-label')).toBe('September 2026');
+      const selected = await screen.findByRole('gridcell', { selected: true });
+      expect(selected.textContent).toBe('6');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 /* -------------------------------------------------------------------------- */
