@@ -13,23 +13,21 @@ flowchart LR
   student([Student])
 
   subgraph device["Student's device (untrusted)"]
-    web["Web app / Android app<br/>React + Vite, Capacitor<br/><code>apps/web</code>"]
+    web["Web app<br/>React + Vite<br/><code>apps/web</code>"]
     idb[("IndexedDB<br/>records stay here by default<br/><code>repositories/local/store.ts</code>")]
-    ocr["On-device OCR and PDF/Office reading<br/>tesseract.js, pdf.js, officeparser<br/><code>lib/ocr.ts</code>, <code>lib/office-extract.ts</code>"]
+    ocr["On-device OCR and PDF reading<br/>tesseract.js, pdf.js<br/><code>lib/ocr.ts</code>, <code>lib/pdf-text.ts</code>"]
     rules["Academic rules<br/>grades, SGPA/CGPA, attendance<br/><code>packages/academic-rules</code>"]
   end
 
   subgraph server["API service (trusted)"]
     api["Express API<br/><code>services/api</code>"]
     monitor["Notice monitor worker<br/>runs over supplied snapshots<br/><code>services/api/src/monitor</code>"]
-    docai["Document-AI fallback router<br/>free-tier, zero-retention providers only<br/><code>services/api/src/documents</code>"]
   end
 
   refdb[("Reference database<br/>schemes, courses, VTU notices<br/><code>DATABASE_URL</code>")]
   clouddb[("Student cloud database<br/>Supabase Postgres, RLS<br/><code>SUPABASE_DB_URL</code>")]
-  clerk["Clerk<br/>sign-in"]
+  auth["Supabase Auth<br/>sign-in (optional)"]
   vtu["VTU websites<br/>(external; linked to, not fetched at runtime)"]
-  llm["AI document providers<br/>(external, optional)"]
 
   student --> web
   web <--> idb
@@ -37,15 +35,13 @@ flowchart LR
   web --> rules
   web -- "reference data (public)" --> api
   web -- "sync, export, delete<br/>(only when signed in)" --> api
-  web -- "sign-in" --> clerk
-  api -- "verifies session" --> clerk
+  web -- "sign-in" --> auth
+  api -- "verifies JWT via JWKS<br/><code>auth/session.ts</code>" --> auth
   api --> refdb
   api --> clouddb
   monitor -. "live fetch: not implemented,<br/>blocked until VTU terms are reviewed" .-x vtu
   monitor --> refdb
   web -. "outbound links only" .-> vtu
-  api --> docai
-  docai -.-> llm
 ```
 
 ## 2. Where a student's data goes
@@ -66,9 +62,9 @@ sequenceDiagram
   W->>L: Save records
   Note over W,L: Without sign-in, nothing leaves the device<br/>except requests for public reference data.
 
-  opt Student signs in (Clerk) and sync runs
+  opt Student signs in (Supabase Auth) and sync runs
     W->>A: POST /api/v1/me/sync with session token
-    A->>A: Verify Clerk session, validate payload
+    A->>A: Verify Supabase JWT, validate payload
     A->>C: Upsert rows scoped to this student
     A-->>W: Sync result
   end
@@ -118,32 +114,23 @@ because `EventSource` cannot send one.
 
 ```mermaid
 flowchart LR
-  file["File the student picks<br/>image, PDF, DOCX, XLSX, ODT"]
-  local["On-device extraction<br/>OCR / text layer / Office parser"]
+  file["File the student picks<br/>JPEG, PNG, WebP or PDF<br/><code>lib/result-file.ts</code>"]
+  local["On-device extraction<br/>OCR / PDF text layer"]
   engine["Deterministic recognition<br/>course codes, grades, periods"]
   review["Student reviews and confirms<br/>before anything is saved"]
-  ai["Read with AI (optional)<br/>signed-in students only<br/>server document-AI router"]
 
   file --> local --> engine --> review
-  file -. "student presses Read with AI" .-> ai
-  ai -. "strict-schema source values" .-> engine
 ```
 
-On-device reading is the default. "Read with AI" is a separate button, shown
-only to signed-in students (`features/import/DocumentImport.tsx`). The server
-router only uses providers configured as free-tier with zero data retention,
-and every reply must pass a strict schema validator. The AI returns source
-values only (codes, marks, cells as printed); the same deterministic rules,
-catalogue checks and confirmation step then apply as for an on-device reading
-(`domain/ai-import.ts`). AI output never decides an academic fact on its own.
+Reading happens on the device; the file is not uploaded. Recognised values are
+shown to the student for review (`features/import/DocumentImportPanel.tsx`), and
+nothing is saved until they confirm.
 
-## Deployment (current)
+## Deployment
 
-| Piece | Runs on | Notes |
-| --- | --- | --- |
-| Web app | Vercel | Static build of `apps/web` |
-| Android app | Capacitor build of the same web app | `apps/web/android` |
-| API | Render | Container from `Dockerfile` |
-| Reference DB | Postgres (`DATABASE_URL`) | Migrations in `services/api/src/db/migrations` |
-| Student cloud DB | Supabase Postgres (`SUPABASE_DB_URL`) | Migrations in `services/api/src/db/supabase`, row-level security |
-| Sign-in | Clerk | Optional; the app works signed out |
+Hosting is not fixed by this code. `docs/25_DEPLOYMENT_AND_ENVIRONMENTS.md`
+compares the options; the pieces are a static build of `apps/web`, the API as a
+container from `Dockerfile`, the reference database (`DATABASE_URL`, migrations in
+`services/api/src/db/migrations`) and the student cloud database
+(`SUPABASE_DB_URL`, migrations in `services/api/src/db/supabase`, row-level
+security). Without Supabase configured the app runs signed out and local-only.

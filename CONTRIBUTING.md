@@ -19,7 +19,7 @@ web app runs without any of them in local-only mode.
 ## Before opening a pull request
 
 ```sh
-pnpm verify   # format check, lint, typecheck, build, tests
+pnpm verify   # format check, lint, typecheck, tests, build
 ```
 
 CI runs the same command. A pull request that fails it will not be merged.

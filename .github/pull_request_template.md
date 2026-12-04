@@ -5,7 +5,7 @@
 ## How it was checked
 
 - [ ] `pnpm verify` passes locally
-- [ ] Tested by hand on: <!-- web / Android / both -->
+- [ ] Tested by hand on: <!-- browser(s) and device(s) -->
 
 ## Checklist
 
