@@ -18,16 +18,15 @@ you once a fix is ready.
 
 ## Supported versions
 
-Only the latest release of the web app and the Android build made from it
-receive fixes. Older APKs are not patched.
+Only the latest revision of the default branch receives fixes.
 
 ## Scope
 
 In scope: this repository's web app (`apps/web`), API (`services/api`), shared
-packages, CI workflows and Android project.
+packages and CI workflows.
 
-Out of scope: third-party services GradTools uses (Clerk, Supabase, Render,
-Vercel, VTU websites). Report those to their owners. Automated scanner output
+Out of scope: third-party services GradTools uses (Supabase, hosting
+providers, VTU websites). Report those to their owners. Automated scanner output
 without a demonstrated impact, and denial-of-service by volume, are also out of
 scope.
 

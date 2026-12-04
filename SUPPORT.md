@@ -1,7 +1,7 @@
 # Getting help
 
 - **Something is broken:** open a bug report from the Issues tab. Say which
-  platform (web or Android), what you did and what you expected.
+  browser and device, what you did and what you expected.
 - **A rule or calculation looks wrong** (SGPA, CGPA, attendance, grade
   boundaries): use the "Academic rule correction" template and link the official
   VTU document that shows the correct rule.

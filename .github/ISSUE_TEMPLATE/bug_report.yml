@@ -11,7 +11,7 @@ body:
     id: platform
     attributes:
       label: Platform
-      options: [Web, Android, Both]
+      options: [Desktop browser, Mobile browser, Both]
     validations:
       required: true
   - type: textarea
