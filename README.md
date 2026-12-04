@@ -38,13 +38,13 @@ The [complete media gallery](docs/media/README.md) has all twelve screenshots, i
 
 The rules engine, the web app, the API and an optional student cloud are built. The screenshots above come from a later release-candidate line; see the note at the top of [GradTools in Action](#gradtools-in-action).
 
-| Component                 | State                                                                                                                                    |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/academic-rules` | Implemented for the 2022 scheme, 100% coverage enforced                                                                                  |
-| `apps/web`                | Dashboard, SGPA/CGPA, attendance, bunk planner, results, exams, timetable, image and PDF import, VTU notices, profile                     |
-| `services/api`            | Express API: reference data, VTU notice monitor, and signed-in sync, export and account deletion                                         |
-| Sign-in                   | Optional (Supabase Auth). Signed out, the app is local-only                                                                              |
-| Testing                   | Unit, component and PostgreSQL-backed database tests, plus a real-browser visual and accessibility harness                               |
+| Component                 | State                                                                                                                 |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `packages/academic-rules` | Implemented for the 2022 scheme, 100% coverage enforced                                                               |
+| `apps/web`                | Dashboard, SGPA/CGPA, attendance, bunk planner, results, exams, timetable, image and PDF import, VTU notices, profile |
+| `services/api`            | Express API: reference data, VTU notice monitor, and signed-in sync, export and account deletion                      |
+| Sign-in                   | Optional (Supabase Auth). Signed out, the app is local-only                                                           |
+| Testing                   | Unit, component and PostgreSQL-backed database tests, plus a real-browser visual and accessibility harness            |
 
 Local-first: without signing in, everything a student enters stays in their browser, and the app makes no network call for student data.
 
@@ -147,16 +147,16 @@ Filling these in requires verification against a real grade card or an authorita
 
 ## More documentation
 
-| Document                                                                       | Covers                                                                     |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| [Architecture](docs/architecture/README.md)                                    | System context, data flow, notice monitoring and document reading          |
-| [Rule to implementation mapping](docs/pitch/rule-to-implementation-mapping.md) | Each rule, its clause and the code that implements it                      |
-| [VTU document register](docs/pitch/vtu-document-register.md)                   | The official regulations and notifications the rules come from             |
+| Document                                                                       | Covers                                                                       |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| [Architecture](docs/architecture/README.md)                                    | System context, data flow, notice monitoring and document reading            |
+| [Rule to implementation mapping](docs/pitch/rule-to-implementation-mapping.md) | Each rule, its clause and the code that implements it                        |
+| [VTU document register](docs/pitch/vtu-document-register.md)                   | The official regulations and notifications the rules come from               |
 | [Product and research dossier](docs/pitch/README.md)                           | Feature baseline, literature review, validation metrics (revision `148046d`) |
-| [Roadmap](docs/pitch/roadmap.md)                                               | What comes next and what "done" means for each item                        |
-| [Media gallery](docs/media/README.md)                                          | All screenshots and recordings                                             |
-| [Changelog](CHANGELOG.md)                                                      | Notable changes                                                            |
-| [Security policy](SECURITY.md)                                                 | How to report a vulnerability                                              |
+| [Roadmap](docs/pitch/roadmap.md)                                               | What comes next and what "done" means for each item                          |
+| [Media gallery](docs/media/README.md)                                          | All screenshots and recordings                                               |
+| [Changelog](CHANGELOG.md)                                                      | Notable changes                                                              |
+| [Security policy](SECURITY.md)                                                 | How to report a vulnerability                                                |
 
 ## Contributing
 
