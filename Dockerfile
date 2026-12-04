@@ -48,7 +48,7 @@
 # and the first divergence between them would be a production-only bug.
 # =============================================================================
 
-FROM node:22-bookworm-slim
+FROM node:26-bookworm-slim
 
 # `dumb-init` so signals reach Node. Without an init, SIGTERM goes to PID 1 and
 # the graceful shutdown in `main.ts` — which exists precisely to end SSE streams
