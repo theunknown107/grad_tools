@@ -326,10 +326,7 @@ async function checkCourses(sql: Sql, schemeYear: string | null): Promise<Findin
 
   return [
     pass(area, `${String(total)} courses`),
-    pass(
-      area,
-      `credit provenance: ${basis.map((row) => `${row.n} ${row.what}`).join(', ')}`,
-    ),
+    pass(area, `credit provenance: ${basis.map((row) => `${row.n} ${row.what}`).join(', ')}`),
     total === 0
       ? skip(area, 'no courses to weigh')
       : borrowed * 2 > total

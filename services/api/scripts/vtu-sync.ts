@@ -51,7 +51,11 @@ import {
   type DownloadState,
   type Manifest,
 } from '../src/sources/vtu-download.js';
-import { vtuSchemeAdapter, VTU_SCHEME_SOURCE_ID, type SchemeDocument } from '../src/sources/vtu-scheme.js';
+import {
+  vtuSchemeAdapter,
+  VTU_SCHEME_SOURCE_ID,
+  type SchemeDocument,
+} from '../src/sources/vtu-scheme.js';
 import { requireFetchPermission } from '../src/sources/acquire.js';
 import { resolveProgramme } from '../src/sources/programme-aliases.js';
 import {
@@ -513,7 +517,13 @@ async function main(): Promise<void> {
        */
       const sha256 = byUrl.get(doc.url);
       if (sha256 === undefined) {
-        ledger.push({ ...base, extraction: null, lostAt: 'no bytes were retrieved', courses: 0, syllabi: 0 });
+        ledger.push({
+          ...base,
+          extraction: null,
+          lostAt: 'no bytes were retrieved',
+          courses: 0,
+          syllabi: 0,
+        });
         continue;
       }
       const bytes = await store.get(sha256);
