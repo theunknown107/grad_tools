@@ -71,7 +71,7 @@ jobs:
       TEST_MONITOR_DATABASE_URL: postgres://monitor_login:monitor_login@127.0.0.1:5432/gradtools_cloud_test
 
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The pnpm version comes from "packageManager" in the root package.json.
       # Setting it here as well makes action-setup stop with "Multiple versions
