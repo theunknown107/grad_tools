@@ -44,8 +44,8 @@ limitations, is section 6 of the [product baseline](gradtools-product-baseline.m
 
 ## Supply chain
 
-- CI actions pinned to commit SHAs. Dependabot (grouped, capped), CodeQL and
-  dependency review on pull requests.
+- CI actions pinned to commit SHAs. Dependabot (grouped, capped) and CodeQL on
+  pull requests.
 - CI refuses commits containing secret patterns or tracked `.env` files.
 - Android release builds must be signed and refuse web assets with source maps.
 

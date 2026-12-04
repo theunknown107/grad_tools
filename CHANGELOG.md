@@ -12,8 +12,7 @@ added.
 - MIT licence.
 - Security policy, contributing guide, support page, issue templates
   (including an academic-rule correction template) and a pull request template.
-- CodeQL and dependency-review workflows; Dependabot for npm, GitHub Actions and
-  Docker.
+- CodeQL workflow; Dependabot for npm, GitHub Actions and Docker.
 - Architecture diagrams drawn from the code on `master` (`docs/architecture`).
 - Product and research dossier (`docs/pitch`): feature baseline, register of
   official VTU documents, rule-to-code mapping, literature review, roadmap. The
