@@ -17,6 +17,14 @@ export default defineConfig({
       // API: integration tests against a real PostgreSQL instance.
       './services/api/vitest.config.ts',
     ],
+    // NODE'S OWN `localStorage` OFF. From Node 25 the runtime has a global
+    // `localStorage`, and from 26 reading it without `--localstorage-file`
+    // throws; it shadows jsdom's, so `window.localStorage` was undefined in
+    // every jsdom test on Node 26. The flag leaves jsdom's in place; Node 22
+    // accepts it as a no-op. Set as `execArgv` in apps/web/vitest.config.ts:
+    // under Vitest 4 a root-level execArgv is not passed to that project, and
+    // Vitest 3's `poolOptions` no longer exists.
+    // apps/web/test/setup.ts fails the run if jsdom's storage is shadowed.
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
