@@ -65,7 +65,6 @@ export function SignInPage() {
      */
     return (
       <div className={styles.stage}>
-
         <div className={styles.authCard}>
           <div className={styles.authTop}>
             <span className={styles.authMark} aria-hidden="true">
@@ -154,7 +153,6 @@ export function SignInPage() {
      * is a container and a stylesheet.
      */
     <div className={styles.stage}>
-
       <div className={styles.authCard}>
         {/*
           M9.6G: ONE CARD, NOT A PAGE HEADER PLUS A PANEL.

@@ -134,10 +134,7 @@ function droppedRows(lines: readonly ImportLine[]): number {
 const UNREADABLE =
   'The text on this could not be made out. A sharper, straighter photo in better light may work — or enter this result by hand.';
 
-function summarise(
-  pages: readonly OcrPageResult[],
-  pageCount: number,
-): FileReading {
+function summarise(pages: readonly OcrPageResult[], pageCount: number): FileReading {
   const words = pages.reduce((sum, page) => sum + page.wordCount, 0);
   const weighted = pages.reduce(
     (sum, page) => sum + (page.meanConfidence ?? 0) * page.wordCount,

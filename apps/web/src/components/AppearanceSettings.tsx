@@ -271,7 +271,12 @@ function AppearancePreview() {
           <p className={styles.previewPanel}>A detail view reads like this.</p>
         </IslandTabPanel>
       </IslandTabGroup>
-      <TextField label="Preview search" hideLabel icon="search" placeholder="Search results, courses…" />
+      <TextField
+        label="Preview search"
+        hideLabel
+        icon="search"
+        placeholder="Search results, courses…"
+      />
       <div className={styles.previewButtons}>
         <Button variant="primary">Primary action</Button>
         <Button>Secondary</Button>

@@ -61,11 +61,7 @@ export function Panel({
   const banded = flush && title !== undefined;
 
   return (
-    <section
-      className={styles.panel}
-      data-tone={tone}
-      data-banded={banded ? 'true' : undefined}
-    >
+    <section className={styles.panel} data-tone={tone} data-banded={banded ? 'true' : undefined}>
       {title !== undefined && (
         /* A div, not a <header>: inside an unnamed <section> a <header> still
            maps to the BANNER landmark, so a page of panels announces a page of
