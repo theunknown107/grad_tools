@@ -14,6 +14,16 @@ export default defineConfig({
     name: 'web',
     include: ['test/**/*.test.{ts,tsx}'],
     environment: 'jsdom',
+    /*
+     * NODE'S OWN `localStorage` OFF. From Node 25 the runtime has a global
+     * `localStorage` of its own, and from 26 reading it without
+     * `--localstorage-file` throws; it shadows jsdom's, so `window.localStorage`
+     * came back undefined in the web tests on Node 26. Turning Node's off
+     * leaves jsdom's in place. The flag is also accepted, and a no-op, on 22.
+     * `test/setup.ts` fails the run if jsdom's storage is ever missing again.
+     */
+    pool: 'forks',
+    poolOptions: { forks: { execArgv: ['--no-experimental-webstorage'] } },
     globals: false,
     /*
      * userEvent drives real DOM events one at a time; a form with several
