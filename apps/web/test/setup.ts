@@ -26,6 +26,17 @@ import { FIRST_RUN_DONE_KEY, TERMS_ACCEPTED_KEY } from '../src/lib/first-run.js'
  */
 configure({ asyncUtilTimeout: 5_000 });
 
+/*
+ * jsdom's Web Storage must be the one in use. On Node 26 the runtime's own
+ * `localStorage` shadowed it (see vitest.config.ts) and only one test file
+ * noticed: code that reads storage defensively just behaved as if nothing was
+ * ever saved. Failing here makes that impossible to miss. (Files that opt into
+ * the node environment, such as pdf-text.test.ts, have no window to check.)
+ */
+if (typeof window !== 'undefined' && !(window.localStorage instanceof window.Storage)) {
+  throw new Error('window.localStorage is not jsdom Storage; Node web storage is shadowing it');
+}
+
 /* -------------------------------------------------------------------------- */
 /* Browser APIs jsdom does not implement                                      */
 /* -------------------------------------------------------------------------- */

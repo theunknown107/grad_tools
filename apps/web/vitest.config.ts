@@ -36,5 +36,9 @@ export default defineConfig({
      * useColleges() fetch from that server mid-test (and wait on it).
      */
     env: { VITE_API_URL: '' },
+    // Node's own `localStorage` off, so jsdom's is the one in use on Node 26.
+    // Vitest 4 does not pass the root config's execArgv to this project; see
+    // the root vitest.config.ts. test/setup.ts fails the run if it is missing.
+    execArgv: ['--no-experimental-webstorage'],
   },
 });
