@@ -48,7 +48,7 @@
 # and the first divergence between them would be a production-only bug.
 # =============================================================================
 
-FROM node:22-bookworm-slim
+FROM node:26-bookworm-slim
 
 # `dumb-init` so signals reach Node. Without an init, SIGTERM goes to PID 1 and
 # the graceful shutdown in `main.ts` — which exists precisely to end SSE streams
@@ -66,20 +66,18 @@ WORKDIR /app
 # transitive dependency moved.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
-# `prepare`, not just `enable`. `corepack enable` installs shims only; the first
-# `pnpm` call then DOWNLOADS the package manager — which was happening on every
-# container start, turning a cold boot into a network round trip and making the
-# image unusable anywhere egress is restricted. Found by running the image, not
-# by reading the file.
+# pnpm is installed with npm, at the exact version `packageManager` names, so
+# there is one place that pins it. Not Corepack: the node:25+ images no longer
+# ship it (`corepack: not found`), and this way does not depend on which base
+# image is in use.
 #
-# `COREPACK_HOME` is set somewhere both users can read, and that is the second
-# half of the same bug: the build runs as root and the container runs as `node`,
-# so a cache under `/root` is invisible at runtime and the download happens
-# anyway. Fixing only the first half looked like it worked and did not.
-ENV COREPACK_HOME=/opt/corepack
-RUN corepack enable \
-  && corepack prepare --activate \
-  && chmod -R a+rX "$COREPACK_HOME"
+# The result is a real binary in /usr/local/bin, readable by the `node` user the
+# container runs as, so nothing is downloaded when the container starts. Two
+# earlier bugs lived here: Corepack's `enable` only installed shims and fetched
+# pnpm on every cold start, and its cache under /root was invisible at runtime.
+# The docker workflow runs pnpm as `node` with networking off to keep it fixed.
+RUN npm install --global "$(node -p "require('./package.json').packageManager")" \
+  && npm cache clean --force
 COPY apps/web/package.json ./apps/web/
 COPY packages/academic-rules/package.json ./packages/academic-rules/
 COPY packages/shared-types/package.json ./packages/shared-types/
