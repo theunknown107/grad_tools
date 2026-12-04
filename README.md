@@ -10,7 +10,7 @@ Built for students following the **VTU 2022 scheme (22OB)**.
 
 These screenshots and recordings show what GradTools looks like in use: a student's results, SGPA and CGPA, attendance and timetable in one place, with academic figures that show the regulation clause they come from.
 
-> **Source revision.** The media below was captured from the GradTools application at revision [`148046d`](https://github.com/theunknown107/grad_tools/commit/148046d) (27 November 2026), which is later than the milestone this README describes. Some screens it shows, such as document import and the account pages, are not part of the code on this branch; the [Status](#status) section below describes what this branch contains.
+> **Source revision.** The media below was captured from the GradTools application at revision [`148046d`](https://github.com/theunknown107/grad_tools/commit/148046d) (27 November 2026), which is not yet merged into `master`. The screens look different on `master`, and some features they show, such as Office-file import and the appearance settings, are not part of the code on this branch; the [Status](#status) section below describes what this branch contains.
 >
 > **Synthetic data.** Every screen shows an invented "Demo Student". All grades, marks, attendance figures and timetable entries are made up, and no real student information appears.
 
@@ -36,16 +36,17 @@ The [complete media gallery](docs/media/README.md) has all twelve screenshots, i
 
 ## Status
 
-**Milestone M3 complete.** The rules engine and the experimental vertical slice are built and browser-accessible. There is no API, no database, no authentication and no deployment yet: those are later, individually approved milestones.
+The rules engine, the web app, the API and an optional student cloud are built. The screenshots above come from a later release-candidate line; see the note at the top of [GradTools in Action](#gradtools-in-action).
 
-| Component                 | State                                                                                                    |
-| ------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `packages/academic-rules` | Implemented, 100% covered                                                                                |
-| `apps/web`                | Experimental vertical slice: dashboard, SGPA/CGPA, attendance, bunk planner, results, timetable, profile |
-| Testing infrastructure    | 366 tests, plus a real-browser visual and accessibility harness                                          |
-| API, database, auth       | **Not started** — later milestones                                                                       |
+| Component                 | State                                                                                                                                    |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/academic-rules` | Implemented for the 2022 scheme, 100% coverage enforced                                                                                  |
+| `apps/web`                | Dashboard, SGPA/CGPA, attendance, bunk planner, results, exams, timetable, image and PDF import, VTU notices, profile                     |
+| `services/api`            | Express API: reference data, VTU notice monitor, and signed-in sync, export and account deletion                                         |
+| Sign-in                   | Optional (Supabase Auth). Signed out, the app is local-only                                                                              |
+| Testing                   | Unit, component and PostgreSQL-backed database tests, plus a real-browser visual and accessibility harness                               |
 
-Stage 1 is genuinely local-first: everything a student enters stays in their browser, and the app makes no network call for student data.
+Local-first: without signing in, everything a student enters stays in their browser, and the app makes no network call for student data.
 
 ```bash
 pnpm install
@@ -54,7 +55,7 @@ pnpm --filter @gradtools/web dev     # http://localhost:5173
 
 ## Documentation
 
-`docs/` holds 33 approved documents that are the source of truth for this project. Code implements them; it does not diverge from them silently.
+`docs/` holds the numbered project documents that are the source of truth for this project. Code implements them; it does not diverge from them silently.
 
 Start with [`docs/01_PRODUCT_VISION.md`](docs/01_PRODUCT_VISION.md), then [`docs/07_SYSTEM_ARCHITECTURE.md`](docs/07_SYSTEM_ARCHITECTURE.md).
 
@@ -86,12 +87,14 @@ pnpm build
 ## Repository layout
 
 ```
-apps/                    web app (later milestone)
-services/                API (later milestone)
+apps/web/                web app (React, Vite)
+services/api/            API and VTU notice monitor (Express, PostgreSQL)
 packages/
   academic-rules/        pure, zero-dependency academic calculations
-docs/                    33 approved project documents
-tests/                   cross-cutting suites (later milestones)
+  shared-types/          contracts shared by the web app and the API
+  vtu-catalogue/         bundled VTU scheme and course data
+docs/                    numbered project documents, architecture, dossier, media
+tests/                   cross-cutting suites (visual and accessibility)
 ```
 
 ## The academic rules engine
@@ -142,8 +145,27 @@ Some behaviour is genuinely not stated in the source regulation. Where that is t
 
 Filling these in requires verification against a real grade card or an authoritative clause, not an assumption.
 
+## More documentation
+
+| Document                                                                       | Covers                                                                     |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| [Architecture](docs/architecture/README.md)                                    | System context, data flow, notice monitoring and document reading          |
+| [Rule to implementation mapping](docs/pitch/rule-to-implementation-mapping.md) | Each rule, its clause and the code that implements it                      |
+| [VTU document register](docs/pitch/vtu-document-register.md)                   | The official regulations and notifications the rules come from             |
+| [Product and research dossier](docs/pitch/README.md)                           | Feature baseline, literature review, validation metrics (revision `148046d`) |
+| [Roadmap](docs/pitch/roadmap.md)                                               | What comes next and what "done" means for each item                        |
+| [Media gallery](docs/media/README.md)                                          | All screenshots and recordings                                             |
+| [Changelog](CHANGELOG.md)                                                      | Notable changes                                                            |
+| [Security policy](SECURITY.md)                                                 | How to report a vulnerability                                              |
+
 ## Contributing
 
-See [`docs/26_GIT_AND_DEVELOPMENT_WORKFLOW.md`](docs/26_GIT_AND_DEVELOPMENT_WORKFLOW.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [`docs/26_GIT_AND_DEVELOPMENT_WORKFLOW.md`](docs/26_GIT_AND_DEVELOPMENT_WORKFLOW.md). For help, see [SUPPORT.md](SUPPORT.md).
 
 Every change touching an academic rule must cite its regulation clause, and is verified against the source document rather than against another calculator.
+
+## Licence
+
+[MIT](LICENSE). Dependencies, including fonts, icons and the OCR engine, keep their own licences.
+
+GradTools is independent and is not affiliated with or endorsed by Visvesvaraya Technological University.
