@@ -37,6 +37,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
+import { staticFile } from './lib/static-file.mjs';
 
 const DIST = resolve('apps/web/dist');
 const OUT = resolve('.qa/import-route');
@@ -66,8 +67,7 @@ function serve() {
        */
       const harness = url.startsWith('/__radio__');
       const base = harness ? resolve('apps/web/.qa/radio-harness/dist') : DIST;
-      let file = join(base, harness ? url.replace('/__radio__', '') : url);
-      if (!existsSync(file) || extname(file) === '') file = join(base, 'index.html');
+      const file = staticFile(base, harness ? url.replace('/__radio__', '') : url);
       try {
         const body = await readFile(file);
         response.writeHead(200, {

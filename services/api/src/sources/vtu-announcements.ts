@@ -51,15 +51,28 @@ export const VTU_ANNOUNCEMENTS_PARSER_VERSION = 'vtu-ann-v1';
 const ITEM_PATTERN =
   /<li[^>]*class="[^"]*notice[^"]*"[^>]*>\s*<a\s+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>\s*(?:<span[^>]*class="date"[^>]*>([^<]*)<\/span>)?/gi;
 
+/**
+ * A title as one line of plain text.
+ *
+ * Tags are removed until none are left: one pass over `<scr<b>ipt>` leaves a
+ * tag it assembled itself. Entities are decoded once, `&amp;` last, so the
+ * text "&lt;" (escaped as `&amp;lt;`) stays "&lt;" instead of becoming "<".
+ * Tags still go to nothing, not a space, so existing titles and their content
+ * hashes do not change.
+ */
 function stripTags(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, '')
-    .replace(/&amp;/g, '&')
+  let text = html;
+  for (let previous = ''; previous !== text;) {
+    previous = text;
+    text = text.replace(/<[^>]*>/g, '');
+  }
+  return text
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
     .replace(/\s+/g, ' ')
     .trim();
 }

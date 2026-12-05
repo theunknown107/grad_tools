@@ -22,7 +22,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   cycleGroupOf,
+  PROGRAMME_ENTRY,
   resolveFirstYearForStream,
+  slotOf,
   streamForProgramme,
   streamMembershipOf,
 } from '../src/first-year-streams.js';
@@ -364,5 +366,51 @@ describe('non-credit rows are not given credits', () => {
     expect(parsed.courses.map((c) => c.code)).not.toContain('1BQSKS106');
     const refused = parsed.rejected.find((row) => row.code === '1BQSKS106');
     expect(refused?.reason).toMatch(/not a credit count|elective option/);
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+
+describe('hostile text does not stall the reader', () => {
+  /*
+   * CodeQL js/polynomial-redos. Both patterns used to backtrack on runs that
+   * two parts of the pattern could each claim: blanks around a programme name
+   * (cubic, 54s at 8000 characters) and X between a slot's stem and marker
+   * (quadratic). Today's callers bound both inputs, so the guard is here.
+   */
+  const timed = (work: () => unknown): number => {
+    const started = Date.now();
+    work();
+    return Date.now() - started;
+  };
+
+  it('reads programme entries in linear time, blank runs and all', () => {
+    const blanks = ' '.repeat(50_000);
+    const hostile = `(1)${blanks}x (2)${blanks}`;
+    expect(timed(() => [...hostile.matchAll(PROGRAMME_ENTRY)])).toBeLessThan(250);
+
+    const list = `(1)  Invented Computing  (QA), (2)${blanks}Invented Mining${blanks}(QM)`;
+    const entries = [...list.matchAll(PROGRAMME_ENTRY)].map((m) => [m[1]?.trim(), m[2]]);
+    expect(entries).toEqual([
+      ['Invented Computing', 'QA'],
+      ['Invented Mining', 'QM'],
+    ]);
+  });
+
+  it('reads slot codes in linear time', () => {
+    const hostile = `1B${'X'.repeat(200_000)}!`;
+    expect(timed(() => slotOf(hostile))).toBeLessThan(250);
+    expect(slotOf(hostile)).toBeNull();
+  });
+
+  it('splits a slot code exactly as before', () => {
+    expect(slotOf('1BMATX101')).toEqual({ stem: 'MAT', number: '101' });
+    expect(slotOf('1BPLC105x')).toEqual({ stem: 'PLC', number: '105' });
+    expect(slotOf('1BXXX105x')).toEqual({ stem: '', number: '105' });
+    expect(slotOf('1BQMATx101')).toBeNull();
+    expect(slotOf('BCSXL101')).toEqual({ stem: 'CS', number: '101' });
+    expect(slotOf('BLX101')).toEqual({ stem: 'L', number: '101' });
+    expect(slotOf('1BCSL105')).toBeNull();
+    expect(slotOf('1BQMATS101')).toBeNull();
   });
 });

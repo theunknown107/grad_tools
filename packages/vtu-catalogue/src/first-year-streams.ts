@@ -103,8 +103,12 @@ const ROW_NUMBER = /^[1-9]$/;
 /** "… Stream (CSE)" — the short form the option titles are written with. */
 const ABBREVIATION = /\(([A-Z]{2,4})\)\s*$/;
 
-/** "(7) Computer Science and Business System (CB)". */
-const PROGRAMME_ENTRY = /\(\d{1,2}\)\s*([^()]+?)\s*\(([A-Z]{2,3})\)/g;
+/**
+ * "(7) Computer Science and Business System (CB)". The name is everything up
+ * to the next parenthesis and is trimmed by the caller; no `\s*` around it,
+ * because whitespace both sides could claim made long blank runs cubic.
+ */
+export const PROGRAMME_ENTRY = /\(\d{1,2}\)([^()]*)\(([A-Z]{2,3})\)/g;
 
 /**
  * Every stream the document declares, with the programmes it contains.
@@ -337,7 +341,7 @@ export function optionCellsOf(pages: readonly SchemePage[]): OptionCell[] {
  * requires the trailing `x`. `stem` is the discipline letters before the
  * marker, and it is empty for `1BXXX105x` where the discipline varies too.
  */
-const SLOT_SHAPE = /^(1?B)([A-Z]*?)(X*)(L?)(\d{3})([A-Za-z]?)$/;
+const SLOT_SHAPE = /^1?B([A-Z]*)(\d{3})([A-Za-z]?)$/;
 
 interface Slot {
   readonly code: string;
@@ -348,13 +352,23 @@ interface Slot {
   readonly page: number;
 }
 
-function slotOf(code: string): { stem: string; number: string } | null {
+export function slotOf(code: string): { stem: string; number: string } | null {
   const match = SLOT_SHAPE.exec(code);
   if (match === null) return null;
-  const stem = match[2] ?? '';
-  const marker = match[3] ?? '';
-  const number = match[5] ?? '';
-  const tail = match[6] ?? '';
+  /*
+   * The letters are stem, X marker, then an optional lab `L`. Split here, not
+   * in the pattern: `[A-Z]*?(X*)` could share every X and backtracked
+   * quadratically. Same precedence as that lazy pattern: a trailing L is
+   * never stem, and the marker is the longest run of X before it.
+   */
+  let letters = match[1] ?? '';
+  if (letters.endsWith('L')) letters = letters.slice(0, -1);
+  let end = letters.length;
+  while (end > 0 && letters[end - 1] === 'X') end -= 1;
+  const stem = letters.slice(0, end);
+  const marker = letters.slice(end);
+  const number = match[2] ?? '';
+  const tail = match[3] ?? '';
   /* A slot carries a marker somewhere: inside the code, or as its tail. */
   if (marker === '' && !/^x$/i.test(tail)) return null;
   return { stem, number };

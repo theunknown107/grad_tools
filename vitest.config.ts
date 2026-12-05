@@ -11,6 +11,14 @@ export default defineConfig({
           environment: 'node',
         },
       },
+      {
+        // Shared helpers of the Playwright QA harnesses in tests/.
+        test: {
+          name: 'qa-lib',
+          include: ['tests/lib/**/*.test.mjs'],
+          environment: 'node',
+        },
+      },
       // Web app: component tests need a DOM. Its config lives in the package
       // because the React plugin and jsdom are that package's dependencies.
       './apps/web/vitest.config.ts',
