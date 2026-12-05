@@ -1,0 +1,86 @@
+# Keeps the Supabase Free project behind the isolated staging API from pausing.
+#
+# Supabase pauses Free projects after a week of insufficient "user database
+# activity" and says "a few user requests to the database each day" is
+# typically enough (docs: guides/platform/free-project-pausing). That is
+# guidance, not a guarantee, and this workflow makes no stronger claim.
+#
+# Each run asks the staging API's /health/ready three times. That route runs
+# `SELECT 1` on the API's REFERENCE connection (DATABASE_URL: the
+# gradtools_reference role on grad-tools-staging, through the session pooler),
+# not the student cloud connection. Read-only: nothing is written anywhere.
+#
+# No checkout, no third-party actions, no tokens, no database credentials. The
+# public base URL comes from the repository variable STAGING_API_URL.
+#
+# GitHub limits, stated rather than hidden: schedules run only from the
+# default branch (this file does nothing on a schedule until it is merged
+# there), can be delayed or dropped under load, and are disabled in public
+# repositories after 60 days without repository activity.
+
+name: staging-db-keepalive
+
+on:
+  schedule:
+    - cron: '17 3 * * *' # daily, 03:17 UTC (08:47 IST); off the top of the hour
+  workflow_dispatch:
+  pull_request:
+    paths: ['.github/workflows/staging-db-keepalive.yml']
+
+permissions: {}
+
+concurrency:
+  group: staging-db-keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    # Worst case of the script below is 660s (11 min); 13 leaves headroom.
+    timeout-minutes: 13
+    steps:
+      - name: Three database-backed readiness checks
+        env:
+          BASE_URL: ${{ vars.STAGING_API_URL }}
+        run: |
+          set -u
+          if [ -z "${BASE_URL}" ]; then
+            echo "::error::Repository variable STAGING_API_URL is not set."
+            exit 1
+          fi
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+
+          # One readiness request. Prints only status and the database verdict.
+          # Returns 0 only for HTTP 200 with checks.database == "up".
+          ready() { # $1 label, $2 per-request timeout (s)
+            local code rc db
+            code="$(curl -sS -o "$work/body" -w '%{http_code}' --max-time "$2" \
+              "${BASE_URL%/}/health/ready" 2>"$work/err")"
+            rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo "$1: request failed (curl exit $rc)"
+              return 1
+            fi
+            db="$(jq -r '.checks.database // "missing"' "$work/body" 2>/dev/null || echo unreadable)"
+            echo "$1: HTTP $code, database=$db"
+            [ "$code" = "200" ] && [ "$db" = "up" ]
+          }
+
+          # Bounded retries: $1 check no., $2 attempts, $3 timeout (s), $4 back-off step (s).
+          check() {
+            local i
+            for i in $(seq 1 "$2"); do
+              ready "check $1 attempt $i/$2" "$3" && return 0
+              [ "$i" -lt "$2" ] && sleep $((i * $4))
+            done
+            return 1
+          }
+
+          # Check 1 may have to wake a sleeping free instance: 4 x 60s.
+          check 1 4 60 15 || { echo "::error::Check 1 failed: the database was not reported up."; exit 1; }
+          for n in 2 3; do
+            sleep 45
+            check "$n" 3 30 10 || { echo "::error::Check $n failed: the database was not reported up."; exit 1; }
+          done
+          echo "3 of 3 readiness checks passed: database up."
