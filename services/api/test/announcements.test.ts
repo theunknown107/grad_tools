@@ -105,7 +105,9 @@ describe('announcement text', () => {
 
   /* CodeQL js/double-escaping and js/incomplete-multi-character-sanitization. */
   it('decodes each entity once, so escaped entity text stays text', () => {
-    expect(toPlainText('Write &amp;lt;br&amp;gt; for a break')).toBe('Write &lt;br&gt; for a break');
+    expect(toPlainText('Write &amp;lt;br&amp;gt; for a break')).toBe(
+      'Write &lt;br&gt; for a break',
+    );
     expect(toPlainText('&amp;amp;')).toBe('&amp;');
   });
 
