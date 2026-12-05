@@ -14,8 +14,8 @@ import { chromium } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
+import { staticFile } from './lib/static-file.mjs';
 
 const DIST = resolve('apps/web/dist');
 const OUT = resolve('tests/screenshots');
@@ -54,10 +54,7 @@ function serve() {
   return new Promise((resolveServer) => {
     const server = createServer(async (req, res) => {
       const url = (req.url ?? '/').split('?')[0];
-      let filePath = join(DIST, url);
-      if (!existsSync(filePath) || extname(filePath) === '') {
-        filePath = join(DIST, 'index.html');
-      }
+      const filePath = staticFile(DIST, url);
       try {
         const body = await readFile(filePath);
         res.writeHead(200, { 'Content-Type': MIME[extname(filePath)] ?? 'text/plain' });
