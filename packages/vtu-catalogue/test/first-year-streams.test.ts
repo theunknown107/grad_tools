@@ -379,9 +379,9 @@ describe('hostile text does not stall the reader', () => {
    * (quadratic). Today's callers bound both inputs, so the guard is here.
    */
   const timed = (work: () => unknown): number => {
-    const started = performance.now();
+    const started = Date.now();
     work();
-    return performance.now() - started;
+    return Date.now() - started;
   };
 
   it('reads programme entries in linear time, blank runs and all', () => {
