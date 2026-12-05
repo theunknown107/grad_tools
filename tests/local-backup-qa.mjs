@@ -23,8 +23,8 @@
 import { chromium, firefox, webkit } from '@playwright/test';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
-import { extname, join, resolve } from 'node:path';
+import { extname, resolve } from 'node:path';
+import { staticFile } from './lib/static-file.mjs';
 
 const DIST = resolve(process.env.QA_DIST ?? 'apps/web/dist');
 const PORT = 4337;
@@ -56,8 +56,7 @@ function serve() {
         return res
           .writeHead(200, { 'content-type': 'text/html' })
           .end('<!doctype html><title>qa</title>');
-      let file = join(DIST, url === '/' ? 'index.html' : url);
-      if (!existsSync(file) || extname(file) === '') file = join(DIST, 'index.html');
+      const file = staticFile(DIST, url === '/' ? 'index.html' : url);
       try {
         const body = await readFile(file);
         res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' });
