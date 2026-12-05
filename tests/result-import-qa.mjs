@@ -22,10 +22,10 @@ import { chromium } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { Buffer } from 'node:buffer';
 import { graded, makePdf, resultPdf } from './lib/documents.mjs';
+import { staticFile } from './lib/static-file.mjs';
 
 const DIST = resolve('apps/web/dist');
 const OUT = resolve(process.env.OUT ?? '.qa/import');
@@ -53,8 +53,7 @@ function serve() {
   return new Promise((ok) => {
     const server = createServer(async (req, res) => {
       const url = (req.url ?? '/').split('?')[0];
-      let file = join(DIST, url);
-      if (!existsSync(file) || extname(file) === '') file = join(DIST, 'index.html');
+      const file = staticFile(DIST, url);
       try {
         const body = await readFile(file);
         res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' });

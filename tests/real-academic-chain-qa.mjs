@@ -40,6 +40,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { basename, extname, join, resolve } from 'node:path';
+import { staticFile } from './lib/static-file.mjs';
 
 const DIST = resolve('apps/web/dist');
 const OUT = resolve('.qa/real');
@@ -69,8 +70,7 @@ function serve() {
   return new Promise((ok) => {
     const server = createServer(async (request, response) => {
       const url = (request.url ?? '/').split('?')[0];
-      let file = join(DIST, url);
-      if (!existsSync(file) || extname(file) === '') file = join(DIST, 'index.html');
+      const file = staticFile(DIST, url);
       try {
         const body = await readFile(file);
         response.writeHead(200, {
