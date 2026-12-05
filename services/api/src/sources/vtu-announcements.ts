@@ -62,7 +62,7 @@ const ITEM_PATTERN =
  */
 function stripTags(html: string): string {
   let text = html;
-  for (let previous = ''; previous !== text; ) {
+  for (let previous = ''; previous !== text;) {
     previous = text;
     text = text.replace(/<[^>]*>/g, '');
   }
