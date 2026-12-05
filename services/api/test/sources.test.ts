@@ -229,6 +229,18 @@ describe('vtu-announcements adapter', () => {
     expect(raw[0]?.publishedAt).toBe('2026-07-10');
   });
 
+  /* CodeQL js/double-escaping and js/incomplete-multi-character-sanitization. */
+  it('reads a title as text: entities once, no reassembled tags', () => {
+    const row = (title: string): string =>
+      `<ul><li class="notice"><a href="/n/x">${title}</a></li></ul>`;
+    const titleOf = (title: string): string | undefined =>
+      vtuAnnouncementsAdapter.parse(row(title))[0]?.title;
+
+    expect(titleOf('Use &amp;lt;tab&amp;gt; &amp; arrows')).toBe('Use &lt;tab&gt; & arrows');
+    expect(titleOf('<b>Exam</b>s <i>revised</i>')).toBe('Exams revised');
+    expect(titleOf('<scr<b>ipt>alert(1)')).not.toMatch(/<[a-z/!]/i);
+  });
+
   it('ignores markup outside the notices list', () => {
     const raw = vtuAnnouncementsAdapter.parse(ANNOUNCEMENTS_FIXTURE);
     expect(raw.map((item) => item.title)).not.toContain('Home');
