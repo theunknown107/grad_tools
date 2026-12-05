@@ -102,6 +102,25 @@ describe('announcement text', () => {
     expect(toPlainText('   ')).toBeNull();
     expect(toPlainText('<p> </p>')).toBeNull();
   });
+
+  /* CodeQL js/double-escaping and js/incomplete-multi-character-sanitization. */
+  it('decodes each entity once, so escaped entity text stays text', () => {
+    expect(toPlainText('Write &amp;lt;br&amp;gt; for a break')).toBe(
+      'Write &lt;br&gt; for a break',
+    );
+    expect(toPlainText('&amp;amp;')).toBe('&amp;');
+  });
+
+  it('leaves no tag that removing another one assembled', () => {
+    for (const hostile of [
+      '<scr<b>ipt>alert(1)</script>',
+      '<<script>script>alert(1)<</script>/script>',
+      '<sc<script>x</script>ript>alert(1)</script>',
+      '<img src=x onerror=alert(1)//<b>>',
+    ]) {
+      expect(toPlainText(hostile) ?? '').not.toMatch(/<[a-z/!]/i);
+    }
+  });
 });
 
 describe('announcement dates', () => {
