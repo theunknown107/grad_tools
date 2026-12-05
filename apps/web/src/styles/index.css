@@ -121,18 +121,13 @@
   color-scheme: dark;
 }
 
-/* ============================================================ Brand mark.
-   One monochrome symbol (src/brand/gradtools-mark.svg); only its tile takes
-   the theme. The neutral accent keeps the default black mark on white (white
-   on near-black in dark). Every colour accent puts its own contrast ink on its
-   own fill, so a new accent needs nothing here. */
+/* ============================================================ Brand tile.
+   Legacy tokens for the old vector mark's tile. The logo is now the supplied
+   raster (src/brand/gradtools-logo.png), shown as-is on its own white ground
+   by GradToolsLogo; these remain only for any surface still reading them. */
 :root {
   --brand-surface: var(--raised);
   --brand-mark: var(--text-primary);
-}
-[data-accent]:not([data-accent='mono']) {
-  --brand-surface: var(--accent);
-  --brand-mark: var(--accent-contrast);
 }
 
 /* ============================================================ Accent themes.
@@ -329,6 +324,140 @@
   --ring: #94a3b8;
 }
 
+/* Original August 2026 palettes (177a23e, docs/54_THEMES.md). Only the accents of
+   the first theme system are restored, from its hue stops: light uses the fill
+   (white text on it, `--a-fill`) and the light-ground text stop
+   (`--a-on-light`); dark uses the dark-ground stop (`--a-on-dark`), which is
+   what that system itself set `--accent` to in dark. Its violet-black surfaces
+   are NOT restored, so these sit on the current ground. */
+[data-accent='original-violet'] {
+  --accent: #6d4de0;
+  --accent-weak: #ede8fc;
+  --accent-ink: #5b34d4;
+  --accent-contrast: #ffffff;
+  --ring: #6d4de0;
+}
+.dark[data-accent='original-violet'] {
+  --accent: #a48bff;
+  --accent-weak: #1d1733;
+  --accent-ink: #a48bff;
+  --accent-contrast: #0e0e11;
+  --ring: #a48bff;
+}
+
+[data-accent='original-cyan'] {
+  --accent: #0e7490;
+  --accent-weak: #e0f4f8;
+  --accent-ink: #0b6f86;
+  --accent-contrast: #ffffff;
+  --ring: #0e7490;
+}
+.dark[data-accent='original-cyan'] {
+  --accent: #55d6e8;
+  --accent-weak: #0d2a30;
+  --accent-ink: #55d6e8;
+  --accent-contrast: #0e0e11;
+  --ring: #55d6e8;
+}
+
+[data-accent='original-amber'] {
+  --accent: #a3620a;
+  --accent-weak: #fbf0dd;
+  --accent-ink: #8a5206;
+  --accent-contrast: #ffffff;
+  --ring: #a3620a;
+}
+.dark[data-accent='original-amber'] {
+  --accent: #f0b445;
+  --accent-weak: #2b1f0b;
+  --accent-ink: #f0b445;
+  --accent-contrast: #0e0e11;
+  --ring: #f0b445;
+}
+
+[data-accent='original-rose'] {
+  --accent: #be123c;
+  --accent-weak: #fdeaef;
+  --accent-ink: #b3164a;
+  --accent-contrast: #ffffff;
+  --ring: #be123c;
+}
+.dark[data-accent='original-rose'] {
+  --accent: #ff8fa3;
+  --accent-weak: #2d1418;
+  --accent-ink: #ff8fa3;
+  --accent-contrast: #0e0e11;
+  --ring: #ff8fa3;
+}
+
+[data-accent='original-green'] {
+  --accent: #15803d;
+  --accent-weak: #e4f5ec;
+  --accent-ink: #0f6b42;
+  --accent-contrast: #ffffff;
+  --ring: #15803d;
+}
+.dark[data-accent='original-green'] {
+  --accent: #4fd9a0;
+  --accent-weak: #10281f;
+  --accent-ink: #4fd9a0;
+  --accent-contrast: #0e0e11;
+  --ring: #4fd9a0;
+}
+
+/* Crimson tinted — new. Its accent block follows the rule every accent
+   follows; its SURFACES are set by the two `html` blocks after it, the one
+   deliberate exception to "an accent never touches surfaces" (theme.test.ts
+   checks its own contrast against its own grounds). Near-black with a red
+   cast, one crimson accent with white text on it, pink only for highlights
+   (accent text, ring). Its danger leans orange so a below-85% status never
+   reads as the brand colour. */
+[data-accent='crimson-tinted'] {
+  --accent: #b0142f;
+  --accent-weak: #f6dbe0;
+  --accent-ink: #9a1029;
+  --accent-contrast: #ffffff;
+  --ring: #b0142f;
+}
+.dark[data-accent='crimson-tinted'] {
+  --accent: #dc2a47;
+  --accent-weak: #3a1520;
+  --accent-ink: #ff8da0;
+  --accent-contrast: #ffffff;
+  --ring: #ff8da0;
+}
+html[data-accent='crimson-tinted'] {
+  --canvas: #f5eef0;
+  --panel: #fdf9fa;
+  --raised: #ffffff;
+  --sunken: #efe5e8;
+  --text-primary: #1d0f13;
+  --text-secondary: #57424a;
+  --text-muted: #6a5159;
+  --text-inverse: #fdf9fa;
+  --border: #ead9de;
+  --border-strong: #dcc4cb;
+  --danger: #a3361a;
+  --danger-weak: #f7ddd2;
+  --shadow-sm: 0 1px 2px rgba(60, 8, 20, 0.06);
+  --shadow-md: 0 4px 14px -4px rgba(60, 8, 20, 0.12), 0 1px 3px rgba(60, 8, 20, 0.06);
+  --shadow-lg: 0 18px 48px -12px rgba(60, 8, 20, 0.24), 0 4px 12px rgba(60, 8, 20, 0.08);
+}
+html.dark[data-accent='crimson-tinted'] {
+  --canvas: #0b0709;
+  --panel: #170d11;
+  --raised: #201318;
+  --sunken: #070405;
+  --text-primary: #f8eef1;
+  --text-secondary: #cbb6bd;
+  --text-muted: #a9939b;
+  --text-inverse: #170d11;
+  --border: #33212a;
+  --border-strong: #4a2f39;
+  --danger: #ff8f5e;
+  --danger-weak: #33190f;
+}
+
 /* Chart family — a single-hue luminance ramp derived from the active accent,
    so Mono charts are grayscale and colour themes stay one hue. */
 :root,
@@ -352,6 +481,76 @@
   --gt-safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
 }
 
+/* ------------------------------------------------------- Screen corners.
+     Phones round their display corners (about 50px on a Pixel 10a). In the
+     Android app the native side reports the radius before the first frame
+     (`--gt-corner-*`, `data-rounded-screen`; lib/system-appearance), and every
+     surface anchored to the bottom edge curves with it instead of being
+     clipped by it. 0 everywhere else, so nothing changes in a browser or on a
+     square screen.
+
+     CONCENTRIC, NOT GUESSED. A round control of radius r tucked into a corner
+     of radius R stays inside the curve when its centre sits on the corner's
+     centre, i.e. it is inset by R - r from both edges. The dock's controls are
+     2rem in radius (64px tall), so its inset is at least R - 2rem; a sheet
+     inset by 0.5rem rounds its own corners to R - 0.5rem. */
+:root {
+  --gt-corner-top: 0px;
+  --gt-corner-bottom: 0px;
+  --gt-dock-edge: max(1rem, calc(var(--gt-corner-bottom) - 2rem));
+  --gt-dock-bottom: max(0.75rem, var(--gt-safe-bottom), calc(var(--gt-corner-bottom) - 2rem));
+}
+@media (max-width: 359px) {
+  :root {
+    --gt-dock-edge: max(0.75rem, calc(var(--gt-corner-bottom) - 2rem));
+  }
+}
+.gt-dock {
+  left: max(var(--gt-dock-edge), var(--gt-safe-left));
+  right: max(var(--gt-dock-edge), var(--gt-safe-right));
+  bottom: var(--gt-dock-bottom);
+}
+[data-rounded-screen] .gt-sheet {
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  max-height: calc(85dvh - 0.5rem);
+  border-width: 1px;
+  border-radius: max(1rem, calc(var(--gt-corner-bottom) - 0.5rem));
+  border-top-left-radius: 1rem;
+  border-top-right-radius: 1rem;
+}
+
+/* ------------------------------------------------------- Status bar.
+     Edge to edge, like any current app: at the top of a page the status bar is
+     fully clear and the page's own background runs under the clock. Once
+     content scrolls beneath it, a soft frosted band keeps the clock and the
+     text apart. No solid strip at rest. */
+.gt-statusbar-scrim {
+  background-color: transparent;
+  transition:
+    background-color 200ms var(--ease-out-quint, ease),
+    backdrop-filter 200ms var(--ease-out-quint, ease);
+}
+[data-scrolled] .gt-statusbar-scrim {
+  background-color: color-mix(in oklab, var(--canvas) 72%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+[data-transparency='reduced'] [data-scrolled] .gt-statusbar-scrim,
+[data-transparency='reduced'][data-scrolled] .gt-statusbar-scrim {
+  background-color: var(--canvas);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-scrolled] .gt-statusbar-scrim {
+    background-color: var(--canvas);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 /* Density — overrides the spacing base so every padding and gap tightens. */
 [data-density='compact'] {
   --spacing: 0.222rem;
@@ -359,8 +558,10 @@
 
 @theme inline {
   --color-canvas: var(--canvas);
-  --color-panel: var(--panel);
-  --color-raised: var(--raised);
+  /* Glass: the two content surfaces mix with what is behind them by the
+     chosen level (--gt-glass, "Liquid glass" below). 100% = solid. */
+  --color-panel: color-mix(in oklab, var(--panel) var(--gt-glass), transparent);
+  --color-raised: color-mix(in oklab, var(--raised) var(--gt-glass), transparent);
   --color-sunken: var(--sunken);
 
   --color-ink: var(--text-primary);
@@ -401,8 +602,15 @@
   --font-display: 'Space Grotesk', 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-  --radius-lg: 14px;
-  --radius-xl: 18px;
+  /* The interface's three small sizes, named. Font size only: like the
+     text-[12px] literals they replace, they leave line-height to the context.
+     12px is the floor (interface-signs.test.ts). */
+  --text-caption: 12px;
+  --text-label: 13px;
+  --text-title: 15px;
+
+  --radius-lg: 10px;
+  --radius-xl: 14px;
 
   --shadow-e1: var(--shadow-sm);
   --shadow-e2: var(--shadow-md);
@@ -516,11 +724,18 @@
 }
 
 /* ------------------------------------------------------- Launch splash.
-     ~800ms, on the same brand red as Android's own splash: the mark scales
-     and fades in (0-360ms), the name follows (300-520ms), the whole thing
-     fades into the app (620-800ms) and then removes itself. The global
-     reduced-motion rule would collapse these durations; the component also
-     never renders under reduced motion. */
+     ~900ms, black on white — the same ground and mark as Android's own
+     splash (values/ic_launcher_background.xml and the generated foreground),
+     so the hand-off shows no colour change. The cap's outline draws itself
+     (0-480ms), the name follows (360-580ms), the whole thing fades into the
+     app (720-900ms) and then removes itself. An overlay only: it never waits
+     on Clerk, the network or a route. Not rendered under reduced motion. */
+/* Between the native splash and the overlay's first paint (index.html adds
+   it on Android, LaunchSplash removes it): white, never the dark canvas. */
+html.gt-booting,
+html.gt-booting body {
+  background: #ffffff;
+}
 .gt-splash {
   position: fixed;
   inset: 0;
@@ -529,29 +744,31 @@
   place-content: center;
   justify-items: center;
   gap: 14px;
-  background: #8b0015;
-  color: #ffffff;
-  animation: gt-splash-out 180ms ease-in 620ms forwards;
+  background: #ffffff;
+  color: #000000;
+  animation: gt-splash-out 180ms ease-in 720ms forwards;
 }
 .gt-splash-mark {
   width: 96px;
   height: 96px;
-  animation: gt-splash-mark 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  /* The mark is a raster now: it fades and settles rather than drawing. */
+  animation: gt-splash-mark 360ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
-.gt-splash-mark > svg {
+.gt-splash-mark > img {
   width: 100%;
   height: 100%;
+  object-fit: contain;
 }
 .gt-splash-name {
   font-size: 22px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  animation: gt-splash-name 220ms ease-out 300ms both;
+  animation: gt-splash-name 220ms ease-out 360ms both;
 }
 @keyframes gt-splash-mark {
   from {
     opacity: 0;
-    transform: scale(0.9);
+    transform: scale(0.96);
   }
   to {
     opacity: 1;
@@ -602,7 +819,11 @@
 .gt-bubble {
   width: var(--gt-bubble-size);
   height: var(--gt-bubble-size);
-  background-color: color-mix(in oklab, var(--raised) var(--gt-bubble-opacity, 100%), transparent);
+  background-color: color-mix(
+    in oklab,
+    var(--raised) var(--gt-bubble-opacity, var(--gt-glass)),
+    transparent
+  );
   border: 1px solid var(--border);
   border-radius: 9999px;
 }
@@ -624,11 +845,7 @@
      backdrop-filter disabled: background and border carry it. */
 .gt-glass {
   background-color: var(--raised);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.28));
   border: 1px solid var(--border);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.75),
-    var(--shadow-sm);
   -webkit-backdrop-filter: blur(6px) saturate(1.1);
   backdrop-filter: blur(6px) saturate(1.1);
 }
@@ -636,89 +853,249 @@
   background-color: var(--panel);
   border-color: var(--border-strong);
 }
-.gt-glass:active {
-  box-shadow: inset 0 1px 2px rgba(27, 26, 23, 0.12);
-}
 .dark .gt-glass {
   background-color: rgba(255, 255, 255, 0.025);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.015));
   border-color: rgba(255, 255, 255, 0.09);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.55),
-    var(--shadow-sm);
 }
 .dark .gt-glass:hover {
   background-color: rgba(255, 255, 255, 0.055);
   border-color: rgba(255, 255, 255, 0.15);
 }
-.dark .gt-glass:active {
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
-}
 
 .gt-glass-primary {
   color: var(--accent-contrast);
   background-color: var(--accent);
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--accent) 88%, white),
-    var(--accent)
-  );
-  border: 1px solid color-mix(in srgb, var(--accent) 65%, black);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    var(--shadow-sm);
+  border: 1px solid var(--accent);
 }
 .gt-glass-primary:hover {
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--accent) 96%, white),
-    var(--accent)
-  );
+  filter: brightness(1.1);
 }
 .gt-glass-primary:active {
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-.dark .gt-glass-primary {
-  color: var(--accent-ink);
-  background-color: color-mix(in srgb, var(--accent) 18%, transparent);
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--accent) 30%, transparent),
-    color-mix(in srgb, var(--accent) 14%, transparent)
-  );
-  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.5),
-    var(--shadow-sm);
-  -webkit-backdrop-filter: blur(6px) saturate(1.2);
-  backdrop-filter: blur(6px) saturate(1.2);
-}
-.dark .gt-glass-primary:hover {
-  background-color: color-mix(in srgb, var(--accent) 26%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  filter: brightness(0.95);
 }
 
 /* ------------------------------------------------------- Glass OFF.
-     The Appearance "Liquid Glass → Off" control (data-button-style="opaque")
-     and reduced motion render the glass surfaces solid: no backdrop-filter, no
+     Reduced transparency (data-transparency="reduced") and reduced motion
+     render the glass surfaces solid: no backdrop-filter, no
      translucency. Plain selectors, so the default (glass) is untouched, and the
      tokens are theme- and accent-aware so the solid result stays legible. */
-:root[data-button-style='opaque'] .gt-glass,
+:root[data-transparency='reduced'] .gt-glass,
 :root[data-motion='reduced'] .gt-glass {
   background-image: none;
   background-color: var(--raised);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-:root[data-button-style='opaque'] .gt-glass-primary,
+:root[data-transparency='reduced'] .gt-glass-primary,
 :root[data-motion='reduced'] .gt-glass-primary {
   background-image: none;
   background-color: var(--accent);
   color: var(--accent-contrast);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+/* Reduced transparency (OS): the glass buttons go solid too (final QA). */
+@media (prefers-reduced-transparency: reduce) {
+  :root .gt-glass {
+    background-image: none;
+    background-color: var(--raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :root .gt-glass-primary {
+    background-image: none;
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ------------------------------------------------------- Floating glass.
+     The navigation layer from the approved design: the phone's floating tab
+     capsule and Mark-today button, and the sidebar panel. Glass is for
+     navigation and controls only — content stays on solid surfaces, so
+     nothing glass ever sits on glass. A highlight along the top edge and a
+     hairline rim carry the material; the fill alone keeps it legible with no
+     backdrop-filter (reduced transparency, or an old WebView). */
+.gt-float {
+  background-color: color-mix(in oklab, var(--panel) 78%, transparent);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in oklab, white 28%, transparent),
+    transparent 46%
+  );
+  border: 1px solid color-mix(in oklab, var(--border-strong) 70%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 70%, transparent),
+    var(--shadow-md);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+}
+.dark .gt-float {
+  background-color: color-mix(in oklab, var(--panel) 74%, transparent);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in oklab, white 7%, transparent),
+    transparent 46%
+  );
+  border-color: color-mix(in oklab, white 12%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 12%, transparent),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.5),
+    var(--shadow-lg);
+}
+/* The Mark-today button: the accent as glass, on the same rim. */
+.gt-orb {
+  color: var(--accent-contrast);
+  background-color: var(--accent);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in oklab, white 22%, transparent),
+    transparent 55%
+  );
+  border: 1px solid color-mix(in oklab, var(--accent) 70%, black);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 45%, transparent),
+    0 10px 24px -10px color-mix(in oklab, var(--accent) 70%, transparent),
+    var(--shadow-md);
+}
+
+/* Crimson tinted keeps its atmosphere: one static red field behind the glass,
+   painted once, never animated. */
+html[data-accent='crimson-tinted'] .gt-shell {
+  background-image:
+    radial-gradient(60% 45% at 0% 0%, rgba(176, 20, 47, 0.1), transparent 70%),
+    radial-gradient(50% 40% at 100% 100%, rgba(150, 20, 90, 0.07), transparent 70%);
+}
+html.dark[data-accent='crimson-tinted'] .gt-shell {
+  background-image:
+    radial-gradient(60% 45% at 0% 0%, rgba(122, 16, 38, 0.42), transparent 70%),
+    radial-gradient(50% 40% at 100% 100%, rgba(88, 14, 56, 0.32), transparent 70%);
+}
+
+/* Reduced transparency — the in-app switch (data-transparency) does exactly
+   what the operating-system setting does: every glass surface goes opaque. */
+[data-transparency='reduced'] .gt-bar {
+  background-color: var(--panel);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-transparency='reduced'] .gt-bubble {
+  background-color: var(--raised);
+}
+[data-transparency='reduced'] .gt-glass,
+[data-transparency='reduced'] .gt-glass-primary,
+[data-transparency='reduced'] .gt-float {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-transparency='reduced'] .gt-float,
+[data-transparency='reduced'] .dark .gt-float {
+  background-color: var(--panel);
+}
+[data-transparency='reduced'] .gt-shell {
+  background-image: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .gt-float,
+  .dark .gt-float {
+    background-color: var(--panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .gt-shell {
+    background-image: none;
+  }
+}
+
+/* ------------------------------------------------------- Liquid glass.
+     Every content surface (bg-panel, bg-raised) is glass over the theme's own
+     background: a static two-glow field in the accent, painted once on the
+     shell. Settings -> Themes -> Glass picks how see-through (data-glass);
+     Solid is reduced transparency, and the operating system's setting wins
+     the same way. Cards, sheets, dialogs and menus blur what is behind them
+     (.gt-card); smaller fills only tint, so nothing stacks blur on blur.
+     Approximation of Apple's material with backdrop-filter, not a port. */
+:root {
+  --gt-glass: 100%;
+  --gt-glass-blur: 0px;
+}
+[data-glass='clear'] {
+  --gt-glass: 46%;
+  --gt-glass-blur: 16px;
+}
+[data-glass='regular'] {
+  --gt-glass: 64%;
+  --gt-glass-blur: 22px;
+}
+[data-glass='frosted'] {
+  --gt-glass: 84%;
+  --gt-glass-blur: 30px;
+}
+[data-transparency='reduced'] {
+  --gt-glass: 100%;
+  --gt-glass-blur: 0px;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-glass] {
+    --gt-glass: 100%;
+    --gt-glass-blur: 0px;
+  }
+}
+.gt-shell {
+  background-image:
+    radial-gradient(
+      75% 50% at 0% 0%,
+      color-mix(in oklab, var(--accent) 16%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      65% 45% at 100% 100%,
+      color-mix(in oklab, var(--accent) 11%, transparent),
+      transparent 72%
+    );
+}
+.dark .gt-shell {
+  background-image:
+    radial-gradient(
+      75% 50% at 0% 0%,
+      color-mix(in oklab, var(--accent) 24%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      65% 45% at 100% 100%,
+      color-mix(in oklab, var(--accent) 15%, transparent),
+      transparent 72%
+    );
+}
+.gt-card {
+  -webkit-backdrop-filter: blur(var(--gt-glass-blur)) saturate(1.5);
+  backdrop-filter: blur(var(--gt-glass-blur)) saturate(1.5);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 60%, transparent),
+    var(--shadow-sm);
+}
+.dark .gt-card {
+  border-color: color-mix(in oklab, white 10%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 9%, transparent),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.4),
+    var(--shadow-sm);
+}
+[data-transparency='reduced'] .gt-card {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Overlays sit over text, so they never drop below 82% and blur harder. */
+.gt-overlay {
+  background-color: color-mix(in oklab, var(--panel) max(var(--gt-glass), 82%), transparent);
+  -webkit-backdrop-filter: blur(calc(var(--gt-glass-blur) * 1.5)) saturate(1.6);
+  backdrop-filter: blur(calc(var(--gt-glass-blur) * 1.5)) saturate(1.6);
+}
+.gt-bubble {
+  -webkit-backdrop-filter: blur(var(--gt-glass-blur)) saturate(1.5);
+  backdrop-filter: blur(var(--gt-glass-blur)) saturate(1.5);
 }
 
 /* ------------------------------------------------------- Metric material.
@@ -889,5 +1266,438 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * THE PRINTABLE ACADEMIC SUMMARY (docs/53).
+ *
+ * The page stands outside the app shell, so there is no chrome to hide but
+ * its own toolbar (`print:hidden`). Print is black on white whatever the
+ * theme, header rows repeat on every page, a course row never splits across
+ * a page, and text wraps instead of being clipped.
+ */
+.statement-table th,
+.statement-table td {
+  border: 1px solid var(--color-line);
+  padding: 4px 6px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.statement-table th {
+  font-weight: 600;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  .statement-page {
+    max-width: none;
+    padding: 0;
+  }
+  .statement-page,
+  .statement-page * {
+    color: #000 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .statement-doc {
+    border: 0 !important;
+  }
+  .statement-table th,
+  .statement-table td,
+  .statement-disclaimer {
+    border-color: #777 !important;
+  }
+  .statement-table thead {
+    display: table-header-group;
+  }
+  .statement-table tr {
+    break-inside: avoid;
+  }
+  .statement-semester h2,
+  .statement-cumulative h2,
+  .statement-backlogs h2 {
+    break-after: avoid;
+  }
+}
+
+/*
+ * LIQUID GLASS 2.0 — the environment and its materials, declared once.
+ *
+ * 1. THE ENVIRONMENT. The page sits on a ground gradient and two fixed
+ *    pseudo-element layers of large elliptical colour fields (four fields in
+ *    all) that drift, turn and breathe against each other on different periods
+ *    (24 s and 30 s), so the fields cross and merge like liquid. Each theme has its
+ *    own palette; mono is black and white (white and silver light, graphite
+ *    dark), and any other accent derives the fields from the accent's hue.
+ *
+ *    COST CONTROL. Movement is `transform` only, on two composited layers, so
+ *    it runs on the compositor with no script and no React work. It is
+ *    continuous (eased, every frame); the Android app holds its window at the
+ *    display's 60 Hz mode (MainActivity), so that is 60 updates a second, one
+ *    16.67 ms budget for everything. Paused while the app is in the
+ *    background (main.tsx). Measured in
+ *    pitch-readiness/device-experience-fixes/FPS_PERFORMANCE.md.
+ *
+ * 2. THE MATERIALS, by name (layout unaffected):
+ *    .gt-surface  cards and panels: clear (light) / smoked (dark) glass, a top
+ *                 sheen, a light edge and a soft shadow. No backdrop blur: what
+ *                 is behind a card is the soft colour field itself, which blur
+ *                 cannot change, so it would only add per-frame cost.
+ *    .gt-panel    menus, selects, dialogs, sheets, toasts: frosted, blurred.
+ *    .gt-inset    inputs and segmented tracks: recessed glass.
+ *    .gt-control  secondary buttons and round controls: clear glass.
+ *    .gt-primary  primary buttons: accent-tinted glass, light edge.
+ *
+ * 3. SETTINGS. Opaque: every material solid, environment stays. Off: solid and
+ *    no environment. Reduced motion (OS or in-app): the environment holds a
+ *    still frame. Reduced transparency: solid materials. Print: plain.
+ */
+
+/* ------------------------------------------------------------------ Tokens */
+:root {
+  /* Ground and fluid palette (light: clear, luminous, pearl). */
+  --ground-a: #f7f5f2;
+  --ground-b: #eef0f4;
+  --fluid-1: color-mix(in oklab, #f2c4a2 62%, transparent);
+  --fluid-2: color-mix(in oklab, #a8cbef 60%, transparent);
+  --fluid-3: color-mix(in oklab, #d6c2f0 58%, transparent);
+  --fluid-4: color-mix(in oklab, #b4e3d2 58%, transparent);
+
+  /* Text tiers tuned for text that sits over moving light. */
+  --text-muted: #58544d;
+
+  /* Materials. */
+  --glass-surface: rgb(255 255 255 / 0.42);
+  --glass-sheen: rgb(255 255 255 / 0.55);
+  --glass-edge: rgb(255 255 255 / 0.72);
+  --glass-elevated: rgb(255 255 255 / 0.66);
+  --glass-nav: rgb(255 255 255 / 0.34);
+  --glass-inset: rgb(255 255 255 / 0.4);
+  --glass-inset-shadow: inset 0 1px 2px rgb(20 20 40 / 0.08);
+  --glass-control: rgb(255 255 255 / 0.52);
+  --glass-control-hover: rgb(255 255 255 / 0.78);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --glass-shadow: 0 1px 2px rgb(30 30 60 / 0.06), 0 14px 34px -18px rgb(30 30 60 / 0.22);
+  --glass-blur: 22px;
+  --primary-glass: color-mix(in oklab, var(--accent) 88%, transparent);
+  --primary-glass-hover: color-mix(in oklab, var(--accent) 96%, transparent);
+  --primary-edge: color-mix(in oklab, var(--accent), white 30%);
+
+  /* Motion. */
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-hover: 150ms;
+  --dur-surface: 220ms;
+  --dur-dialog: 260ms;
+  --dur-theme: 200ms;
+}
+.dark {
+  /* Dark: deep midnight ground, rich jewel fields, smoked glass. */
+  --ground-a: #0a0c16;
+  --ground-b: #120e1d;
+  --fluid-1: color-mix(in oklab, #4b2a86 52%, transparent);
+  --fluid-2: color-mix(in oklab, #0d5878 52%, transparent);
+  --fluid-3: color-mix(in oklab, #7a2b52 46%, transparent);
+  --fluid-4: color-mix(in oklab, #1b3f86 50%, transparent);
+
+  --text-secondary: #c1beb8;
+  --text-muted: #a8a59f;
+
+  --glass-surface: rgb(14 16 28 / 0.46);
+  --glass-sheen: rgb(255 255 255 / 0.07);
+  --glass-edge: rgb(255 255 255 / 0.13);
+  --glass-elevated: rgb(18 20 34 / 0.72);
+  --glass-nav: rgb(8 10 18 / 0.42);
+  --glass-inset: rgb(0 0 0 / 0.3);
+  --glass-inset-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35);
+  --glass-control: rgb(255 255 255 / 0.08);
+  --glass-control-hover: rgb(255 255 255 / 0.15);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.1);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 18px 40px -20px rgb(0 0 0 / 0.75);
+  --primary-edge: color-mix(in oklab, var(--accent), white 22%);
+}
+
+/*
+ * Mono is black and white: a neutral ground with white, silver and graphite
+ * fields. Environment palette, not an accent preset: presets (the
+ * `[data-accent]` blocks above) only ever set accent tokens.
+ */
+:root[data-accent='mono'] {
+  --ground-a: #eeeef0;
+  --ground-b: #e3e3e6;
+  --fluid-1: color-mix(in oklab, #ffffff 92%, transparent);
+  --fluid-2: color-mix(in oklab, #c2c2c9 58%, transparent);
+  --fluid-3: color-mix(in oklab, #ffffff 75%, transparent);
+  --fluid-4: color-mix(in oklab, #cdcdd3 52%, transparent);
+}
+:root.dark[data-accent='mono'] {
+  --ground-a: #030304;
+  --ground-b: #08080a;
+  --fluid-1: color-mix(in oklab, #44444b 85%, transparent);
+  --fluid-2: color-mix(in oklab, #1c1c20 70%, transparent);
+  --fluid-3: color-mix(in oklab, #3a3a41 80%, transparent);
+  --fluid-4: color-mix(in oklab, #2a2a30 70%, transparent);
+}
+
+/*
+ * Any other accent re-lights the room in its OWN hue only: four fields at
+ * different lightness and saturation of that one hue, over a neutral light or
+ * dark ground. No second hue ever enters the background.
+ */
+@supports (color: oklch(from red l c h)) {
+  :root:not([data-accent='mono']) {
+    --ground-a: #f7f7f8;
+    --ground-b: #eeeef0;
+    --fluid-1: oklch(from var(--accent) 0.86 0.09 h / 0.6);
+    --fluid-2: oklch(from var(--accent) 0.93 0.04 h / 0.7);
+    --fluid-3: oklch(from var(--accent) 0.8 0.11 h / 0.5);
+    --fluid-4: oklch(from var(--accent) 0.97 0.02 h / 0.8);
+  }
+  :root.dark:not([data-accent='mono']) {
+    --ground-a: #09090b;
+    --ground-b: #0f0f12;
+    --fluid-1: oklch(from var(--accent) 0.36 0.13 h / 0.55);
+    --fluid-2: oklch(from var(--accent) 0.28 0.09 h / 0.6);
+    --fluid-3: oklch(from var(--accent) 0.42 0.12 h / 0.45);
+    --fluid-4: oklch(from var(--accent) 0.22 0.06 h / 0.6);
+  }
+}
+
+/* ------------------------------------------------------------ Environment */
+body {
+  background-color: var(--ground-a);
+  background-image: linear-gradient(160deg, var(--ground-a), var(--ground-b));
+}
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  inset: -25%;
+  z-index: -1;
+  pointer-events: none;
+  will-change: transform;
+}
+body::before {
+  background:
+    radial-gradient(42% 30% at 26% 30%, var(--fluid-1), transparent 70%),
+    radial-gradient(36% 44% at 76% 68%, var(--fluid-2), transparent 70%);
+  /* 24 s, four 6 s segments, eased so every turn is smooth. */
+  animation: gt-flow-a 24s ease-in-out infinite alternate;
+}
+body::after {
+  background:
+    radial-gradient(46% 28% at 70% 24%, var(--fluid-3), transparent 70%),
+    radial-gradient(32% 40% at 28% 80%, var(--fluid-4), transparent 70%);
+  /* 30 s, moving against the first layer so the fields cross and merge. */
+  animation: gt-flow-b 30s ease-in-out infinite alternate;
+}
+@keyframes gt-flow-a {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  25% {
+    transform: translate3d(12%, -8%, 0) rotate(18deg) scale(1.15);
+  }
+  50% {
+    transform: translate3d(-6%, 10%, 0) rotate(-12deg) scale(0.9);
+  }
+  75% {
+    transform: translate3d(10%, 6%, 0) rotate(26deg) scale(1.12);
+  }
+  100% {
+    transform: translate3d(-10%, -6%, 0) rotate(-8deg) scale(1.04);
+  }
+}
+@keyframes gt-flow-b {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1.06);
+  }
+  25% {
+    transform: translate3d(-12%, 8%, 0) rotate(-20deg) scale(0.88);
+  }
+  50% {
+    transform: translate3d(8%, -10%, 0) rotate(14deg) scale(1.18);
+  }
+  75% {
+    transform: translate3d(-8%, -4%, 0) rotate(-24deg) scale(0.95);
+  }
+  100% {
+    transform: translate3d(14%, 6%, 0) rotate(10deg) scale(1.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none;
+  }
+}
+[data-motion='reduced'] body::before,
+[data-motion='reduced'] body::after {
+  animation: none;
+}
+/* A sheet or dialog covers the room: it holds still, so the panel's frosted
+   blur is not recomputed every frame (measured: 47% jank under the More sheet). */
+:root:has([role='dialog'][data-state='open']) body::before,
+:root:has([role='dialog'][data-state='open']) body::after {
+  animation-play-state: paused;
+}
+
+/* ----------------------------------------------------------- Theme switch */
+/* The whole environment cross-fades as one (useTheme wraps the switch in a
+   view transition); nothing else animates while it runs. */
+.gt-theme-swap *,
+.gt-theme-swap *::before,
+.gt-theme-swap *::after {
+  transition: none !important;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-glide);
+}
+
+/* -------------------------------------------------------------- Materials */
+@layer components {
+  .gt-surface {
+    background-color: var(--glass-surface);
+    background-image: linear-gradient(180deg, var(--glass-sheen), transparent 55%);
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
+    transition:
+      background-color var(--dur-theme) var(--ease-glide),
+      border-color var(--dur-surface) var(--ease-glide),
+      box-shadow var(--dur-surface) var(--ease-glide),
+      transform var(--dur-hover) var(--ease-glide);
+  }
+  .gt-panel {
+    background-color: var(--glass-elevated);
+    box-shadow: var(--glass-highlight), var(--shadow-lg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+  }
+  .gt-inset {
+    background-color: var(--glass-inset);
+    box-shadow: var(--glass-inset-shadow);
+  }
+  .gt-control {
+    background-color: var(--glass-control);
+    box-shadow: var(--glass-highlight), var(--shadow-sm);
+    transition:
+      background-color var(--dur-hover) var(--ease-glide),
+      border-color var(--dur-hover) var(--ease-glide),
+      transform var(--dur-hover) var(--ease-glide);
+  }
+  .gt-control:hover:not(:disabled) {
+    background-color: var(--glass-control-hover);
+  }
+  .gt-primary {
+    color: var(--accent-contrast);
+    background-color: var(--primary-glass);
+    border: 1px solid var(--primary-edge);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.28),
+      0 8px 20px -12px rgb(0 0 0 / 0.45);
+    transition:
+      background-color var(--dur-hover) var(--ease-glide),
+      transform var(--dur-hover) var(--ease-glide);
+  }
+  .gt-primary:hover:not(:disabled) {
+    background-color: var(--primary-glass-hover);
+  }
+}
+
+/* Glass edges. Unlayered and class-specific, so they beat the global hairline. */
+.gt-surface,
+.gt-panel,
+.gt-control,
+.gt-inset {
+  border-color: var(--glass-edge);
+}
+
+/* Existing controls brought into the system. */
+.gt-bubble {
+  background-color: var(--glass-control);
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-highlight);
+}
+.gt-bubble:hover {
+  background-color: var(--glass-control-hover);
+}
+.gt-metric,
+.dark .gt-metric {
+  --metric-surface: var(--glass-surface);
+  --metric-border: var(--glass-edge);
+  background-color: var(--glass-surface);
+  border-color: var(--glass-edge);
+}
+.gt-glass,
+.dark .gt-glass {
+  background-color: var(--glass-control);
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-highlight);
+}
+.gt-glass:hover,
+.dark .gt-glass:hover {
+  background-color: var(--glass-control-hover);
+}
+.gt-glass-primary {
+  color: var(--accent-contrast);
+  background-color: var(--primary-glass);
+  border: 1px solid var(--primary-edge);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    0 8px 20px -12px rgb(0 0 0 / 0.45);
+}
+
+/* ------------------------------------------------- Reduced transparency */
+:root[data-transparency='reduced'] {
+  --glass-surface: var(--raised);
+  --glass-sheen: transparent;
+  --glass-edge: var(--border);
+  --glass-elevated: var(--raised);
+  --glass-nav: var(--canvas);
+  --glass-inset: var(--panel);
+  --glass-control: var(--raised);
+  --glass-control-hover: var(--panel);
+  --primary-glass: var(--accent);
+  --primary-glass-hover: var(--accent);
+}
+:root[data-transparency='reduced'] :is(.gt-panel, .gt-glass, .gt-glass-primary) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  :root.dark {
+    --glass-surface: var(--raised);
+    --glass-sheen: transparent;
+    --glass-edge: var(--border);
+    --glass-elevated: var(--raised);
+    --glass-nav: var(--canvas);
+    --glass-inset: var(--panel);
+    --glass-control: var(--raised);
+    --glass-control-hover: var(--panel);
+    --primary-glass: var(--accent);
+    --primary-glass-hover: var(--accent);
+  }
+  .gt-glass-primary {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media print {
+  body::before,
+  body::after {
+    display: none;
+  }
+  body {
+    background-image: none;
   }
 }

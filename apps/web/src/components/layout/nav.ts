@@ -22,6 +22,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   Megaphone,
+  Palette,
   Settings2,
   UserCircle,
   type LucideIcon,
@@ -32,7 +33,11 @@ export type NavGroup = 'Overview' | 'Academics' | 'Account';
 export interface Destination {
   readonly to: string;
   readonly label: string;
-  /** The bottom-bar label, where the destination is on the bottom bar. */
+  /**
+   * The bottom-bar label, where the destination is on the bottom bar. One that
+   * ends in "." is an abbreviation: the bar then names the link in full for
+   * assistive tech (the visible text stays part of that name).
+   */
   readonly short: string;
   readonly icon: LucideIcon;
   readonly group: NavGroup;
@@ -99,10 +104,11 @@ export const DESTINATIONS: readonly Destination[] = [
   {
     to: '/attendance',
     label: 'Attendance',
-    short: 'Attendance',
+    /* Five 12px labels must fit a 360px phone; "Attendance" did not. */
+    short: 'Attend.',
     icon: CalendarCheck2,
     group: 'Academics',
-    description: 'Percentage and classes you can miss',
+    description: 'Percentage and margin for each course',
     keywords: 'bunk present absent planner',
   },
   {
@@ -133,14 +139,23 @@ export const DESTINATIONS: readonly Destination[] = [
     keywords: 'import upload calendar timetable result document pdf',
   },
   {
+    to: '/themes',
+    label: 'Themes',
+    short: 'Themes',
+    icon: Palette,
+    group: 'Account',
+    description: 'Light or dark, palette and glass',
+    keywords:
+      'appearance theme accent palette colour color glass transparency density motion dark light',
+  },
+  {
     to: '/account',
     label: 'Account',
     short: 'Account',
     icon: Settings2,
     group: 'Account',
-    description: 'Settings: appearance, academic details, data and privacy',
-    keywords:
-      'settings appearance theme accent density motion branch scheme semester privacy delete export sync notifications',
+    description: 'Settings: academic details, data and privacy',
+    keywords: 'settings branch scheme semester privacy delete export sync notifications',
   },
   {
     to: '/profile',

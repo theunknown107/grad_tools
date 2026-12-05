@@ -3,17 +3,21 @@
  * "More" sheet.
  *
  *   ≥1024   collapsible sidebar (256 ↔ 76) + sticky top bar
- *   <1024   top bar with brand, bottom bar with four tabs and More, which
- *           opens a draggable bottom sheet of every destination
+ *   <768    top bar with brand; a floating glass tab capsule (four tabs and
+ *           More, which opens a draggable sheet of every destination) and,
+ *           beside it, the Mark-today button. Both sit one gutter in from the
+ *           screen edges and above the gesture bar (safe-area insets).
  *
  * Route changes move focus to <main> (so a screen reader starts at the new
  * page), replay the design's rise-in, and reset the scroll position.
  */
 
-import { Command as CommandIcon, PanelLeft, PanelLeftClose, Search, Bell } from 'lucide-react';
+import { Command as CommandIcon, PanelLeft, PanelLeftClose, Search, Bell, Zap } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { GradToolsLogo } from '../../brand/GradToolsLogo.js';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { CATEGORY_LABEL } from '../../features/announcements/AnnouncementCard.js';
+import { onNoticeTapped, postNewNotices } from '../../lib/system-notifications.js';
 import { useAnnouncements, useNotifications } from '../../hooks/useAnnouncements.js';
 import { useProfile } from '../../hooks/useCollection.js';
 import { useTheme } from '../../hooks/useTheme.js';
@@ -25,10 +29,14 @@ import { IconButton } from '../ui/button.js';
 import { Toaster } from '../ui/feedback.js';
 import { Kbd } from '../ui/kbd.js';
 import { Avatar, initialsOf } from '../ui/page.js';
+import { Segmented } from '../ui/segmented.js';
 import { BottomSheet } from '../ui/sheet.js';
 import { TooltipProvider } from '../ui/tooltip.js';
 import { DESTINATIONS, MOBILE_TABS, NAV_GROUPS, isActive } from './nav.js';
-import { useKeyboardOpen } from '../../lib/viewport.js';
+import { useKeyboardOpen, useRevealFocusedField } from '../../lib/viewport.js';
+import { useAndroidBack } from '../../lib/android-back.js';
+import { QuickMarkSheet } from '../../features/attendance/QuickMarkSheet.js';
+import { AuthUnreachable } from '../../features/auth/AuthUnreachable.js';
 
 const COLLAPSE_KEY = 'gradtools:v1:sidebar';
 
@@ -69,12 +77,57 @@ function Shell({
   const firstRender = useRef(true);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [markOpen, setMarkOpen] = useState(false);
+  /*
+   * Edge to edge: the status bar is clear while the page is at its top, and
+   * frosts only once content scrolls under the clock (styles: "Status bar").
+   * One passive listener; the attribute flips only when the answer changes.
+   */
+  useEffect(() => {
+    const main = mainRef.current;
+    if (main === null) return;
+    const root = document.documentElement;
+    const onScroll = (): void => {
+      const scrolled = main.scrollTop > 4;
+      if (scrolled !== root.hasAttribute('data-scrolled')) {
+        root.toggleAttribute('data-scrolled', scrolled);
+      }
+    };
+    onScroll();
+    main.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      main.removeEventListener('scroll', onScroll);
+      root.removeAttribute('data-scrolled');
+    };
+  }, []);
 
-  const { items: announcements } = useAnnouncements();
-  const { unread } = useNotifications(announcements);
+  /* Android Back: close the top overlay, then go back, then exit (lib/android-back). */
+  useAndroidBack();
+  /* Keep the focused field and its message above the keyboard (lib/viewport). */
+  useRevealFocusedField();
+
+  const { items: announcements, snapshotAt, loading: feedLoading } = useAnnouncements();
+  const { unread, notifications } = useNotifications(announcements);
   const { profile } = useProfile();
   const name = profile?.displayName?.trim() || null;
   const initials = initialsOf(name);
+  const navigate = useNavigate();
+
+  /* The student's own unmuted, unread, recent notices from the live feed become
+     Android notifications, once per version (lib/system-notifications). */
+  useEffect(() => {
+    /* Only once the feed has answered: a baseline taken mid-load would be empty. */
+    if (feedLoading) return;
+    const fresh = notifications
+      .filter((notification) => notification.state === 'unread')
+      .map((notification) => notification.announcement);
+    void postNewNotices(
+      fresh,
+      (notice) => CATEGORY_LABEL[notice.category],
+      snapshotAt !== null,
+    ).catch(() => 0);
+  }, [notifications, snapshotAt, feedLoading]);
+  useEffect(() => onNoticeTapped(() => navigate('/notifications')), [navigate]);
 
   useEffect(() => {
     if (firstRender.current) {
@@ -84,6 +137,7 @@ function Shell({
     mainRef.current?.scrollTo?.({ top: 0 });
     mainRef.current?.focus({ preventScroll: true });
     setMoreOpen(false);
+    setMarkOpen(false);
   }, [location.pathname]);
 
   const toggleCollapsed = (): void => {
@@ -98,7 +152,7 @@ function Shell({
   };
 
   return (
-    <div className="flex h-full bg-canvas pr-[var(--gt-safe-right)] pl-[var(--gt-safe-left)] text-ink">
+    <div className="gt-shell flex h-full bg-canvas pr-[var(--gt-safe-right)] pl-[var(--gt-safe-left)] text-ink">
       <a
         href="#gt-main"
         className="sr-only z-[100] rounded-lg bg-raised px-3 py-2 text-sm font-medium shadow-e2 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -116,19 +170,19 @@ function Shell({
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/*
-          The status bar gets a strip of page colour and nothing else, so text
-          scrolling up never runs under the clock. It is the only fixed chrome
+          The status bar gets an untinted blur and nothing else: the fluid runs
+          edge to edge under the clock, and text scrolling up is frosted there. It is the only fixed chrome
           at the top of a phone.
         */}
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-x-0 top-0 z-30 h-[var(--gt-safe-top)] bg-canvas md:hidden"
+          className="gt-statusbar-scrim pointer-events-none fixed inset-x-0 top-0 z-30 h-[var(--gt-safe-top)] md:hidden"
         />
         <main
           id="gt-main"
           ref={mainRef}
           tabIndex={-1}
-          className="flex-1 overflow-y-auto pb-[calc(6rem+var(--gt-safe-bottom))] outline-none scroll-quiet md:pb-[var(--gt-safe-bottom)]"
+          className="flex-1 overflow-y-auto pb-[calc(var(--gt-dock-bottom)+5.5rem)] outline-none scroll-quiet md:pb-[var(--gt-safe-bottom)]"
         >
           <TopBar
             collapsed={collapsed}
@@ -138,16 +192,27 @@ function Shell({
           />
           <div
             key={location.pathname}
-            className="mx-auto w-full max-w-[1180px] animate-rise px-4 py-6 sm:px-6 sm:py-8 lg:px-10"
+            className="mx-auto w-full max-w-[1180px] animate-rise px-4 py-6 max-[359px]:px-3 sm:px-6 sm:py-8 lg:px-10"
           >
+            {/* Signed in but offline: say so on every screen, not only on Account. */}
+            {location.pathname !== '/account' && location.pathname !== '/sign-in' && (
+              <AuthUnreachable show={['offline']} className="mb-6" />
+            )}
             {children}
             {footer}
           </div>
         </main>
       </div>
 
-      <MobileBottomNav onMore={() => setMoreOpen(true)} moreOpen={moreOpen} unread={unread} />
+      <MobileBottomNav
+        onMore={() => setMoreOpen(true)}
+        moreOpen={moreOpen}
+        onMark={() => setMarkOpen(true)}
+        markOpen={markOpen}
+        unread={unread}
+      />
       <MobileNavSheet open={moreOpen} onOpenChange={setMoreOpen} unread={unread} />
+      <QuickMarkSheet open={markOpen} onOpenChange={setMarkOpen} />
     </div>
   );
 }
@@ -167,10 +232,8 @@ function Brand({ collapsed }: { readonly collapsed: boolean }) {
       <GradToolsLogo />
       {!collapsed && (
         <span className="hidden leading-tight lg:block">
-          <span className="block text-[15px] font-semibold tracking-[-0.01em]">GradTools</span>
-          <span className="block font-mono text-[10px] tracking-[0.16em] text-ink-3 uppercase">
-            Academic OS
-          </span>
+          <span className="block text-title font-semibold tracking-[-0.01em]">GradTools</span>
+          <span className="block font-mono text-caption text-ink-3">VTU 2022 scheme</span>
         </span>
       )}
     </Link>
@@ -205,7 +268,16 @@ function Sidebar({
          * twelve destinations with visible labels; at `lg` it becomes the full
          * sidebar, or the same rail when the student collapses it.
          */
-        'relative hidden shrink-0 flex-col border-r border-line bg-panel pt-[var(--gt-safe-top)] transition-[width] duration-300 ease-[var(--ease-out-quint)] md:flex',
+        /*
+         * A floating glass panel, inset from the window like the phone's tab
+         * capsule (the approved design's navigation layer). Content never sits
+         * under it, so glass never stacks on glass. The inset is measured from
+         * the system bars, not the screen edge: on a phone in landscape the
+         * status bar would otherwise draw over the top of the panel
+         * (device test 2026-11-05, defect 5). The left inset is already
+         * applied by the shell.
+         */
+        'gt-float relative mt-[calc(0.75rem+var(--gt-safe-top))] mb-[calc(0.75rem+var(--gt-safe-bottom))] ml-3 hidden shrink-0 flex-col overflow-hidden rounded-[1.75rem] transition-[width] duration-300 ease-[var(--ease-out-quint)] md:flex',
         'w-[88px]',
         collapsed ? 'lg:w-[88px]' : 'lg:w-[256px]',
       )}
@@ -228,7 +300,7 @@ function Sidebar({
             <span className={cn('sr-only', !collapsed && 'lg:not-sr-only')}>
               <span
                 className={cn(
-                  'mb-1.5 hidden px-3 font-mono text-[10px] tracking-[0.16em] text-ink-3 uppercase',
+                  'mb-1.5 hidden px-3 font-mono text-caption  text-ink-3',
                   !collapsed && 'lg:block',
                 )}
               >
@@ -257,7 +329,7 @@ function Sidebar({
                          * `title` attribute this used to rely on is gone: a
                          * hover tooltip is unreachable on a touchscreen.
                          */
-                        'group relative mx-1.5 flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-1 text-[11px] font-medium transition-colors duration-150',
+                        'group relative mx-1.5 flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-1 text-caption font-medium transition-colors duration-150',
                         !collapsed &&
                           'lg:mx-0 lg:h-10 lg:min-h-0 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-sm',
                         active
@@ -291,7 +363,7 @@ function Sidebar({
                         the number in every state.
                       */}
                       {!collapsed && badge !== null && (
-                        <span className="tnum ml-auto hidden text-[11px] font-semibold text-accent-ink lg:inline">
+                        <span className="tnum ml-auto hidden text-caption font-semibold text-accent-ink lg:inline">
                           {badge > 99 ? '99+' : badge}
                         </span>
                       )}
@@ -326,8 +398,8 @@ function Sidebar({
           <span className="sr-only">{name ?? 'Your profile'}</span>
         ) : (
           <span className="min-w-0">
-            <span className="block truncate text-[13px] font-medium">{name ?? 'Your profile'}</span>
-            <span className="block truncate font-mono text-[11px] text-ink-3">
+            <span className="block truncate text-label font-medium">{name ?? 'Your profile'}</span>
+            <span className="block truncate font-mono text-caption text-ink-3">
               {usn !== null && usn !== '' ? usn : 'Add your details'}
             </span>
           </span>
@@ -367,7 +439,7 @@ function TopBar({
      * scroll away with the page; from `md` they stay pinned on the page colour,
      * where a desktop expects search to be.
      */
-    <header className="z-20 flex h-[calc(3.5rem+var(--gt-safe-top))] items-center gap-2 px-4 pt-[var(--gt-safe-top)] sm:px-6 md:sticky md:top-0 md:bg-canvas">
+    <header className="z-20 flex h-[calc(3.5rem+var(--gt-safe-top))] items-center gap-2 px-4 pt-[var(--gt-safe-top)] sm:px-6 md:sticky md:top-0 md:bg-[var(--glass-nav)] md:backdrop-blur-lg md:backdrop-saturate-150">
       <IconButton
         label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         aria-expanded={!collapsed}
@@ -397,7 +469,7 @@ function TopBar({
         className="gt-glass group ml-auto hidden h-9.5 w-full max-w-sm items-center gap-2.5 rounded-lg px-3 text-sm text-ink-3 transition-colors sm:flex lg:ml-0"
       >
         <Search className="size-4 shrink-0" aria-hidden="true" />
-        <span className="truncate">Search results, courses, actions…</span>
+        <span className="truncate">Search</span>
         <span className="ml-auto flex items-center gap-1" aria-hidden="true">
           <Kbd>{MODIFIER_KEY}</Kbd>
           <Kbd>K</Kbd>
@@ -422,7 +494,7 @@ function TopBar({
           {unread > 0 && (
             <span
               aria-hidden="true"
-              className="tnum pointer-events-none absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-semibold text-canvas"
+              className="tnum pointer-events-none absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-caption font-semibold text-canvas"
             >
               {unread > 9 ? '9+' : unread}
             </span>
@@ -445,10 +517,14 @@ function TopBar({
 function MobileBottomNav({
   onMore,
   moreOpen,
+  onMark,
+  markOpen,
   unread,
 }: {
   readonly onMore: () => void;
   readonly moreOpen: boolean;
+  readonly onMark: () => void;
+  readonly markOpen: boolean;
   readonly unread: number;
 }) {
   const { pathname } = useLocation();
@@ -459,13 +535,20 @@ function MobileBottomNav({
    */
   const keyboardOpen = useKeyboardOpen();
   return (
+    /*
+     * One gutter in from each edge (12px under 360px, 16px otherwise — the
+     * page content's own gutter) and above the gesture bar. The capsule and
+     * the Mark-today button share one 64px height and one baseline, so the
+     * button reads as placed, not overlaid. The page's bottom padding
+     * (<main>) clears both.
+     */
     <nav
       aria-label="Main"
       data-bottom-bar
       hidden={keyboardOpen}
-      className="fixed inset-x-0 bottom-0 z-40 gt-bar border-t border-line pr-[var(--gt-safe-right)] pl-[var(--gt-safe-left)] [--gt-bar-opacity:98%] md:hidden"
+      className="gt-dock fixed z-40 flex items-center gap-2 md:hidden"
     >
-      <div className="grid grid-cols-5">
+      <div className="gt-float grid h-16 min-w-0 flex-1 grid-cols-5 rounded-full p-[5px]">
         {MOBILE_TABS.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.to, pathname);
@@ -475,6 +558,7 @@ function MobileBottomNav({
               to={item.to}
               end={item.to === '/'}
               aria-current={active ? 'page' : undefined}
+              aria-label={item.short.endsWith('.') ? item.label : undefined}
               className={cn(
                 /*
                  * Colour alone carried the active tab, which the design system
@@ -482,12 +566,13 @@ function MobileBottomNav({
                  * This is the sidebar's own pill, so all three navigation
                  * states now say "you are here" the same way.
                  */
-                'mx-1.5 my-1 flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-medium transition-colors',
+                'flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-caption font-medium tracking-[-0.01em] transition-[color,background-color,scale] active:scale-[0.94]',
                 active ? 'bg-accent-weak text-accent-ink' : 'text-ink-3 hover:text-ink-2',
               )}
             >
-              <Icon className="size-[21px]" aria-hidden="true" />
-              {item.short}
+              <Icon className="size-[21px] shrink-0" aria-hidden="true" />
+              {/* Visually hidden, never removed, on the narrowest phones. */}
+              <span className="max-w-full truncate max-[359px]:sr-only">{item.short}</span>
             </NavLink>
           );
         })}
@@ -497,21 +582,32 @@ function MobileBottomNav({
           aria-haspopup="dialog"
           aria-expanded={moreOpen}
           aria-label={unread > 0 ? `More, ${String(unread)} unread notifications` : 'More'}
-          className="relative mx-1.5 my-1 flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-medium text-ink-3 transition-colors hover:text-ink-2"
+          className="relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-caption font-medium tracking-[-0.01em] text-ink-3 transition-[color,scale] hover:text-ink-2 active:scale-[0.94]"
         >
-          <CommandIcon className="size-[21px]" aria-hidden="true" />
-          More
+          <CommandIcon className="size-[21px] shrink-0" aria-hidden="true" />
+          <span aria-hidden="true" className="max-[359px]:hidden">
+            More
+          </span>
           {unread > 0 && (
             <span
               aria-hidden="true"
-              className="tnum absolute top-1 right-[calc(50%-22px)] min-w-4 rounded-full bg-danger px-1 text-[10px] leading-4 font-semibold text-on-accent"
+              className="tnum absolute top-1 right-[calc(50%-22px)] min-w-4 rounded-full bg-danger px-1 text-caption leading-4 font-semibold text-on-accent"
             >
               {unread > 9 ? '9+' : unread}
             </span>
           )}
         </button>
       </div>
-      <div className="h-[var(--gt-safe-bottom)]" />
+      <button
+        type="button"
+        onClick={onMark}
+        aria-haspopup="dialog"
+        aria-expanded={markOpen}
+        aria-label="Mark today’s classes"
+        className="gt-orb grid size-16 shrink-0 place-items-center rounded-full transition-[scale] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none active:scale-[0.92]"
+      >
+        <Zap className="size-6" aria-hidden="true" />
+      </button>
     </nav>
   );
 }
@@ -560,10 +656,7 @@ function MobileNavSheet({
         )}
         {NAV_GROUPS.map((group) => (
           <section key={group} aria-labelledby={`sheet-${group}`}>
-            <h3
-              id={`sheet-${group}`}
-              className="mb-1 px-3 font-mono text-[10px] tracking-[0.16em] text-ink-3 uppercase"
-            >
+            <h3 id={`sheet-${group}`} className="mb-1 px-3 font-mono text-caption text-ink-3">
               {group}
             </h3>
             <ul className="flex flex-col">
@@ -584,35 +677,18 @@ function MobileNavSheet({
         ))}
       </nav>
 
-      <h3
-        id="sheet-appearance"
-        className="mt-5 mb-2 px-3 font-mono text-[10px] tracking-[0.16em] text-ink-3 uppercase"
-      >
+      <h3 id="sheet-appearance" className="mt-5 mb-2 px-3 font-mono text-caption text-ink-3">
         Appearance
       </h3>
-      {/* One segmented control rather than three bordered buttons. */}
-      <div
-        className="grid grid-cols-3 gap-1 rounded-full bg-sunken p-1"
-        role="group"
-        aria-labelledby="sheet-appearance"
-      >
-        {APPEARANCES.map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={preference.appearance === option}
-            onClick={() => setAppearance(option)}
-            className={cn(
-              'min-h-11 rounded-full text-[13px] font-medium transition-colors',
-              preference.appearance === option
-                ? 'bg-raised text-ink shadow-e1'
-                : 'text-ink-3 hover:text-ink-2',
-            )}
-          >
-            {APPEARANCE_LABEL[option]}
-          </button>
-        ))}
-      </div>
+      {/* One choice of three: a radio group (arrow keys move between them). */}
+      <Segmented
+        label="Appearance"
+        value={preference.appearance}
+        onChange={setAppearance}
+        options={APPEARANCES.map((option) => ({ value: option, label: APPEARANCE_LABEL[option] }))}
+        className="grid w-full grid-cols-3 rounded-full bg-sunken"
+        itemClassName="min-h-11 rounded-full"
+      />
     </BottomSheet>
   );
 }
@@ -639,7 +715,7 @@ function SheetRow({
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex min-h-12 items-center gap-3 rounded-lg px-3 text-[15px] font-medium transition-colors',
+        'flex min-h-12 items-center gap-3 rounded-lg px-3 text-title font-medium transition-colors',
         active ? 'bg-accent-weak text-accent-ink' : 'text-ink hover:bg-sunken',
       )}
     >
@@ -650,11 +726,11 @@ function SheetRow({
       <span className="min-w-0 flex-1 py-2">
         <span className="block truncate">{item.label}</span>
         {detail !== undefined && (
-          <span className="block truncate text-[12px] font-normal text-ink-3">{detail}</span>
+          <span className="block truncate text-caption font-normal text-ink-3">{detail}</span>
         )}
       </span>
       {count !== null && (
-        <span className="tnum text-[12px] font-semibold text-danger">{count}</span>
+        <span className="tnum text-caption font-semibold text-danger">{count}</span>
       )}
     </NavLink>
   );
@@ -663,7 +739,7 @@ function SheetRow({
 /** The product disclaimer at the foot of every page. */
 export function Disclaimer({ children }: { readonly children: ReactNode }) {
   return (
-    <p className="mt-12 border-t border-line pt-5 text-[12px] leading-relaxed text-ink-3">
+    <p className="mt-12 border-t border-line pt-5 text-caption leading-relaxed text-ink-3">
       {children}
     </p>
   );

@@ -9,8 +9,8 @@
       content="GradTools brings routine academic workflows into one place. Independent student project, not affiliated with VTU."
     />
     <title>GradTools</title>
-    <!-- The same file the in-app logo inlines; it follows the browser's light/dark. -->
-    <link rel="icon" type="image/svg+xml" href="/src/brand/gradtools-mark.svg" />
+    <!-- Generated from the brand logo by scripts/android-icons.mjs. -->
+    <link rel="icon" type="image/png" href="/gradtools-favicon.png" />
     <!--
       Fonts ship with the bundle (src/styles/fonts.css); no third-party request.
 
@@ -27,15 +27,32 @@
       (function () {
         try {
           var root = document.documentElement;
-          var raw = window.localStorage.getItem('gradtools:v1:theme');
+          /* In the Android app, the native side has already answered (a
+             document-start script): its saved copy of the theme is the one
+             written synchronously, and its systemDark is Android's own. */
+          var native = window.__GT_NATIVE__;
+          var raw =
+            native && typeof native.theme === 'string'
+              ? native.theme
+              : window.localStorage.getItem('gradtools:v1:theme');
           var saved = raw ? JSON.parse(raw) : {};
+          /* The screen's rounded corners (Android 12+): edge-anchored
+             surfaces curve around them (styles/index.css "Screen corners"). */
+          if (native && native.corners) {
+            root.style.setProperty('--gt-corner-top', native.corners.top + 'px');
+            root.style.setProperty('--gt-corner-bottom', native.corners.bottom + 'px');
+            if (native.corners.bottom > 0) root.setAttribute('data-rounded-screen', '');
+          }
           var appearance =
             saved.appearance === 'dark' || saved.appearance === 'system'
               ? saved.appearance
               : 'light';
           var dark =
             appearance === 'dark' ||
-            (appearance === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            (appearance === 'system' &&
+              (native && typeof native.systemDark === 'boolean'
+                ? native.systemDark
+                : window.matchMedia('(prefers-color-scheme: dark)').matches));
           root.classList.toggle('dark', dark);
           if (appearance !== 'system') root.setAttribute('data-theme', appearance);
           root.style.colorScheme = dark ? 'dark' : 'light';
@@ -52,13 +69,41 @@
             'emerald',
             'solar',
             'slate',
+            'original-violet',
+            'original-cyan',
+            'original-amber',
+            'original-rose',
+            'original-green',
+            'crimson-tinted',
           ];
           var renamed = { cyan: 'turquoise', green: 'emerald' };
           var accent = renamed[saved.accent] || saved.accent;
           root.setAttribute('data-accent', accents.indexOf(accent) !== -1 ? accent : 'mono');
           if (saved.density === 'compact') root.setAttribute('data-density', 'compact');
           if (saved.reducedMotion === true) root.setAttribute('data-motion', 'reduced');
-          if (saved.buttonStyle === 'opaque') root.setAttribute('data-button-style', 'opaque');
+          /* Same migration as readStoredTheme: the release-candidate keys. */
+          if (
+            saved.reducedTransparency === true ||
+            saved.surface === 'opaque' ||
+            saved.surface === 'off' ||
+            saved.buttonStyle === 'opaque'
+          )
+            root.setAttribute('data-transparency', 'reduced');
+          root.setAttribute(
+            'data-glass',
+            saved.glass === 'clear' || saved.glass === 'frosted' ? saved.glass : 'regular',
+          );
+          /*
+           * Android cold start: stay white from the native splash until the
+           * launch overlay mounts (LaunchSplash removes this), so the hand-off
+           * never flashes the dark canvas. Same conditions as the overlay.
+           */
+          var cap = window.Capacitor;
+          var reduce =
+            saved.reducedMotion === true ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (cap && cap.isNativePlatform && cap.isNativePlatform() && !reduce)
+            root.classList.add('gt-booting');
         } catch (error) {
           /* Storage blocked or corrupt: light + mono from the stylesheet. */
         }

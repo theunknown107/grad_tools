@@ -37,11 +37,12 @@ import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
+import { staticFile } from './lib/static-file.mjs';
 
 const DIST = resolve('apps/web/dist');
 const OUT = resolve('.qa/import-route');
 const PORT = 4324;
-const ORIGIN = `http://localhost:${PORT}`;
+const ORIGIN = `http://127.0.0.1:${PORT}`;
 
 const MIME = {
   '.html': 'text/html',
@@ -66,8 +67,7 @@ function serve() {
        */
       const harness = url.startsWith('/__radio__');
       const base = harness ? resolve('apps/web/.qa/radio-harness/dist') : DIST;
-      let file = join(base, harness ? url.replace('/__radio__', '') : url);
-      if (!existsSync(file) || extname(file) === '') file = join(base, 'index.html');
+      const file = staticFile(base, harness ? url.replace('/__radio__', '') : url);
       try {
         const body = await readFile(file);
         response.writeHead(200, {
@@ -79,7 +79,7 @@ function serve() {
         response.end();
       }
     });
-    server.listen(PORT, () => ok(server));
+    server.listen(PORT, '127.0.0.1', () => ok(server));
   });
 }
 

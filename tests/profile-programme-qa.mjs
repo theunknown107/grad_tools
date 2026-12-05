@@ -23,6 +23,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
+import { staticFile } from './lib/static-file.mjs';
 
 const DIST = resolve('apps/web/dist');
 const OUT = resolve('.qa/profile-programme');
@@ -42,8 +43,7 @@ const TYPES = {
 function serve() {
   const server = createServer(async (req, res) => {
     const url = (req.url ?? '/').split('?')[0];
-    let file = join(DIST, url === '/' ? 'index.html' : url);
-    if (!existsSync(file) || extname(file) === '') file = join(DIST, 'index.html');
+    const file = staticFile(DIST, url === '/' ? 'index.html' : url);
     try {
       const body = await readFile(file);
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
@@ -52,7 +52,7 @@ function serve() {
       res.writeHead(404).end('not found');
     }
   });
-  return new Promise((ok) => server.listen(PORT, () => ok(server)));
+  return new Promise((ok) => server.listen(PORT, '127.0.0.1', () => ok(server)));
 }
 
 const checks = [];
@@ -90,7 +90,7 @@ async function main() {
           window.localStorage.setItem('gradtools.theme', JSON.stringify({ appearance: mode }));
         }, appearance);
 
-        await page.goto(`http://localhost:${PORT}/profile`, { waitUntil: 'networkidle' });
+        await page.goto(`http://127.0.0.1:${PORT}/profile`, { waitUntil: 'networkidle' });
 
         /*
          * The form opens directly when there is no profile worth summarising,
