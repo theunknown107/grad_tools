@@ -38,7 +38,7 @@
  * EVERY VALUE IS SYNTHETIC. Codes use a `BQ` prefix no VTU scheme issues and
  * the seat number is a deliberately impossible pattern.
  */
-import { chromium } from '@playwright/test';
+import { launch } from './lib/browser.mjs';
 import AxeBuilder from '@axe-core/playwright';
 import { isApiDown } from './lib/console.mjs';
 import { reviewField } from './lib/review.mjs';
@@ -63,7 +63,7 @@ import { staticFile } from './lib/static-file.mjs';
 
 const DIST = resolve('apps/web/dist');
 const OUT = resolve(process.env.OUT ?? '.qa/workflow');
-const PORT = 4322;
+const PORT = Number(process.env.PORT ?? 4322);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 
 const VIEWPORTS = [
@@ -106,14 +106,16 @@ function serve() {
 const rowsFor = (semester, count = 3, marks = { internal: 40, external: 30 }) =>
   graded(`BQAS${String(semester)}0`, count, marks);
 
+/* Out here so a run that stops early still says what it found. */
+const problems = [];
+let checks = 0;
+
 const run = async () => {
   await mkdir(OUT, { recursive: true });
   const server = await serve();
-  const browser = await chromium.launch();
+  const browser = await launch();
   const scheme = process.env.SCHEME === 'light' ? 'light' : 'dark';
 
-  const problems = [];
-  let checks = 0;
   const fail = (message) => problems.push(message);
   const expect = (condition, message) => {
     checks += 1;
@@ -171,13 +173,7 @@ const run = async () => {
    */
   const openImport = async (target = page) => {
     await target.goto(`${ORIGIN}/import`);
-    await target.waitForTimeout(600);
-    if ((await target.locator('input[type="file"]').count()) > 0) return;
-    await target.goto(`${ORIGIN}/results`);
-    await target.waitForTimeout(500);
-    const opener = target.getByRole('button', { name: /add academic document/i });
-    if (await opener.count()) await opener.first().click();
-    await target.waitForTimeout(300);
+    await target.locator('input[type="file"]').first().waitFor({ state: 'attached' });
   };
 
   /** Draws a card in the page and returns it as bytes of the requested type. */
@@ -197,31 +193,23 @@ const run = async () => {
   const feed = async (target, files, { timeout = 240_000 } = {}) => {
     const started = Date.now();
     await target.locator('input[type="file"]').first().setInputFiles(files);
+    /* The page's own announcement, made once every file has settled. */
+    await target.waitForTimeout(100);
     await target
-      .locator('text=/rows read|could not|Failed|already has a saved result/i')
+      .locator('p[role="status"]', { hasText: /^\d+ read\./ })
       .first()
-      .waitFor({ timeout })
-      .catch(() => undefined);
-    /* Every file must settle, not just the first one to say anything. */
-    await target
-      .waitForFunction(
-        (count) => {
-          const items = [...document.querySelectorAll('li')].filter((li) =>
-            /rows read|Could not|could not|Waiting|Reading/i.test(li.textContent ?? ''),
-          );
-          return (
-            items.length >= count &&
-            items.every((li) => !/Waiting|Reading/i.test(li.textContent ?? ''))
-          );
-        },
-        files.length,
-        { timeout },
-      )
+      .waitFor({ state: 'attached', timeout })
       .catch(() => undefined);
     return Date.now() - started;
   };
 
-  const mainText = async (target = page) => target.locator('#main').innerText();
+  /** Picks from one of the app's own dropdowns, as a student does. */
+  const choose = async (dropdown, option) => {
+    await dropdown.click();
+    await dropdown.page().getByRole('option', { name: option, exact: true }).click();
+  };
+
+  const mainText = async (target = page) => target.locator('#gt-main').innerText();
 
   /** How many semesters are on offer for review right now. */
   const groupCount = async (target = page) => target.locator('h3:has-text("Semester")').count();
@@ -337,7 +325,9 @@ const run = async () => {
    * page two, in one semester — and it stays true whatever the wording does
    * next.
    */
-  const reviewRows = await page.locator('#main button[aria-expanded]').count();
+  const reviewRows = await page
+    .locator('#gt-main li button[aria-expanded]:not([role="combobox"])')
+    .count();
   expect(
     reviewRows === 5,
     `MULTIPAGE: page two's rows did not join the semester — ${String(reviewRows)} row(s) in review`,
@@ -425,7 +415,7 @@ const run = async () => {
       await credits.scrollIntoViewIfNeeded();
       await credits.fill('4');
       const grade = await reviewField(page, 'Grade', index);
-      await grade.selectOption('A');
+      await choose(grade, 'A');
     }
     const confirm = page.getByRole('button', { name: /confirm and save \d+ courses?/i }).first();
     await confirm.scrollIntoViewIfNeeded();
@@ -539,19 +529,14 @@ const run = async () => {
    * cards in the current design, and the actions live inside the record a card
    * opens — so the card is pressed first, exactly as a student would.
    */
-  const card = page.getByRole('button', { name: /Semester 1.*open the full record/i }).first();
+  const card = page.getByRole('link', { name: /Semester 1.*open the full record/i }).first();
   expect((await card.count()) > 0, 'EDIT: the Semesters tab offered no semester 1 to open');
   await card.scrollIntoViewIfNeeded();
   await card.click();
   await page.waitForTimeout(600);
 
-  const actions = page.getByRole('button', { name: /Actions for semester 1/i }).first();
-  expect((await actions.count()) > 0, 'EDIT: the opened record had no actions menu');
-  await actions.scrollIntoViewIfNeeded();
-  await actions.click();
-  await page.waitForTimeout(300);
   await page
-    .getByRole('menuitem', { name: /edit this semester/i })
+    .getByRole('button', { name: /edit this semester/i })
     .first()
     .click();
   await page.waitForTimeout(600);
@@ -628,24 +613,9 @@ const run = async () => {
     await reloadedTab.first().click();
     await page.waitForTimeout(400);
   }
-  /*
-   * The Semesters tab lists semester CARDS, and a card carries the semester's
-   * headline figures — not its individual marks. The corrected mark is inside
-   * the record a card opens, so the record is opened to look for it.
-   *
-   * The card's label is set in uppercase by the design, and `innerText` returns
-   * text as rendered — so a case-sensitive /Semester 1\b/ could never have
-   * matched "SEMESTER 1", however long it waited.
-   */
-  const reloadedCards = await mainText();
-  expect(/semester 1\b/i.test(reloadedCards), 'EDIT: the edited semester vanished after a reload');
-
-  await page
-    .getByRole('button', { name: /Semester 1.*open the full record/i })
-    .first()
-    .click();
-  await page.waitForTimeout(600);
+  /* The record is its own page, so the reload lands back on it. */
   const reloaded = await mainText();
+  expect(/semester 1\b/i.test(reloaded), 'EDIT: the edited semester vanished after a reload');
   expect(/47/.test(reloaded), 'EDIT: the corrected mark is not shown after a reload');
 
   /* The change must reach the calculated figures too, not just the record. */
@@ -693,11 +663,11 @@ const run = async () => {
   text = await mainText();
   expect(!alerted, 'SECURITY: a dialog was raised by a filename or a document');
   expect(
-    (await page.locator('#main img[src="x"]').count()) === 0,
+    (await page.locator('#gt-main img[src="x"]').count()) === 0,
     'SECURITY: a filename was rendered as markup',
   );
   expect(
-    (await page.locator('#main script').count()) === 0,
+    (await page.locator('#gt-main script').count()) === 0,
     'SECURITY: document text reached the page as a script element',
   );
   expect(
@@ -716,7 +686,10 @@ const run = async () => {
   await feed(page, [{ name: 'huge.png', mimeType: 'image/png', buffer: huge }], {
     timeout: 60_000,
   });
-  expect(/larger than|could not/i.test(await mainText()), 'SECURITY: a 21MB image was not refused');
+  expect(
+    /larger than|could not|invalid format/i.test(await mainText()),
+    'SECURITY: a 21MB image was not refused',
+  );
 
   /* -------------------------------------------------------------------- */
   /* 10. THE DOCUMENT DECIDES WHERE IT GOES                               */
@@ -837,10 +810,7 @@ const run = async () => {
     'TIMETABLE: a timetable with split batches offered to save before a batch was chosen',
   );
 
-  await page
-    .getByLabel(/your batch/i)
-    .first()
-    .selectOption('E1');
+  await choose(page.getByLabel(/your batch/i).first(), 'E1');
   await page.waitForTimeout(300);
   await saveTimetable.scrollIntoViewIfNeeded();
   await saveTimetable.click();
@@ -1016,7 +986,7 @@ const run = async () => {
   await page.goto(`${ORIGIN}/`);
   await page.waitForTimeout(700);
   const home = await mainText();
-  expect(/Add academic document/i.test(home), 'HUB: the dashboard offers no way to add a document');
+  expect(/Add (result|document)/i.test(home), 'HUB: the dashboard offers no way to add a document');
   /* The scrapped feature is no longer advertised anywhere on the dashboard. */
   expect(
     !/Question papers/i.test(home),
@@ -1090,10 +1060,7 @@ const run = async () => {
     .first()
     .click();
   await page.waitForTimeout(400);
-  await page
-    .getByLabel(/your batch/i)
-    .first()
-    .selectOption('E1');
+  await choose(page.getByLabel(/your batch/i).first(), 'E1');
   await page.waitForTimeout(200);
   await page
     .getByRole('button', { name: /confirm and save timetable/i })
@@ -1132,18 +1099,10 @@ const run = async () => {
 
   const classes = await surface('/timetable');
   expect(/BQATS101|BQHYS102|BQSCK104B/.test(classes), 'SEMESTER: the week view has no classes');
-  /*
-   * Attendance is markable from the classes themselves, not a second screen —
-   * and from the DAY agenda, which is where a student marks one. The page
-   * opens on the week grid, so the day has to be opened first.
-   */
-  const dayTab = page.getByRole('tab', { name: /^Day/ });
-  if ((await dayTab.count()) > 0) {
-    await dayTab.first().click();
-    await page.waitForTimeout(500);
-  }
+  /* Attendance is marked on its own page, which opens on today's classes. */
+  await surface('/attendance');
   expect(
-    (await page.getByRole('button', { name: /attended|missed/i }).count()) > 0,
+    (await page.getByRole('radio', { name: /attended|missed/i }).count()) > 0,
     'SEMESTER: today’s classes offer no way to record attendance',
   );
 
@@ -1266,9 +1225,11 @@ const run = async () => {
    */
   expect(/take effect on/i.test(todayScreen), 'DAILY: a not-yet-effective timetable says nothing');
 
-  const attendedButton = daily.getByRole('button', { name: /attended$/i }).first();
+  await daily.goto(`${ORIGIN}/attendance`);
+  await daily.waitForTimeout(800);
+  const attendedButton = daily.getByRole('radio', { name: /attended$/i }).first();
   expect(
-    (await daily.getByRole('button', { name: /attended$/i }).count()) > 0,
+    (await daily.getByRole('radio', { name: /attended$/i }).count()) > 0,
     'DAILY: today offers no way to record a class',
   );
 
@@ -1280,9 +1241,9 @@ const run = async () => {
   const markStart = Date.now();
   await attendedButton.click();
   await daily
-    .getByRole('button', { name: /attended$/i })
+    .getByRole('radio', { name: /attended$/i })
     .first()
-    .and(daily.locator('[aria-pressed="true"]'))
+    .and(daily.locator('[aria-checked="true"]'))
     .waitFor({ timeout: 5000 });
   report.timings.markClassMs = Date.now() - markStart;
   await attendedButton.click();
@@ -1299,13 +1260,13 @@ const run = async () => {
     `DAILY: two taps produced ${JSON.stringify(dayCounts.map((r) => [r.attended, r.conducted]))}`,
   );
   expect(
-    (await attendedButton.getAttribute('aria-pressed')) === 'true',
+    (await attendedButton.getAttribute('aria-checked')) === 'true',
     'DAILY: a marked class does not say it is marked',
   );
 
   /* A correction moves one counter. The class happened either way (§29). */
   await daily
-    .getByRole('button', { name: /missed$/i })
+    .getByRole('radio', { name: /missed$/i })
     .first()
     .click();
   await daily.waitForTimeout(400);
@@ -1366,7 +1327,7 @@ const run = async () => {
     if (overflow > 0) fail(`OVERFLOW today@${vp.name}: ${String(overflow)}px`);
 
     const reachable = await daily
-      .getByRole('button', { name: /attended$/i })
+      .getByRole('radio', { name: /attended$/i })
       .first()
       .isVisible();
     expect(reachable, `DAILY: the attendance action is not visible at ${vp.name}px`);
@@ -1426,7 +1387,7 @@ const run = async () => {
   expect(/Institution holiday/.test(shut), 'DAILY: a printed holiday is not shown');
   expect(/academic calendar/i.test(shut), 'DAILY: the holiday does not say where it came from');
   expect(
-    (await daily.getByRole('button', { name: /attended$/i }).count()) === 0,
+    (await daily.getByRole('radio', { name: /attended$/i }).count()) === 0,
     'DAILY: a holiday still offers dayCounts for classes that could not have happened',
   );
   await daily.screenshot({ path: join(OUT, 'daily-holiday.png'), fullPage: true });
@@ -1483,23 +1444,9 @@ const run = async () => {
       }),
   );
 
-  /*
-   * TWO KINDS OF THING LIVE IN THIS STORE, AND ONLY ONE OF THEM IS OURS.
-   *
-   * tesseract.js caches its language model in IndexedDB, under the same
-   * `keyval-store` database idb-keyval uses — it appears as `./eng.traineddata`
-   * and is large. That is the ENGINE keeping its own model so a student does
-   * not re-download six megabytes on every import, and it is desirable: it is
-   * what makes the feature work offline.
-   *
-   * What must not be there is a DOCUMENT. So the assertions are made against
-   * GradTools' own keys, and the engine's cache is identified explicitly rather
-   * than waved through by a size threshold that would also wave through a
-   * stored PDF.
-   */
+  /* The recogniser keeps nothing here: its files are the browser's HTTP cache's business. */
   const ours = stores.filter((entry) => entry.key.startsWith('gradtools:'));
-  const engine = stores.filter((entry) => /traineddata|tesseract/i.test(entry.key));
-  const unaccounted = stores.filter((entry) => !ours.includes(entry) && !engine.includes(entry));
+  const unaccounted = stores.filter((entry) => !ours.includes(entry));
 
   expect(ours.length > 0, 'RETENTION: no GradTools data was stored at all — did the save work?');
   expect(
@@ -1528,7 +1475,6 @@ const run = async () => {
   );
   report.storage = {
     gradtools: ours.map(({ key, bytes }) => ({ key, bytes })),
-    engineCache: engine.map(({ key, bytes }) => ({ key, bytes })),
   };
 
   /* Nothing in sessionStorage or localStorage either. */
@@ -1644,6 +1590,8 @@ const run = async () => {
 };
 
 run().catch((error) => {
+  console.log(`  Stopped after ${String(checks)} checks, ${String(problems.length)} problems`);
+  for (const problem of problems) console.log(`  - ${problem}`);
   console.error(error);
   process.exit(1);
 });

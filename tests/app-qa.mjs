@@ -7,7 +7,7 @@
  *   pnpm qa:app            (all)
  *   THEMES=light WIDTHS=390,1280 pnpm qa:app
  */
-import { chromium } from '@playwright/test';
+import { launch } from './lib/browser.mjs';
 import AxeBuilder from '@axe-core/playwright';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -15,9 +15,9 @@ import { extname, join, resolve } from 'node:path';
 import { splitConsole } from './lib/console.mjs';
 import { staticFile } from './lib/static-file.mjs';
 
-const DIST = resolve('apps/web/dist');
+const DIST = resolve(process.env.DIST ?? 'apps/web/dist');
 const OUT = resolve(process.env.OUT ?? '.qa/shots');
-const PORT = 4322;
+const PORT = Number(process.env.PORT ?? 4322);
 /*
  * The 600-912 band was absent, which is how a tablet came to be served the
  * phone bottom bar: nothing ever looked at it.
@@ -370,7 +370,7 @@ async function seed(page, data) {
 const run = async () => {
   await mkdir(OUT, { recursive: true });
   const server = await serve();
-  const browser = await chromium.launch();
+  const browser = await launch();
   const problems = [];
   let apiDown = 0;
   for (const theme of THEMES) {

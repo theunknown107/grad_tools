@@ -7,18 +7,23 @@ Unit and integration tests live beside the code they test — `packages/academic
 `apps/web/test/`, `services/api/test/`. Run those with `pnpm test`; nothing in this
 directory is part of `pnpm verify`.
 
-| File                   | What it does                                                                                                                     |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `app-qa.mjs`           | `pnpm qa:app` — the current UI: seeded student, 20 routes × 9 widths × light and dark; axe, overflow, console errors             |
-| `visual-qa.mjs`        | Sweeps the production build with **no data**. The right test for empty states, and the wrong one for everything else             |
-| `visual-qa-seeded.mjs` | Seeds a synthetic student, pins the clock, then sweeps 12 routes × 9 widths. See below                                           |
-| `result-corpus-qa.mjs` | Reads 18 synthetic result documents with the shipped reader and scores each field. See `docs/research/RESULT_IMPORT_ACCURACY.md` |
-| `screenshots/`         | Output of `visual-qa.mjs`. Local and **gitignored** — regenerate it, do not expect it in a clone                                 |
+| File                   | What it does                                                                                                                                                                             |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app-qa.mjs`           | `pnpm qa:app` — the current UI: seeded student, 20 routes × 9 widths × light and dark; axe, overflow, console errors                                                                     |
+| `visual-qa.mjs`        | Sweeps the production build with **no data**. The right test for empty states, and the wrong one for everything else                                                                     |
+| `visual-qa-seeded.mjs` | Seeds a synthetic student, pins the clock, then sweeps 12 routes × 9 widths. See below                                                                                                   |
+| `document-corpus/`     | 68 synthetic result documents, their expected values, and one scorer for any reader. `run-app.mjs` runs the built app over them. See `docs/research/DOCUMENT_PROCESSING_GROUND_TRUTH.md` |
+| `ocr-qa.mjs`           | Imports pictures through the built app: values, no off-origin request, axe, overflow                                                                                                     |
+| `real-document-qa.mjs` | Your own documents, listed in a gitignored `truth.json`. Counts only                                                                                                                     |
+| `screenshots/`         | Output of `visual-qa.mjs`. Local and **gitignored** — regenerate it, do not expect it in a clone                                                                                         |
 
 > **Stale since the Figma frontend replacement:** `figma-delta-qa`, `import-route-qa`,
-> `import-workflow-qa`, `result-import-qa`, `results-qa` and `subject-identity-qa` drive the
+> `result-import-qa`, `results-qa` and `subject-identity-qa` drive the
 > previous UI's controls (tabs, the import panel, native selects) and need retargeting before
 > they can be trusted again. The same workflows are covered in `apps/web/test/`.
+>
+> `import-workflow-qa.mjs` was retargeted on 2026-12-24 up to its attendance step (99 checks). It
+> stops there because it saves no profile, and the app will not guess the current semester.
 
 ---
 
