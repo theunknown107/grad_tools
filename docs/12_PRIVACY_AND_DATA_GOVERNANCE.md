@@ -578,19 +578,16 @@ device, and neither does anything read from it.**
 |---|---|
 | The image | Decoded, recognised and discarded in the tab. Never uploaded. |
 | The recognised text | Held in memory for review. Only the result a student confirms is saved. |
-| The recogniser | Tesseract, compiled to WebAssembly, running in a worker on the page. |
+| The recogniser | PaddleOCR networks on ONNX Runtime, compiled to WebAssembly, running in a worker on the page. |
 | Its assets | Copied out of `node_modules` into `apps/web/public/ocr/` at build time and served from our own origin. |
 | External OCR APIs | None. No OpenAI, no Anthropic, no Gemini, no cloud OCR service. |
 
 ### The CDN was the whole problem
 
-tesseract.js defaults `workerPath`, `corePath` and `langPath` to jsDelivr. Left
-alone, a page with a student's result card open in it would fetch ~6.6MB from a
-third party, telling that third party **when a student reads their marks** — and
-the feature would stop working with the network off. All three paths are set
-explicitly, and the two that matter are built by string concatenation
-(`${langPath}/${lang}.traineddata.gz`), which is why a bundler import cannot
-serve them and a copy step into `public/` can.
+The first engine, tesseract.js, fetched its files from jsDelivr by default. That
+would have told a third party **when a student reads their marks**, and stopped
+the feature working offline. The current engine has no such default, and the rule
+is unchanged: every file it needs is served from our own origin.
 
 That is a claim about a running page, not about a configuration file, so it is
 checked as one: `tests/ocr-qa.mjs` records every request the page makes while
@@ -600,7 +597,7 @@ writing: three requests to `/ocr/`, all local; **zero off-origin**.
 ### What a student pays for it
 
 Nothing until they import a picture. The engine is a lazily-loaded chunk, and
-the ~6.65MB of worker, core and language model is fetched on first use and then
+the engine and its networks (17 to 18 MB compressed) are fetched on first use and then
 cached by the browser. A student who only ever imports text PDFs never
 downloads any of it.
 
@@ -645,9 +642,7 @@ file" is a claim about what is on the device afterwards:
 | Key | Size | What it is |
 |---|---|---|
 | `gradtools:v1:anon:results` | 3,091 B | The confirmed semesters. Numbers. |
-| `./eng.traineddata` | ~5 MB | **tesseract.js's own cache of its language model.** |
+| `./eng.traineddata` | ~5 MB | The old engine's cache of its language model. **No longer written; deleted the next time a picture is read.** |
 
-The engine's cache is intentional: it is what stops a student re-downloading the
-model on every import and what lets recognition work offline. It is not a
-document. No binary value, no PDF or data-URL signature, and nothing at all in
+Since 2026-12-24 the engine's files are held only by the browser's own HTTP cache. No binary value, no PDF or data-URL signature, and nothing at all in
 local or session storage — asserted on every run of the workflow harness.

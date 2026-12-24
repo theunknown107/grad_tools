@@ -1389,6 +1389,9 @@ reached only when a document has no text at all.*
 
 ## 31.32 M10A.6B — Local OCR and image/scanned result import · ✅ **DELIVERED**
 
+> **Superseded 2026-12-24.** The reader described here was Tesseract. It has been
+> replaced: [`architecture/DOCUMENT_PROCESSING_ENGINE_DECISION.md`](architecture/DOCUMENT_PROCESSING_ENGINE_DECISION.md).
+
 **What a student can now do:** import a JPG, a PNG or a scanned PDF of a result
 card, on their own device, and get the same review screen a text PDF gets.
 

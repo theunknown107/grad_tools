@@ -2178,6 +2178,9 @@ so a page holding three words cannot drag the figure about.
 
 ## 22.54 Recognition in a real browser, field by field (M10A.6B)
 
+> **Superseded 2026-12-24.** The reader described here was Tesseract. It has been
+> replaced: [`architecture/DOCUMENT_PROCESSING_ENGINE_DECISION.md`](architecture/DOCUMENT_PROCESSING_ENGINE_DECISION.md).
+
 `tests/ocr-qa.mjs`. Three things are properties of the shipped page and of
 nothing smaller:
 

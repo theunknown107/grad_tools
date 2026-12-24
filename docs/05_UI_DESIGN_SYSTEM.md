@@ -945,10 +945,10 @@ it.
 
 | Class | Used for | Implementation (light / dark) |
 |---|---|---|
-| `.gt-surface` | Cards and panels: `Card`, `EmptyState`, the dashboard hero, semester cards, scheme review, terms box, first-sync choices, the phone timetable day groups | `--glass-surface` 60% white / 4.5% white, a top sheen (`--glass-sheen` → transparent at 56%), `--glass-highlight` (1px inset top line), `--glass-shadow`. **No backdrop-filter.** |
+| `.gt-surface` | Cards and panels: `Card`, `EmptyState`, the dashboard hero, semester cards, scheme review, terms box, first-sync choices, the phone timetable day groups | `--glass-surface` 60% white / 4.5% white, a top sheen (`--glass-sheen` → transparent at 56%), `--glass-highlight` (a 1px rim, bright at the top left and faint at the bottom right), `--glass-shadow`. **No backdrop-filter.** |
 | `.gt-panel` | Floating menus, select and combobox popups, dialogs, bottom sheet, toasts, command menu, chart tooltip | `--glass-elevated` 86%, `blur(var(--glass-blur) = 20px) saturate(1.5)`, highlight and `--shadow-lg` |
-| `.gt-nav` | Navigation chrome: desktop sidebar, phone status-bar strip; the sticky desktop top bar uses the same `--glass-nav` tint and blur through utilities from `md` | `--glass-nav` 58% / 55%, `blur(16px) saturate(1.4)` |
-| `.gt-inset` | Text inputs | Recessed: `--glass-inset` tint and a 1px inner shadow |
+| `.gt-nav` | Navigation chrome: desktop sidebar, phone status-bar strip; the sticky desktop top bar is `.gt-topbar`, the same tint and blur in a `::before` that fades out below, from `md` | `--glass-nav` 58% / 55%, `blur(16px) saturate(1.4)` |
+| `.gt-inset` | Text inputs, the import stepper's track | Recessed: `--glass-inset` tint and a 1px inner shadow |
 | `.gt-control` | Secondary buttons | `--glass-control` with hairline and `--shadow-sm`; `--glass-control-hover` on hover; `scale(0.98)` on press |
 
 Backgrounds sit in `@layer components`, so a `bg-*` utility on a component still

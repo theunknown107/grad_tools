@@ -15,7 +15,7 @@ flowchart LR
   subgraph device["Student's device (untrusted)"]
     web["Web app<br/>React + Vite<br/><code>apps/web</code>"]
     idb[("IndexedDB<br/>records stay here by default<br/><code>repositories/local/store.ts</code>")]
-    ocr["On-device OCR and PDF reading<br/>tesseract.js, pdf.js<br/><code>lib/ocr.ts</code>, <code>lib/pdf-text.ts</code>"]
+    ocr["On-device OCR and PDF reading<br/>ONNX Runtime, pdf.js<br/><code>lib/ocr.ts</code>, <code>lib/pdf-text.ts</code>"]
     rules["Academic rules<br/>grades, SGPA/CGPA, attendance<br/><code>packages/academic-rules</code>"]
   end
 
