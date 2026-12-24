@@ -10,11 +10,15 @@ Updated 2026-12-24. Branch `feat/aws-amplify-migration`, not pushed.
 - [x] Target design, matrix, runbook, cost and security documents
 - [x] `es-toolkit` advisory fixed
 - [x] Low-attendance alert
+- [x] Both Supabase projects resumed on the Free plan, at no cost
+- [x] Staging reference role connects; all read-only checks pass
+- [x] Result import measured and repaired ([figures](../research/RESULT_IMPORT_ACCURACY.md))
 
 ## Blocked
 
 - [ ] Everything that touches AWS: no account access, CLI or credentials on this machine
-- [ ] Staging health: both Supabase projects are paused; the staging role has no password yet
+- [ ] Staging health: the reference schema is empty. It needs the 20 migrations and the seed, then the new `DATABASE_URL` on Render and a deploy. Each needs the owner's go-ahead
+- [ ] Staying up: both projects pause again after about 7 quiet days (around 2026-12-31). The keepalive (PR #19) is not merged
 - [ ] Counting and backing up production data: owner's decision
 
 ## Pending, after the two deciding checks
