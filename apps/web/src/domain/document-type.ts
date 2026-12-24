@@ -36,7 +36,7 @@
  * argued with.
  */
 
-import type { ImportLine } from './result-import.js';
+import { hasResultRows, parseResultCard, type ImportLine } from './result-import.js';
 
 export type DocumentType =
   | 'result'
@@ -313,6 +313,29 @@ export function classifyDocument(lines: readonly ImportLine[]): Classification {
       type: 'unsupported',
       reason: 'This looks like a question paper. GradTools does not read question papers.',
       signals: paper.names,
+    };
+  }
+
+  /*
+   * A GRADE CARD IS NOT A BAD SCAN. It prints letters and credits, not the marks
+   * this importer reads, so "a clearer scan may work" would send the student
+   * back to photograph it again. (VTU B.E./B.Tech Regulations 2022, 22OB 6.9.)
+   */
+  const text = lines.map((line) => line.text).join('\n');
+  if (best.total < MINIMUM && /\bgrade\s+card\b/i.test(text) && /\bSGPA\b/i.test(text)) {
+    return {
+      type: 'unsupported',
+      reason:
+        'This looks like a grade card. GradTools reads the marks on a provisional result, which a grade card does not print. Enter its SGPA under “CGPA from your grade cards” instead.',
+      signals: ['grade card'],
+    };
+  }
+
+  if (best.total < MINIMUM && hasResultRows(parseResultCard(lines).rows)) {
+    return {
+      type: 'result',
+      reason: 'This looks like a result card.',
+      signals: [...best.names, 'rows of marks with a pass/fail letter'],
     };
   }
 

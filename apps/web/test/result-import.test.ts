@@ -519,3 +519,24 @@ describe('a semester outside 1–8 is refused by name, never read as "not printe
     );
   });
 });
+
+describe('a page that prints a second semester', () => {
+  it('never files the second semester\u2019s rows under the first', () => {
+    const parsed = parseResultCard(
+      card([GOOD_ROW, 'Semester : 2', 'BQAS201  MATHEMATICS   30  25  55  P  2026-07-23']),
+    );
+    expect(parsed.semester).toBe(4);
+    expect(parsed.rows.map((row) => row.subjectCode)).toEqual(['BQAS401']);
+    expect(parsed.otherSemesterRows?.map((line) => line.text)).toEqual([
+      'BQAS201  MATHEMATICS   30  25  55  P  2026-07-23',
+    ]);
+  });
+
+  it('keeps reading when a continued page repeats the same semester', () => {
+    const parsed = parseResultCard(
+      card([GOOD_ROW, 'Semester : 4', 'BQAS402  NETWORKS   30  25  55  P  2026-07-23']),
+    );
+    expect(parsed.rows).toHaveLength(2);
+    expect(parsed.otherSemesterRows).toEqual([]);
+  });
+});

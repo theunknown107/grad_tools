@@ -74,12 +74,14 @@ vi.mock('../src/lib/ocr.js', () => ({
     }),
   ),
   normalizeContrast: vi.fn(),
+  eraseRules: vi.fn(() => true),
   turnCanvas: vi.fn(() => fakeCanvas()),
 }));
 
 const { betterReading, fileKind, readHtmlFile, readImageFile, readPdfFile, MAX_OCR_PAGES } =
   await import('../src/lib/result-file.js');
 const { parseResultCard } = await import('../src/domain/result-import.js');
+const { decodeImage } = await import('../src/lib/ocr.js');
 
 /** An OCR page result, as the engine would report one. */
 function page(
@@ -270,6 +272,48 @@ describe('a photograph', () => {
 
     expect(reading.lines.map((l) => l.text)).toEqual(good.lines.map((l) => l.text));
     expect(recognize).toHaveBeenCalledTimes(2); // native pass + upscaled retry
+  });
+});
+
+describe('a picture of a ruled table', () => {
+  const ruledCanvas = {
+    width: 800,
+    height: 1000,
+    getContext: () => ({ getImageData: () => ({ data: [] }), putImageData: () => undefined }),
+  } as unknown as HTMLCanvasElement;
+  const HEADING = ['VTU PROVISIONAL RESULTS', 'University Seat Number', 'Semester : 4'];
+  const ROWS = [
+    'BQAS401  ALGORITHMS  46  34  80  P',
+    'BQAS402  OPERATING SYSTEMS  40  18  58  P',
+    'BQAS403  DATA STRUCTURES  39  27  66  P',
+    'BQAS404  NETWORKS  30  27  57  P',
+  ];
+  const read = async (ruled: readonly string[], plain: readonly string[]) => {
+    vi.mocked(decodeImage).mockResolvedValueOnce({
+      canvas: ruledCanvas,
+      width: 800,
+      height: 1000,
+      sourceWidth: 3000,
+      sourceHeight: 4000,
+    });
+    const recognize = vi
+      .fn<() => Promise<OcrPageResult>>()
+      .mockResolvedValueOnce(page([...HEADING, ...ruled]))
+      .mockResolvedValue(page([...HEADING, ...plain]));
+    const reading = await readImageFile(
+      new File([''], 'card.png', { type: 'image/png' }),
+      recognize,
+    );
+    return parseResultCard(reading.lines).rows.length;
+  };
+
+  it('is read again without its borders even when no row looked lost', async () => {
+    /* The other row came back as noise with no course code, so nothing reported it. */
+    expect(await read(ROWS.slice(0, 3), ROWS)).toBe(4);
+  });
+
+  it('keeps the first reading unless the second has more rows that add up', async () => {
+    expect(await read(ROWS, ROWS.slice(0, 3))).toBe(4);
   });
 });
 

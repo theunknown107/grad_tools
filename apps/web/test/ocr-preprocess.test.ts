@@ -23,7 +23,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stretchGrey } from '../src/lib/ocr.js';
+import { eraseRules, stretchGrey } from '../src/lib/ocr.js';
 
 /** RGBA pixels from a list of grey levels. */
 function pixels(levels: readonly number[]): number[] {
@@ -129,5 +129,32 @@ describe('stretching to the ink that is present', () => {
   it('handles an empty image without dividing by nothing', () => {
     const data: number[] = [];
     expect(stretchGrey(data)).toBe(false);
+  });
+});
+
+describe('painting out a table\u2019s borders', () => {
+  const WIDTH = 100;
+  const HEIGHT = 100;
+  const ink = (dark: (x: number, y: number) => boolean) =>
+    pixels(
+      Array.from({ length: WIDTH * HEIGHT }, (_, i) =>
+        dark(i % WIDTH, Math.floor(i / WIDTH)) ? 0 : 255,
+      ),
+    );
+  const left = (data: readonly number[]) => levels(data).filter((level) => level < 200).length;
+
+  it('removes long lines both ways and keeps letter-sized strokes', () => {
+    /* A border across and down, and a 20px stroke well clear of both. */
+    const stroke = (x: number, y: number) => y === 50 && x >= 40 && x < 60;
+    const data = ink((x, y) => y === 10 || x === 10 || stroke(x, y));
+    expect(eraseRules(data, WIDTH, HEIGHT)).toBe(true);
+    expect(left(data)).toBe(20);
+  });
+
+  it('changes nothing on a page without borders, and says so', () => {
+    const data = ink((x, y) => y === 50 && x >= 40 && x < 60);
+    const before = [...data];
+    expect(eraseRules(data, WIDTH, HEIGHT)).toBe(false);
+    expect(data).toEqual(before);
   });
 });

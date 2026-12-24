@@ -30,7 +30,14 @@ import { isWorthReviewing, type OcrPageResult } from '../domain/ocr-layout.js';
 import { parseResultCard, type ImportLine } from '../domain/result-import.js';
 import { classifyDocument } from '../domain/document-type.js';
 import { parseTimetable } from '../domain/timetable-import.js';
-import { decodeImage, normalizeContrast, OcrError, turnCanvas, UPSCALE_TO } from './ocr.js';
+import {
+  decodeImage,
+  eraseRules,
+  normalizeContrast,
+  OcrError,
+  turnCanvas,
+  UPSCALE_TO,
+} from './ocr.js';
 import { extractPdfLines, renderPdfPage, PdfReadError, type PlacedText } from './pdf-text.js';
 import { PDF_READ_MS, withDeadline } from './deadline.js';
 
@@ -370,7 +377,7 @@ async function recognizeBothWays(
   const original = context?.getImageData(0, 0, canvas.width, canvas.height) ?? null;
 
   normalizeContrast(canvas);
-  const stretched = await recognize(canvas, page);
+  const stretched = await withoutRules(canvas, page, recognize, await recognize(canvas, page));
 
   /*
    * A first pass that read every row it could see has nothing to gain from a
@@ -386,6 +393,36 @@ async function recognizeBothWays(
   const raw = await recognize(canvas, page);
 
   return sparseIfGrid(canvas, page, recognize, betterReading(stretched, raw));
+}
+
+/**
+ * One more reading with the table's borders painted out, if it has any.
+ *
+ * Always tried on a ruled page that is not some other kind of document, not only
+ * when rows were seen to be lost: borders turn a row into noise with no course
+ * code left in it, so a page can read three rows of eight and look complete.
+ * It is kept only for MORE rows whose marks add up. A timetable has none, and so
+ * keeps the reading it always had.
+ * ponytail: one extra pass on every ruled picture; read the borderless page
+ * first and skip the other if real photos show it never loses.
+ */
+async function withoutRules(
+  canvas: HTMLCanvasElement,
+  page: number,
+  recognize: Recognize,
+  ruled: OcrPageResult,
+): Promise<OcrPageResult> {
+  const type = classifyDocument(ruled.lines).type;
+  if (type !== 'result' && type !== 'unsupported') return ruled;
+  const context =
+    typeof canvas.getContext === 'function'
+      ? canvas.getContext('2d', { willReadFrequently: true })
+      : null;
+  const image = context?.getImageData(0, 0, canvas.width, canvas.height);
+  if (!context || !image || !eraseRules(image.data, canvas.width, canvas.height)) return ruled;
+  context.putImageData(image, 0, 0);
+  const plain = await recognize(canvas, page);
+  return soundRows(plain.lines) > soundRows(ruled.lines) ? plain : ruled;
 }
 
 /**

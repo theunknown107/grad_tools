@@ -265,3 +265,29 @@ describe('the scheme of teaching, which carries the credits', () => {
     expect(classifyDocument(RESULT).type).toBe('result');
   });
 });
+
+describe('a result with no heading, and a grade card', () => {
+  const ROWS = [
+    'BQAS401 ALGORITHMS 46 34 80 P 2026-03-13',
+    'BQAS402 OPERATING SYSTEMS 40 18 58 P 2026-03-13',
+    'BQAS403 DATA STRUCTURES 39 9 48 F 2026-03-13',
+  ];
+
+  it('knows a screenshot cropped to the table by its rows', () => {
+    expect(classifyDocument(lines(...ROWS)).type).toBe('result');
+  });
+
+  it('does not take two such rows, or a table of maximum marks, for a result', () => {
+    expect(classifyDocument(lines(...ROWS.slice(0, 2))).type).toBe('unsupported');
+    const maxima = ROWS.map((row) => row.replace(/ [\d ]+[PF] .*/, ' 50 50 100 4'));
+    expect(classifyDocument(lines(...maxima)).type).toBe('unsupported');
+  });
+
+  it('names a grade card, instead of asking for a clearer scan of it', () => {
+    const seen = classifyDocument(
+      lines('GRADE CARD', 'BQAS401 ALGORITHMS 4 A+ 4', 'SGPA : 6.63', 'CGPA : 7.12'),
+    );
+    expect(seen.type).toBe('unsupported');
+    expect(seen.reason).toMatch(/grade card/);
+  });
+});
