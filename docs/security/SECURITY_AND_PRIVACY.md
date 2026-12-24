@@ -29,6 +29,8 @@ signed in and has not used AI reading. Do not claim more than that.
 
 1. **Production does not send the clickjacking header.** The fix is in PR #17 and
    reaches production only when that line is released.
-2. **Vercel Preview builds point at the production Supabase project**, and so does
-   the primary staging API. That project was resumed on 2026-12-24, so this is live now.
+2. Closed 2026-12-24: Vercel Preview used the production Supabase project, and so did the first
+   staging API. Preview now uses staging and that API is suspended
+   ([evidence](../operations/ENVIRONMENT_ISOLATION_VERIFICATION.md)). Still open from the same check:
+   an unused Neon integration keeps database passwords in all three Vercel environments.
 3. Ten `js/missing-rate-limiting` CodeQL alerts on `routes/me.ts` (master) need review.

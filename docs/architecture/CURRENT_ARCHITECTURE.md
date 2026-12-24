@@ -34,7 +34,8 @@ login that could bypass those policies (`db/cloud.ts`).
 | Environment                      | State on 2026-12-24                                                                         |
 | -------------------------------- | ------------------------------------------------------------------------------------------- |
 | Production web                   | Live at `1e0ff20`. Its Supabase project (`grad_tools`) was resumed on 2026-12-24             |
-| `gradtools-api-staging`          | Its database is the production project, resumed 2026-12-24, so it can reach production data |
+| Vercel Preview                   | Web on staging Supabase and the isolated staging API since 2026-12-24                       |
+| `gradtools-api-staging`          | Suspended 2026-12-24 (its database is the production project). Not deleted                  |
 | `gradtools-api-isolated-staging` | `DATABASE_URL` still names a deleted database; its replacement schema exists but is empty    |
 
 Baseline at `3c6b0d9`: format, lint, typecheck and build pass; 208 test files,
