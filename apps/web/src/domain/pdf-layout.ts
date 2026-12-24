@@ -170,19 +170,107 @@ export function itemsToLines(items: readonly PositionedText[], page = 1): Import
     return line.every((run) => run.x >= spanMin - slack && run.x + run.width <= spanMax + slack);
   };
 
-  /* A row, and the wrapped lines that belong to it — kept apart until ordered. */
-  const merged: { readonly base: PositionedText[]; readonly wraps: PositionedText[][] }[] = [];
-  for (const row of rows) {
+  const byX = (a: PositionedText, b: PositionedText): number => a.x - b.x;
+  const yOf = (line: readonly PositionedText[] | undefined): number => line?.[0]?.y ?? 0;
+
+  /*
+   * A CELL CENTRED AGAINST ITS ROW PRINTS HALF ITS TITLE ABOVE THE MARKS.
+   *
+   *               ANALYSIS & DESIGN OF
+   *     BQS401                           46  34  80  P
+   *               ALGORITHMS
+   *
+   * An HTML table cell is centred unless told otherwise. Read as "a wrap
+   * belongs to the row above", the first half was given to the PREVIOUS course,
+   * so one title gained words it never had and the next lost them, with nothing
+   * on screen to say so. The marks' line has no title of its own here; the two
+   * halves stand in the empty stretch between its code and its first mark.
+   *
+   * Half a line away is the signature. Two separately printed lines are never
+   * closer than a full line, so a heading above a table cannot match.
+   */
+  const inEmptyCell = (line: readonly PositionedText[], row: readonly PositionedText[]) => {
+    if (Math.abs(yOf(line) - yOf(row)) > medianHeight(row)) return false;
+    const start = Math.min(...line.map((run) => run.x));
+    const end = Math.max(...line.map((run) => run.x + run.width));
+    const cells = [...row].sort(byX);
+    const after = cells.findIndex((cell) => cell.x > start);
+    const left = cells[after - 1];
+    const right = cells[after];
+    if (left === undefined || right === undefined) return false;
+    return left.x + left.width <= start && end <= right.x;
+  };
+
+  /* A row, and the wrapped lines above and below that belong to it — kept apart until ordered. */
+  interface TableRow {
+    readonly base: PositionedText[];
+    readonly before: PositionedText[][];
+    readonly wraps: PositionedText[][];
+  }
+  const whole: TableRow[] = [];
+  let above: PositionedText[] | null = null;
+  rows.forEach((row, index) => {
+    const next = rows[index + 1];
+    const previous = whole[whole.length - 1];
+    if (above === null && next !== undefined && inEmptyCell(row, next)) {
+      above = row;
+      return;
+    }
+    if (above === null && previous !== undefined && inEmptyCell(row, previous.base)) {
+      previous.wraps.push(row);
+      return;
+    }
+    whole.push({ base: row, before: above === null ? [] : [above], wraps: [] });
+    above = null;
+  });
+
+  /*
+   * A longer title also has lines a full line away, above and below. Which row
+   * such a line belongs to is told by the space around it: lines of one cell are
+   * set solid, and the widest gap in a run of them is the edge between two rows.
+   * With no gap wider than the rest, the lines belong to the row above, which
+   * is how a cell aligned to the top of its row prints.
+   */
+  const merged: TableRow[] = [];
+  let loose: PositionedText[][] = [];
+  const settle = (next: TableRow | undefined): void => {
     const previous = merged[merged.length - 1];
-    if (previous !== undefined && continues(row, previous.base)) {
-      previous.wraps.push([...row]);
+    if (previous === undefined || loose.length === 0) return;
+    const ys = [
+      yOf(previous.wraps[previous.wraps.length - 1] ?? previous.base),
+      ...loose.map(yOf),
+      ...(next === undefined ? [] : [yOf(next.before[0] ?? next.base)]),
+    ];
+    const gaps = ys.slice(1).map((y, index) => (ys[index] as number) - y);
+    let split = loose.length;
+    if (next !== undefined) {
+      const cells = [...next.before.flat(), ...next.base];
+      gaps.forEach((gap, index) => {
+        const widest = gaps.every((other, at) => at === index || gap > other * 1.15);
+        if (widest && loose.slice(index).every((line) => continues(line, cells))) split = index;
+      });
+    }
+    previous.wraps.push(...loose.slice(0, split));
+    next?.before.unshift(...loose.slice(split));
+    loose = [];
+  };
+  for (const row of whole) {
+    const previous = merged[merged.length - 1];
+    if (
+      previous !== undefined &&
+      row.before.length === 0 &&
+      row.wraps.length === 0 &&
+      continues(row.base, [...previous.base, ...previous.before.flat(), ...previous.wraps.flat()])
+    ) {
+      loose.push(row.base);
       continue;
     }
-    merged.push({ base: [...row], wraps: [] });
+    settle(row);
+    merged.push(row);
   }
+  settle(undefined);
 
-  const byX = (a: PositionedText, b: PositionedText): number => a.x - b.x;
-  return merged.map(({ base, wraps }) => {
+  return merged.map(({ base, before: leading, wraps }) => {
     /*
      * A WRAPPED LINE STAYS WHOLE, AT THE END OF THE CELL IT WRAPPED FROM.
      *
@@ -196,6 +284,16 @@ export function itemsToLines(items: readonly PositionedText[], page = 1): Import
      */
     const ordered = [...base].sort(byX);
     const cellGap = medianHeight(ordered) * SPACE_THRESHOLD * 4;
+    /* Lines printed above the marks open the cell, in printed order. */
+    if (leading.length > 0) {
+      const start = Math.min(...leading.flat().map((run) => run.x));
+      const at = ordered.findIndex((item) => item.x > start - tolerance);
+      ordered.splice(
+        at === -1 ? ordered.length : at,
+        0,
+        ...leading.flatMap((line) => [...line].sort(byX)),
+      );
+    }
     for (const wrap of wraps) {
       const line = [...wrap].sort(byX);
       const start = line[0]?.x ?? 0;

@@ -96,6 +96,7 @@ vi.mock('../src/lib/ocr.js', () => ({
   // Large enough that the small-image upscale retry (result-file.ts) does not
   // fire here: these tests are about the engine lifecycle, not upscaling.
   UPSCALE_TO: 3000,
+  eraseRules: () => false,
   decodeImage: vi.fn(() =>
     Promise.resolve({
       canvas: { width: 800, height: 1000, getContext: () => null },
@@ -247,6 +248,16 @@ afterEach(cleanup);
 /* ---------------------------------------------------------------------- */
 
 describe('importing one result PDF', () => {
+  it('says which rows belong to another semester, and leaves them out', async () => {
+    const user = userEvent.setup();
+    setCard(4, [...ROWS, 'Semester : 2', 'BQAS201  MATHEMATICS  30  25  55  F  2026-07-23']);
+    renderWith(<ImportPage />, { repositories: createMemoryRepositories().bundle });
+    await choose(user);
+    expect(await screen.findByText(/prints more than one semester/i)).toBeTruthy();
+    expect(screen.getByText(/BQAS201/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /confirm and save 2 courses/i })).toBeTruthy();
+  });
+
   it('shows what it read, and saves nothing until it is confirmed', async () => {
     /*
      * THE ASSERTION THIS WHOLE SCREEN EXISTS FOR. An extraction that saves on

@@ -28,6 +28,7 @@ const { canvas } = vi.hoisted(() => ({
 vi.mock('../src/lib/ocr.js', () => ({
   OcrError: class OcrError extends Error {},
   UPSCALE_TO: 3000,
+  eraseRules: () => false,
   decodeImage: vi.fn(() =>
     Promise.resolve({
       canvas: canvas(),

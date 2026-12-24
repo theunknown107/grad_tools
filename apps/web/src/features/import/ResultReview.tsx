@@ -300,6 +300,7 @@ export function ResultReview({
   const incompleteCount = enriched.filter((entry) => !entry.unresolved && entry.incomplete).length;
   const resolvedCount = enriched.length - unresolvedCount - incompleteCount;
   const unreadable = group.files.flatMap((file) => file.card.unreadableRows);
+  const otherSemesterRows = group.files.flatMap((file) => file.card.otherSemesterRows ?? []);
   const seat = first?.card.seatNumber ?? null;
   const usn = profile?.usn ?? null;
   const otherStudent = seat !== null && usn !== null && usn.trim() !== '' && !sameUsn(seat, usn);
@@ -475,6 +476,17 @@ export function ResultReview({
             : `${String(unreadable.length)} lines look like subject rows but could not be read. Check them against your card and add any missing subjects by hand.`}
           <ul className="mt-1 list-disc pl-5 font-mono text-[12px]">
             {unreadable.map((line) => (
+              <li key={`${String(line.page)}-${line.text}`}>{line.text}</li>
+            ))}
+          </ul>
+        </Callout>
+      )}
+      {otherSemesterRows.length > 0 && (
+        <Callout tone="warning">
+          This document prints more than one semester. These rows are from another one, so they are
+          not included here. Add them to their own semester by hand.
+          <ul className="mt-1 list-disc pl-5 font-mono text-[12px]">
+            {otherSemesterRows.map((line) => (
               <li key={`${String(line.page)}-${line.text}`}>{line.text}</li>
             ))}
           </ul>

@@ -277,6 +277,61 @@ export function normalizeContrast(canvas: HTMLCanvasElement): void {
 }
 
 /**
+ * Paints out a table's ruling IN PLACE, leaving the print. Returns whether
+ * there was any.
+ *
+ * MEASURED: on clean, sharp pictures of a ruled result table the engine read
+ * the heading perfectly and every row as noise. It takes the borders for part
+ * of the letters, and with them the size of the print. Without the borders the
+ * same pictures read.
+ *
+ * A border is an unbroken dark run far longer than any stroke of a letter, so
+ * only such runs go, with the softened pixel either side of them. Nothing is
+ * decided about any other pixel. Expects pixels already greyed and stretched.
+ */
+export function eraseRules(
+  pixels: Uint8ClampedArray | number[],
+  width: number,
+  height: number,
+): boolean {
+  const longest = Math.max(40, Math.round(Math.max(width, height) / 40));
+  const dark = new Uint8Array(width * height);
+  for (let i = 0; i < dark.length; i += 1) dark[i] = (pixels[i * 4] as number) < 200 ? 1 : 0;
+
+  let found = false;
+  const erase = (x: number, y: number): void => {
+    if (x < 0 || y < 0 || x >= width || y >= height) return;
+    const at = (y * width + x) * 4;
+    pixels[at] = 255;
+    pixels[at + 1] = 255;
+    pixels[at + 2] = 255;
+  };
+  const scan = (lines: number, length: number, across: boolean): void => {
+    for (let line = 0; line < lines; line += 1) {
+      let run = 0;
+      for (let step = 0; step <= length; step += 1) {
+        const ink = step < length && dark[across ? line * width + step : step * width + line] === 1;
+        if (ink) {
+          run += 1;
+          continue;
+        }
+        if (run >= longest) {
+          found = true;
+          for (let back = step - run; back < step; back += 1)
+            for (let side = -1; side <= 1; side += 1)
+              if (across) erase(back, line + side);
+              else erase(line + side, back);
+        }
+        run = 0;
+      }
+    }
+  };
+  scan(height, width, true);
+  scan(width, height, false);
+  return found;
+}
+
+/**
  * A NEW canvas holding `source` turned clockwise by `quarterTurns` × 90° (M2.2).
  *
  * `source` is never touched: the turn is drawn into a fresh canvas, so the

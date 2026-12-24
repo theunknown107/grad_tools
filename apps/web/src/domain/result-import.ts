@@ -124,6 +124,13 @@ export interface ParsedCard {
    */
   readonly unreadableRows: readonly ImportLine[];
   /**
+   * Rows printed under a DIFFERENT semester's heading further down the page.
+   *
+   * Left out of `rows`, and shown to the student: filing them under the first
+   * semester would put one semester's marks into another's SGPA.
+   */
+  readonly otherSemesterRows?: readonly ImportLine[];
+  /**
    * Whether this document looks like a result card at all.
    *
    * False means the file is not refused outright — it means the import screen
@@ -258,8 +265,9 @@ function stripRules(text: string): string {
   // "UNIVERSAL HUMAN "VALUES COURSE", the ] and " being a column rule beside the
   // title. None of `| ¦ [ ] "` is ever a digit, a letter of a course code, or
   // part of a status or a VTU subject title, so removing them reads the table
-  // rather than altering a value (M10A.6C §6).
-  return text.replace(/[|¦[\]"]+/g, ' ').replace(/\s+$/, '');
+  // rather than altering a value (M10A.6C §6). `~` is what the specks left by an
+  // erased border come back as.
+  return text.replace(/[|¦[\]"~]+/g, ' ').replace(/\s+$/, '');
 }
 
 /**
@@ -488,6 +496,28 @@ export function parseRow(line: ImportLine, profileSchemeId: string): ParsedRow |
 }
 
 /**
+ * Whether three or more rows could only have come off a result: a VTU course
+ * code, internal + external = total, and one of the card's own result letters.
+ *
+ * A screenshot cropped to the table has no heading left to recognise it by, and
+ * was refused although every row had been read. A scheme or syllabus table can
+ * print a code and marks that add up, but never a pass or fail beside them.
+ */
+export function hasResultRows(rows: readonly ParsedRow[]): boolean {
+  return (
+    rows.filter(
+      (row) =>
+        row.internal !== null &&
+        row.external !== null &&
+        row.internal + row.external === row.total &&
+        row.resultStatus !== null &&
+        KNOWN_STATUSES.has(row.resultStatus) &&
+        !row.warnings.some((warning) => warning.kind === 'ambiguous_marks'),
+    ).length >= 3
+  );
+}
+
+/**
  * A whole document.
  *
  * The semester comes from the PAGE, never from the filename: `result_s3.pdf` is
@@ -514,7 +544,19 @@ export function parseResultCard(
    * recognition lost one mark out of a row, and the row vanished with it.
    */
   const unreadable: ImportLine[] = [];
+  const elsewhere: ImportLine[] = [];
+  let first: string | undefined;
+  let current: string | undefined;
   for (const line of lines) {
+    const heading = SEMESTER_LINE.exec(line.text)?.[1];
+    if (heading !== undefined) {
+      current = heading;
+      first ??= heading;
+    }
+    if (current !== first && looksLikeSubjectRow(line.text)) {
+      elsewhere.push(line);
+      continue;
+    }
     const row = parseRow(line, profileSchemeId);
     if (row !== null) {
       rows.push(row);
@@ -527,9 +569,10 @@ export function parseResultCard(
   /*
    * A document is a result card when it says so AND has rows in it. Rows alone
    * would admit any table; cues alone would admit a covering letter about
-   * results that contains no marks.
+   * results that contains no marks. The exception is rows that nothing but a
+   * result prints (`hasResultRows`).
    */
-  const looksLikeResultCard = cues >= 2 && rows.length > 0;
+  const looksLikeResultCard = (cues >= 2 && rows.length > 0) || hasResultRows(rows);
 
   const semesterMatch = SEMESTER_LINE.exec(joined);
   const printed = semesterMatch?.[1] === undefined ? null : Number(semesterMatch[1]);
@@ -564,6 +607,7 @@ export function parseResultCard(
     unsupportedSemester,
     rows,
     unreadableRows: unreadable,
+    otherSemesterRows: elsewhere,
     looksLikeResultCard,
     seatNumber: SEAT_NUMBER.exec(joined)?.[1] ?? null,
     warnings,
