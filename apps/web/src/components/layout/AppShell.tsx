@@ -127,7 +127,7 @@ function Shell({
       snapshotAt !== null,
     ).catch(() => 0);
   }, [notifications, snapshotAt, feedLoading]);
-  useEffect(() => onNoticeTapped(() => navigate('/notifications')), [navigate]);
+  useEffect(() => onNoticeTapped((route) => navigate(route)), [navigate]);
 
   useEffect(() => {
     if (firstRender.current) {

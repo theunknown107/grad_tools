@@ -8,6 +8,8 @@
 import { Capacitor } from '@capacitor/core';
 import { Bell, BellRing, Check, ExternalLink, FileText } from 'lucide-react';
 import { postDemoNotices, postTestNotice } from '../../lib/system-notifications.js';
+import { setAttendanceAlerts, useAttendanceAlerts } from '../../lib/attendance-alerts.js';
+import { usePersonalTarget } from '../../lib/attendance-criteria.js';
 import { externalHref } from '../../lib/external-url.js';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -335,9 +337,20 @@ function PhoneNotifications() {
 export function NotificationSettings() {
   const { items } = useAnnouncements();
   const { preferences, savePreferences } = useNotifications(items);
+  const attendanceAlerts = useAttendanceAlerts();
+  const target = usePersonalTarget();
 
   return (
     <div className="flex flex-col gap-4">
+      <Card className="p-6">
+        <SectionTitle>Your attendance</SectionTitle>
+        <SwitchRow
+          title="Low attendance"
+          description={`Tells you when a class you mark as missed takes a course below your ${String(target)}% target. Uses your own marks and stays on this device.`}
+          checked={attendanceAlerts}
+          onCheckedChange={setAttendanceAlerts}
+        />
+      </Card>
       <Card className="p-6">
         <SectionTitle>What interrupts you</SectionTitle>
         <p className="mb-4 text-[13px] text-ink-2">

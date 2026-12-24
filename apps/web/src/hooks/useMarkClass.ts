@@ -35,6 +35,7 @@ import type {
   DayOverride,
   LedgerEntry,
 } from '../domain/types.js';
+import { alertIfLow } from '../lib/attendance-alerts.js';
 import { newId } from '../lib/id.js';
 import {
   useAttendance,
@@ -44,6 +45,7 @@ import {
   useTimetableOverrides,
 } from './useCollection.js';
 import { useLatest } from './useNow.js';
+import { schemeRulesFor } from './useSchemeRules.js';
 
 /** What the student sees on the control: three states, from two facts. */
 export type MarkState = 'unmarked' | AttendanceOutcome | 'cancelled';
@@ -232,6 +234,15 @@ export function useMarkClass(): MarkClassApi {
           conducted: derived.conducted,
           updatedAt: new Date().toISOString(),
         });
+      }
+      /* Only a missed class can lower attendance, and only a scheme GradTools
+         can calculate has a line to fall below. */
+      if (next === 'missed' && schemeRulesFor(profile?.schemeId).builtIn) {
+        alertIfLow(
+          klass.subjectTitle ?? record?.subjectTitle ?? code,
+          { attended: record?.attended ?? 0, conducted: record?.conducted ?? 0 },
+          derived,
+        );
       }
       /* Otherwise a class of an untracked course was cancelled or cleared with
          no semester to file a record under: the schedule change stands alone. */
