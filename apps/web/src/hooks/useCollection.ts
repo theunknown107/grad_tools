@@ -110,7 +110,19 @@ function useCollection<T extends { readonly id: string }>(
             ? [...items, item]
             : items.map((candidate, position) => (position === index ? item : candidate)),
       });
-      await repository.upsert(item);
+      try {
+        await repository.upsert(item);
+      } catch (cause) {
+        /* Not stored, so not shown as stored: only this item goes back to what it was. */
+        const before = items[index];
+        publish(store, {
+          ...store.snapshot,
+          items: store.snapshot.items.flatMap((candidate) =>
+            candidate !== item ? [candidate] : before === undefined ? [] : [before],
+          ),
+        });
+        throw cause;
+      }
     },
     [repository, store],
   );

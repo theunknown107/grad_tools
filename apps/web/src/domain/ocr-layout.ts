@@ -24,7 +24,7 @@
  * CONFIDENCE IS EVIDENCE, NOT TRUTH
  * ---------------------------------------------------------------------------
  *
- * Tesseract's per-word confidence is kept and carried to the review screen as a
+ * The recogniser's per-word confidence is kept and carried to the review screen as a
  * REASON TO LOOK, never as a claim about correctness. A row of confidently
  * misread digits is exactly as wrong as an unconfident one, and the only thing
  * that catches either is a person reading the row against the card (§13).
@@ -43,7 +43,12 @@ export interface OcrWord {
     readonly x1: number;
     readonly y1: number;
   };
-  /** 0-100 as Tesseract reports it. Kept as evidence; never shown as accuracy. */
+  /** 0-100. Kept as evidence; never shown as accuracy. */
+  readonly confidence: number;
+}
+
+/** A recognised word in page space, with how sure the recogniser was of it. */
+export interface RecognisedText extends PositionedText {
   readonly confidence: number;
 }
 
@@ -83,7 +88,7 @@ export const LOW_CONFIDENCE = 70;
  * spread against a forty-pixel line pitch is the difference between a table and
  * a pile of words.
  */
-export function wordsToPositioned(words: readonly OcrWord[], pageHeight: number): PositionedText[] {
+export function wordsToPositioned(words: readonly OcrWord[], pageHeight: number): RecognisedText[] {
   const usable = words.filter((word) => word.text.trim() !== '');
   const angle = skewOf(usable);
   const cos = Math.cos(-angle);
@@ -110,6 +115,7 @@ export function wordsToPositioned(words: readonly OcrWord[], pageHeight: number)
       y: pageHeight - y,
       width,
       height,
+      confidence: word.confidence,
     };
   });
 }
@@ -163,7 +169,7 @@ export function skewOf(words: readonly OcrWord[]): number {
 export interface OcrPageResult {
   readonly lines: readonly ImportLine[];
   /** The same words, still positioned, for documents that are grids (M10A.8). */
-  readonly placed: readonly PositionedText[];
+  readonly placed: readonly RecognisedText[];
   /** Mean per-word confidence, 0-100. Null when the page produced no words. */
   readonly meanConfidence: number | null;
   readonly wordCount: number;

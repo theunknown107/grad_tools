@@ -47,6 +47,7 @@
     "idb-keyval": "^6.2.2",
     "lucide-react": "^1.47.0",
     "officeparser": "8.1.0",
+    "onnxruntime-web": "1.31.1",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-day-picker": "^9.14.0",
@@ -54,7 +55,6 @@
     "react-router-dom": "^7.18.7",
     "recharts": "^3.10.1",
     "tailwind-merge": "^3.7.0",
-    "tesseract.js": "^7.0.0",
     "vaul": "^1.1.2"
   },
   "devDependencies": {
@@ -62,8 +62,8 @@
     "@fontsource-variable/ibm-plex-sans": "^5.3.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@fontsource-variable/space-grotesk": "^5.3.0",
+    "@gutenye/ocr-models": "1.4.2",
     "@tailwindcss/vite": "^4.3.3",
-    "@tesseract.js-data/eng": "^1.0.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.10.0",
     "@testing-library/react": "^16.3.3",

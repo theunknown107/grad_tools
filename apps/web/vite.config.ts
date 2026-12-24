@@ -57,6 +57,9 @@ export default defineConfig(({ mode }) => ({
     contentSecurityPolicyTag(loadEnv(mode, process.cwd(), 'VITE_')),
   ],
   server: { port: 5173 },
+  /* Its WebAssembly file is found relative to its own module, so it stays unbundled in dev. */
+  optimizeDeps: { exclude: ['onnxruntime-web'] },
+  worker: { format: 'es' },
   build: { outDir: 'dist', sourcemap: mode !== 'android' },
   define: { __APP_VERSION__: JSON.stringify(version) },
 }));

@@ -283,11 +283,10 @@ describe('a result with no heading, and a grade card', () => {
     expect(classifyDocument(lines(...maxima)).type).toBe('unsupported');
   });
 
-  it('names a grade card, instead of asking for a clearer scan of it', () => {
+  it('knows a grade card, which prints no marks', () => {
     const seen = classifyDocument(
       lines('GRADE CARD', 'BQAS401 ALGORITHMS 4 A+ 4', 'SGPA : 6.63', 'CGPA : 7.12'),
     );
-    expect(seen.type).toBe('unsupported');
-    expect(seen.reason).toMatch(/grade card/);
+    expect(seen.type).toBe('grade_card');
   });
 });

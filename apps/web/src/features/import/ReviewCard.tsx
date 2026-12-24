@@ -31,7 +31,7 @@ export function ReviewCard({
     <section aria-label={label} className="flex flex-col gap-4">
       <Card className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
-          <IconTile tone="danger" size="lg">
+          <IconTile size="lg">
             <FileText />
           </IconTile>
           <div className="min-w-0">

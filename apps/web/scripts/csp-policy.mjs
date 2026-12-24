@@ -13,8 +13,8 @@
  *   - script-src 'wasm-unsafe-eval': the OCR engine compiles WebAssembly.
  *   - style-src 'unsafe-inline': libraries in the bundle insert <style> tags.
  *     Styles cannot run script; scripts stay hash/origin-restricted.
- *   - worker-src blob: tesseract.js starts its worker from a blob URL that
- *     loads /ocr/worker.min.js from this origin.
+ *   - worker-src blob: only with Clerk, which starts a worker from a blob URL
+ *     (clerk.com/docs, "Content Security Policy"). Ours are files on this origin.
  * frame-ancestors cannot be set from a <meta> tag; vercel.json sends it as a header.
  */
 
@@ -73,7 +73,7 @@ export function contentSecurityPolicy({
       supabase?.replace(/^https:/, 'wss:'),
       clerk,
     ),
-    'worker-src': "'self' blob:",
+    'worker-src': list("'self'", clerk && 'blob:'),
     'frame-src': turnstile ?? "'none'",
     'object-src': "'none'",
     'base-uri': "'self'",

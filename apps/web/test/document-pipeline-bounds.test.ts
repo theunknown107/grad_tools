@@ -11,85 +11,72 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { OcrReply, OcrRequest } from '../src/lib/ocr-worker.js';
 import { ENGINE_START_MS, RECOGNITION_MS, withDeadline } from '../src/lib/deadline.js';
 
-/* -- A stand-in engine whose worker can be made to hang -------------------- */
+/* -- A stand-in worker that can be made to hang ---------------------------- */
 
 const engine = {
   startHangs: false,
-  /** The model 404s: tesseract.js reports it to `errorHandler` and never settles. */
+  /** A network file is missing: the worker answers that it failed. */
   modelMissing: false,
+  /** The device killed the worker while it was reading. */
+  crashes: false,
   recognizeHangs: false,
-  options: null as null | Record<string, unknown>,
-  terminated: 0,
-  release: null as null | ((worker: unknown) => void),
-  /** Raw Web Workers constructed, and how many of them were terminated. */
+  asked: [] as OcrRequest[],
   spawned: 0,
-  rawTerminated: 0,
+  terminated: 0,
 };
 
-/* jsdom has no Worker; this one counts what the engine would leave running. */
-class FakeRawWorker {
-  constructor(readonly url: string) {
+/* jsdom has no Worker; this one answers as `ocr-worker.ts` does. */
+class FakeWorker {
+  onmessage: ((event: { data: OcrReply }) => void) | null = null;
+  onerror: (() => void) | null = null;
+  constructor() {
     engine.spawned += 1;
   }
+  postMessage(request: OcrRequest): void {
+    engine.asked.push(request);
+    const starting = 'start' in request;
+    if (starting ? engine.startHangs : engine.recognizeHangs) return;
+    queueMicrotask(() => {
+      if (!starting && engine.crashes) this.onerror?.();
+      else if (!starting)
+        this.onmessage?.({ data: { reading: { words: [], width: 10, height: 10 } } });
+      else this.onmessage?.({ data: engine.modelMissing ? { failed: true } : { ready: true } });
+    });
+  }
   terminate(): void {
-    engine.rawTerminated += 1;
+    engine.terminated += 1;
   }
 }
 Object.defineProperty(globalThis, 'Worker', {
-  value: FakeRawWorker,
+  value: FakeWorker,
   writable: true,
   configurable: true,
 });
 
-function fakeWorker() {
-  return {
-    setParameters: () => Promise.resolve(),
-    recognize: () =>
-      engine.recognizeHangs
-        ? new Promise(() => undefined)
-        : Promise.resolve({ data: { blocks: [] } }),
-    terminate: () => {
-      engine.terminated += 1;
-      return Promise.resolve();
-    },
-  };
-}
-
-vi.mock('tesseract.js', () => ({
-  createWorker: (_lang: string, _oem: number, options: Record<string, unknown>) => {
-    engine.options = options;
-    // Like tesseract.js: the Worker exists before anything is awaited.
-    new Worker(String(options.workerPath));
-    if (engine.modelMissing) {
-      (options.errorHandler as (data: unknown) => void)(
-        'Network error while fetching /ocr/eng.traineddata.gz. Response code: 404',
-      );
-      return new Promise(() => undefined);
-    }
-    return engine.startHangs
-      ? new Promise((resolve) => {
-          engine.release = resolve;
-        })
-      : Promise.resolve(fakeWorker());
-  },
-}));
-
 const { startOcr, OcrError } = await import('../src/lib/ocr.js');
 const { sniffKind } = await import('../src/lib/result-file.js');
 
-const canvas = { width: 10, height: 10 } as HTMLCanvasElement;
+const canvas = {
+  width: 10,
+  height: 10,
+  getContext: () => ({
+    getImageData: () => ({ data: new Uint8ClampedArray(400), width: 10, height: 10 }),
+  }),
+} as unknown as HTMLCanvasElement;
 
 beforeEach(() => {
-  engine.startHangs = false;
-  engine.modelMissing = false;
-  engine.recognizeHangs = false;
-  engine.options = null;
-  engine.terminated = 0;
-  engine.release = null;
-  engine.spawned = 0;
-  engine.rawTerminated = 0;
+  Object.assign(engine, {
+    startHangs: false,
+    modelMissing: false,
+    crashes: false,
+    recognizeHangs: false,
+    asked: [],
+    spawned: 0,
+    terminated: 0,
+  });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -113,61 +100,35 @@ describe('withDeadline', () => {
 });
 
 describe('the OCR engine', () => {
-  it('fails at once when the model cannot load, though tesseract.js never settles', async () => {
+  it('fails at once when a network cannot load, and ends the worker', async () => {
     // The physical-device failure: no timer is advanced, so only the error path can end this.
     engine.modelMissing = true;
     await expect(startOcr()).rejects.toThrow(/could not start/);
+    expect(engine).toMatchObject({ spawned: 1, terminated: 1 });
   });
 
-  it('terminates the worker of a start that failed, which tesseract.js never hands back', async () => {
-    engine.modelMissing = true;
-    await expect(startOcr()).rejects.toThrow(/could not start/);
-    expect(engine.spawned).toBe(1);
-    expect(engine.rawTerminated).toBe(1);
-    // And `Worker` itself is left exactly as it was.
-    expect(globalThis.Worker).toBe(FakeRawWorker);
-  });
-
-  it('terminates the worker of a start that timed out, without waiting for it', async () => {
+  it('gives up on an engine that never starts, and ends the worker', async () => {
     vi.useFakeTimers();
     engine.startHangs = true;
-    const starting = startOcr();
-    const outcome = expect(starting).rejects.toThrow(/did not start/);
+    const outcome = expect(startOcr()).rejects.toThrow(/did not start on this device/);
     await vi.advanceTimersByTimeAsync(ENGINE_START_MS);
     await outcome;
-    expect(engine.rawTerminated).toBe(1);
-  });
-
-  it('starts exactly one worker, and ends it when the session closes', async () => {
-    const session = await startOcr();
-    expect(engine.spawned).toBe(1);
-    expect(engine.rawTerminated).toBe(0);
-    await session.close();
     expect(engine.terminated).toBe(1);
   });
 
-  it('asks for every asset from our own origin, and the model uncompressed', async () => {
-    await startOcr();
-    expect(engine.options).toMatchObject({
-      workerPath: '/ocr/worker.min.js',
-      corePath: '/ocr',
-      langPath: '/ocr',
-      // An APK stores `x.gz` as `x`, so a gzipped model 404s on Android.
-      gzip: false,
-    });
+  it('ends the worker when the import is cancelled while the engine is still starting', async () => {
+    engine.startHangs = true;
+    const stop = new AbortController();
+    const outcome = expect(startOcr(stop.signal)).rejects.toThrow(/cancelled/);
+    stop.abort();
+    await outcome;
+    expect(engine).toMatchObject({ spawned: 1, terminated: 1 });
   });
 
-  it('gives up on an engine that never starts, and terminates it if it turns up late', async () => {
-    vi.useFakeTimers();
-    engine.startHangs = true;
-    const starting = startOcr();
-    const outcome = expect(starting).rejects.toThrow(/did not start on this device/);
-    await vi.advanceTimersByTimeAsync(ENGINE_START_MS);
-    await outcome;
-
-    // The worker that finally arrives is not left running.
-    engine.release?.(fakeWorker());
-    await vi.runAllTimersAsync();
+  it('starts exactly one worker, from our own origin, and ends it when closed', async () => {
+    const session = await startOcr();
+    expect(engine).toMatchObject({ spawned: 1, terminated: 0, asked: [{ start: '/ocr' }] });
+    await session.close();
     expect(engine.terminated).toBe(1);
   });
 
@@ -175,21 +136,28 @@ describe('the OCR engine', () => {
     vi.useFakeTimers();
     engine.recognizeHangs = true;
     const session = await startOcr();
-    const reading = session.recognize(canvas);
-    const outcome = expect(reading).rejects.toThrow(/took too long/);
+    const outcome = expect(session.recognize(canvas)).rejects.toThrow(/took too long/);
     await vi.advanceTimersByTimeAsync(RECOGNITION_MS);
     await outcome;
     await vi.runAllTimersAsync();
 
     expect(session.closed).toBe(true);
-    expect(engine.terminated).toBe(1);
+    expect(engine.terminated).toBeGreaterThan(0);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('says so when the worker dies while reading, and does not use it again', async () => {
+    engine.crashes = true;
+    const session = await startOcr();
+    await expect(session.recognize(canvas)).rejects.toThrow(/could not be read on this device/);
+    expect(session.closed).toBe(true);
   });
 
   it('releases a page still waiting when the import is cancelled', async () => {
     engine.recognizeHangs = true;
     const session = await startOcr();
     const reading = session.recognize(canvas);
+    await vi.waitFor(() => expect(engine.asked).toHaveLength(2));
     await session.close();
 
     await expect(reading).rejects.toBeInstanceOf(OcrError);

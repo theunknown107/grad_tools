@@ -42,7 +42,7 @@ export function ImportPage() {
         <span className="inline-flex items-center gap-1.5">
           <ShieldCheck className="size-3.5" aria-hidden="true" /> Only what you confirm is saved
         </span>
-        <span>Up to 20 MB per file</span>
+        <span>Photos up to 20 MB, PDFs up to 10 MB</span>
       </div>
       <p className="text-[13px] text-ink-2">
         Can&apos;t import a document?{' '}

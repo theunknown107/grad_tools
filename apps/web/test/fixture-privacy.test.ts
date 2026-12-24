@@ -38,7 +38,7 @@ const REVIEWED_ROWS: Readonly<Record<string, number>> = {
   'apps/web/test/ocr-layout.test.ts': 7,
   'apps/web/test/office-extract.test.ts': 1,
   'apps/web/test/pdf-layout.test.ts': 9,
-  'apps/web/test/result-file.test.ts': 11,
+  'apps/web/test/result-file.test.ts': 2,
   'apps/web/test/result-import-workflow.test.tsx': 10,
   'apps/web/test/result-import.test.ts': 30,
   'apps/web/test/result-reconcile.test.ts': 4,
