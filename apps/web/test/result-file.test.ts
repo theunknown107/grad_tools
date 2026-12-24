@@ -13,8 +13,8 @@
  * output. So OCR must be reached ONLY when extraction comes back with nothing,
  * and a regression in that order would cost accuracy nobody would notice.
  *
- * The engine itself is stubbed. What Tesseract does with a bitmap is not the
- * question here, and jsdom has no canvas to give it.
+ * The engine itself is stubbed. What it does with a bitmap is not the
+ * question here (`ocr-engine.test.ts` runs the real one), and jsdom has no canvas.
  *
  * Every value is synthetic.
  */
@@ -30,12 +30,6 @@ const state = {
   rendered: [] as number[],
 };
 
-/*
- * A canvas stand-in whose `getContext` yields nothing. jsdom has no 2D context,
- * and a reading pipeline that cannot copy the pixels back falls to ONE pass —
- * which is what these tests are about. The two-pass choice is a pure function,
- * `betterReading`, and is tested as one below.
- */
 const { fakeCanvas } = vi.hoisted(() => ({
   fakeCanvas: () =>
     ({ width: 800, height: 1000, getContext: () => null }) as unknown as HTMLCanvasElement,
@@ -63,7 +57,6 @@ vi.mock('../src/lib/pdf-text.js', () => ({
 
 vi.mock('../src/lib/ocr.js', () => ({
   OcrError,
-  UPSCALE_TO: 3000,
   decodeImage: vi.fn(() =>
     Promise.resolve({
       canvas: fakeCanvas(),
@@ -73,15 +66,11 @@ vi.mock('../src/lib/ocr.js', () => ({
       sourceHeight: 2000,
     }),
   ),
-  normalizeContrast: vi.fn(),
-  eraseRules: vi.fn(() => true),
-  turnCanvas: vi.fn(() => fakeCanvas()),
 }));
 
-const { betterReading, fileKind, readHtmlFile, readImageFile, readPdfFile, MAX_OCR_PAGES } =
+const { fileKind, readHtmlFile, readImageFile, readPdfFile, MAX_OCR_PAGES } =
   await import('../src/lib/result-file.js');
 const { parseResultCard } = await import('../src/domain/result-import.js');
-const { decodeImage } = await import('../src/lib/ocr.js');
 
 /** An OCR page result, as the engine would report one. */
 function page(
@@ -245,75 +234,10 @@ describe('a photograph', () => {
     ).rejects.toThrow(/could not be made/i);
   });
 
-  it('retries a small image upscaled and keeps the reading that recovered more rows', async () => {
-    /*
-     * A small screenshot can read few rows at native size and more when
-     * enlarged — on a real sem-1 card, 4 rows became 8. The retry keeps whichever
-     * recovered more; a worse upscaled reading (the 2.6x case that lost rows and
-     * produced a wrong mark) loses here, so the retry can only help.
-     */
-    const poor = page(['Semester : 4', 'BQAS401  ALGORITHMS  46  34  80  P'], { words: 30 });
-    const good = page(
-      [
-        'Semester : 4',
-        'BQAS401  ALGORITHMS  46  34  80  P',
-        'BQAS402  OPERATING SYSTEMS  40  18  58  P',
-        'BQAS403  DATA STRUCTURES  39  27  66  P',
-      ],
-      { words: 60 },
-    );
-    let call = 0;
-    const recognize = vi.fn(() => Promise.resolve([poor, good][call++] as OcrPageResult));
-
-    const reading = await readImageFile(
-      new File([''], 'small.jpg', { type: 'image/jpeg' }),
-      recognize,
-    );
-
-    expect(reading.lines.map((l) => l.text)).toEqual(good.lines.map((l) => l.text));
-    expect(recognize).toHaveBeenCalledTimes(2); // native pass + upscaled retry
-  });
-});
-
-describe('a picture of a ruled table', () => {
-  const ruledCanvas = {
-    width: 800,
-    height: 1000,
-    getContext: () => ({ getImageData: () => ({ data: [] }), putImageData: () => undefined }),
-  } as unknown as HTMLCanvasElement;
-  const HEADING = ['VTU PROVISIONAL RESULTS', 'University Seat Number', 'Semester : 4'];
-  const ROWS = [
-    'BQAS401  ALGORITHMS  46  34  80  P',
-    'BQAS402  OPERATING SYSTEMS  40  18  58  P',
-    'BQAS403  DATA STRUCTURES  39  27  66  P',
-    'BQAS404  NETWORKS  30  27  57  P',
-  ];
-  const read = async (ruled: readonly string[], plain: readonly string[]) => {
-    vi.mocked(decodeImage).mockResolvedValueOnce({
-      canvas: ruledCanvas,
-      width: 800,
-      height: 1000,
-      sourceWidth: 3000,
-      sourceHeight: 4000,
-    });
-    const recognize = vi
-      .fn<() => Promise<OcrPageResult>>()
-      .mockResolvedValueOnce(page([...HEADING, ...ruled]))
-      .mockResolvedValue(page([...HEADING, ...plain]));
-    const reading = await readImageFile(
-      new File([''], 'card.png', { type: 'image/png' }),
-      recognize,
-    );
-    return parseResultCard(reading.lines).rows.length;
-  };
-
-  it('is read again without its borders even when no row looked lost', async () => {
-    /* The other row came back as noise with no course code, so nothing reported it. */
-    expect(await read(ROWS.slice(0, 3), ROWS)).toBe(4);
-  });
-
-  it('keeps the first reading unless the second has more rows that add up', async () => {
-    expect(await read(ROWS, ROWS.slice(0, 3))).toBe(4);
+  it('is read once: one pass, whatever it yields', async () => {
+    const recognize = recognizer(page(CARD));
+    await readImageFile(new File([''], 'card.jpg', { type: 'image/jpeg' }), recognize);
+    expect(recognize).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -338,93 +262,6 @@ describe('the confidence summary', () => {
     // (90*90 + 30*10) / 100
     expect(reading.meanConfidence).toBeCloseTo(84, 5);
     expect(reading.lowConfidenceWords).toBe(5);
-  });
-});
-
-describe('choosing between two readings of the same page', () => {
-  /**
-   * Preprocessing is not a setting that can be chosen in advance.
-   *
-   * Measured on two genuine VTU result cards: a dim phone screenshot went from
-   * 53 words raw to 187 with the contrast stretch, and from one readable row to
-   * seven — without the stretch it is unusable. A sharper screenshot carrying
-   * the university's diagonal watermark went the OTHER way: raw, all nine rows
-   * with their marks; stretched, the marks gone from six of them.
-   *
-   * No statistic separates them — the card that NEEDS the stretch has the wider
-   * dynamic range of the pair. So the choice is measured, not predicted.
-   */
-  const reading = (lines: readonly string[], words: number, confidence: number): OcrPageResult => ({
-    lines: lines.map((text) => ({ text, page: 1 })),
-    placed: [],
-    meanConfidence: confidence,
-    wordCount: words,
-    lowConfidenceWords: 0,
-  });
-
-  const ROW = (code: string) => `${code} SUBJECT 46 34 80 P 2026-07-23`;
-
-  it('keeps the reading that yields more importable rows', () => {
-    const few = reading([ROW('BQAS401')], 60, 95);
-    const many = reading([ROW('BQAS401'), ROW('BQAS402'), ROW('BQAS403')], 40, 70);
-    expect(betterReading(few, many)).toBe(many);
-    expect(betterReading(many, few)).toBe(many);
-  });
-
-  it('ignores confidence, because the confident reading lost the marks', () => {
-    /*
-     * THE EXACT REAL FAILURE. On the watermarked card the stretched pass was
-     * the MORE confident of the two and its digits had vanished: a page can be
-     * sure of a heading while losing every mark under a watermark.
-     */
-    const confidentAndEmpty = reading(['VTU PROVISIONAL RESULTS'], 80, 72);
-    const unsureWithRows = reading([ROW('BQAS401'), ROW('BQAS402')], 50, 61);
-    expect(betterReading(confidentAndEmpty, unsureWithRows)).toBe(unsureWithRows);
-  });
-
-  it('breaks a tie on rows by preferring fewer rows it could not read', () => {
-    const clean = reading([ROW('BQAS401')], 40, 90);
-    const lossy = reading([ROW('BQAS401'), 'BQAS402 FINANCIAL 19 2026-07-'], 40, 90);
-    expect(betterReading(lossy, clean)).toBe(clean);
-  });
-
-  it('breaks a remaining tie on how much text was found', () => {
-    const thin = reading([ROW('BQAS401')], 30, 90);
-    const full = reading([ROW('BQAS401')], 90, 90);
-    expect(betterReading(thin, full)).toBe(full);
-  });
-
-  it('keeps the first reading when neither is better', () => {
-    // Stable by design: the first pass is the stretched one, which is what
-    // rescues the dim screenshots.
-    const first = reading([ROW('BQAS401')], 50, 90);
-    const second = reading([ROW('BQAS401')], 50, 99);
-    expect(betterReading(first, second)).toBe(first);
-  });
-
-  it('does NOT prefer a reading that has more rows but broke their marks', () => {
-    // The retry-safety invariant: a second pass cannot win by adding rows whose
-    // totals do not add up. Here the "more rows" reading has one sound row; the
-    // other has two. A row that fails the marks check is still shown for review,
-    // it just does not get to outrank a reading whose marks were already right.
-    const sound = reading([ROW('BQAS401'), ROW('BQAS402')], 60, 90); // 2 sound
-    const more = reading(
-      [
-        'BQAS401 SUBJECT 46 34 80 P 2026-07-23',
-        'BQAS402 SUBJECT 46 34 99 P',
-        'BQAS403 SUBJECT 10 10 99 P',
-      ],
-      60,
-      90,
-    ); // 1 sound (401), two totals that do not add up
-    expect(betterReading(sound, more)).toBe(sound);
-    expect(betterReading(more, sound)).toBe(sound);
-  });
-
-  it('counts a duplicated subject once, so duplicate rows cannot win', () => {
-    const two = reading([ROW('BQAS401'), ROW('BQAS402')], 60, 90); // 2 distinct sound
-    const dupes = reading([ROW('BQAS401'), ROW('BQAS401'), ROW('BQAS401')], 60, 90); // 1 distinct
-    expect(betterReading(dupes, two)).toBe(two);
   });
 });
 

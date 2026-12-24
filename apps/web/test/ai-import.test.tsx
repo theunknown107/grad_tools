@@ -286,7 +286,11 @@ describe('reading with AI', () => {
     const peek = renderImport(true);
     await userEvent.setup().click(await screen.findByRole('switch', { name: /read with ai/i }));
     await addPhoto();
-    expect(await screen.findByText(/could not recognise this as a VTU result card/i)).toBeTruthy();
+    expect(
+      await screen.findByText(/could not recognise this as a VTU result card/i, {
+        ignore: '[role="status"]',
+      }),
+    ).toBeTruthy();
     expect(peek.results()).toHaveLength(0);
   });
 

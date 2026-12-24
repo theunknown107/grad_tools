@@ -18,8 +18,11 @@
 
 /** Fetching, compiling and initialising the OCR engine and its model. */
 export const ENGINE_START_MS = 90_000;
-/** One recognition pass over one page or photo. */
-export const RECOGNITION_MS = 90_000;
+/**
+ * Reading one page or photo: about 7 s on a laptop, several times that on an
+ * inexpensive phone.
+ */
+export const RECOGNITION_MS = 180_000;
 /** Opening a PDF and extracting (or rendering) its pages. */
 export const PDF_READ_MS = 60_000;
 

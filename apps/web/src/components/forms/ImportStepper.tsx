@@ -20,7 +20,7 @@ export function ImportStepper({
   return (
     <ol
       aria-label="Import progress"
-      className="flex max-w-full min-w-0 flex-wrap items-center gap-2"
+      className="gt-inset flex w-full min-w-0 items-center gap-1 rounded-full border border-line p-1 sm:w-fit"
     >
       {IMPORT_STEPS.map((step, index) => {
         const complete = index < current;
@@ -29,36 +29,25 @@ export function ImportStepper({
           <li
             key={step}
             aria-current={active ? 'step' : undefined}
-            className="flex shrink-0 items-center gap-2"
+            className={cn(
+              'flex min-h-9 min-w-9 items-center justify-center gap-2 rounded-full px-2 text-caption font-medium transition-[background-color,color] duration-200 sm:px-3',
+              /* On a phone only the current step has room for its name. */
+              active ? 'gt-control grow text-ink sm:grow-0' : 'text-ink-2',
+            )}
           >
             <span
+              aria-hidden="true"
               className={cn(
-                'flex items-center gap-2 rounded-full border px-3 py-1.5 text-caption font-medium transition-colors',
-                complete && 'bg-success-weak text-success',
-                active && 'bg-accent-weak text-accent-ink',
-                !complete && !active && 'border-line text-ink-3',
+                'tnum grid size-5 shrink-0 place-items-center rounded-full text-caption transition-colors duration-200',
+                complete && 'bg-success text-canvas',
+                active && 'bg-accent text-on-accent',
+                !complete && !active && 'bg-sunken text-ink-2',
               )}
             >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'tnum grid size-4 place-items-center rounded-full text-caption',
-                  complete && 'bg-success text-canvas',
-                  active && 'bg-accent text-on-accent',
-                  !complete && !active && 'bg-sunken text-ink-3',
-                )}
-              >
-                {complete ? <Check className="size-2.5" strokeWidth={3} /> : index + 1}
-              </span>
-              {step}
-              <span className="sr-only">{complete ? ' (done)' : active ? ' (current)' : ''}</span>
+              {complete ? <Check className="size-3" strokeWidth={3} /> : index + 1}
             </span>
-            {index < IMPORT_STEPS.length - 1 && (
-              <span
-                aria-hidden="true"
-                className={cn('h-px w-4', complete ? 'bg-success/40' : 'bg-line')}
-              />
-            )}
+            <span className={cn(!active && 'max-sm:sr-only')}>{step}</span>
+            <span className="sr-only">{complete ? ' (done)' : active ? ' (current)' : ''}</span>
           </li>
         );
       })}

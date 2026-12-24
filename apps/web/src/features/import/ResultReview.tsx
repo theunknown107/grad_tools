@@ -29,7 +29,7 @@ import type { asStudentProfileId } from '../../domain/identity.js';
 import { COURSE_KIND_LABEL, enrichRow, type RowEnrichment } from '../../domain/enrichment.js';
 import { resolveCourseKind } from '../../domain/exams.js';
 import { checkMarks, type MarksCheck } from '../../domain/marks-check.js';
-import { rowToSubject, type ParsedRow } from '../../domain/result-import.js';
+import { rowToSubject, type ParsedRow, type RowWarning } from '../../domain/result-import.js';
 import {
   blockingReason,
   isReadyToImport,
@@ -50,6 +50,7 @@ import { cn } from '../../lib/cn.js';
 import { formatCount } from '../../lib/format.js';
 import { newId, nowIso } from '../../lib/id.js';
 import { SEMESTER_OPTIONS } from './CalendarReview.js';
+import { SourcePreview, type ImportSource } from './SourcePreview.js';
 import { Recorded, ReviewCard, SaveFooter, saveFailure, type SaveState } from './ReviewCard.js';
 
 /** Recorded on each imported result, so a later parser fix can tell which readings predate it. */
@@ -100,7 +101,10 @@ interface DraftRow {
   readonly hasSee: string;
   readonly announcedOn: string;
   readonly sourceLine: string;
+  readonly page: number;
   readonly warnings: ParsedRow['warnings'];
+  /** The student compared this row with the document and says it is right. */
+  readonly checked: boolean;
 }
 
 function toDraft(row: ParsedRow): DraftRow {
@@ -117,9 +121,38 @@ function toDraft(row: ParsedRow): DraftRow {
     hasSee: '',
     announcedOn: row.announcedOn ?? '',
     sourceLine: row.sourceLine,
+    page: row.page,
     warnings: row.warnings,
+    checked: false,
   };
 }
+
+/**
+ * What the reader was unsure of on this row and nobody has settled yet.
+ *
+ * A gap closes when it is filled in; a doubt about what was read closes only when
+ * the student says they compared it. A card may print `AB` or a dash where a mark
+ * would be, so that gap closes either way. A total that does not add up is worked out
+ * live (`checkMarks`), and a recognised equivalence is a fact, not a doubt.
+ */
+function doubtsOf(row: DraftRow): readonly RowWarning[] {
+  return row.warnings.filter((warning) => {
+    if (settledByLooking(warning) && row.checked) return false;
+    if (warning.kind === 'missing_title') return row.subjectTitle.trim() === '';
+    if (warning.kind === 'missing_status') return row.resultStatus === '';
+    if (warning.kind === 'non_numeric_mark')
+      return [row.internal, row.external, row.total].some((mark) => markOf(mark) === null);
+    return settledByLooking(warning);
+  });
+}
+
+const NOT_SETTLED_BY_LOOKING: ReadonlySet<RowWarning['kind']> = new Set([
+  'total_mismatch',
+  'equivalence_course',
+  'missing_title',
+  'missing_status',
+]);
+const settledByLooking = ({ kind }: RowWarning): boolean => !NOT_SETTLED_BY_LOOKING.has(kind);
 
 function needsSeeAnswer(row: DraftRow, referenceHasSee: boolean | null): boolean {
   if (row.hasSee !== '') return true;
@@ -153,7 +186,7 @@ function parsedFrom(row: DraftRow) {
     total: row.total === '' ? null : Number(row.total),
     resultStatus: row.resultStatus === '' ? null : row.resultStatus,
     announcedOn: row.announcedOn === '' ? null : row.announcedOn,
-    page: 1,
+    page: row.page,
     sourceLine: row.sourceLine,
     warnings: [],
   };
@@ -165,6 +198,7 @@ const COLUMNS =
 export function ResultReview({
   group,
   recognised,
+  sources = [],
   catalogue,
   subjectIndex,
   profileId,
@@ -175,6 +209,8 @@ export function ResultReview({
 }: {
   readonly group: SemesterGroup;
   readonly recognised: boolean;
+  /** The files themselves, to compare with. */
+  readonly sources?: readonly ImportSource[];
   readonly catalogue: readonly CatalogueSubject[];
   readonly subjectIndex: Map<string, SubjectIdentity>;
   readonly profileId: ReturnType<typeof asStudentProfileId>;
@@ -262,7 +298,9 @@ export function ResultReview({
     const needsAnswer = needsSeeAnswer(row, catalogueFor(row.subjectCode)?.hasSee ?? null);
     /* Arithmetic, not a rule: checked for every scheme, verified rules or not. */
     const marks = checkMarks(markOf(row.internal), markOf(row.external), markOf(row.total));
+    const doubts = doubtsOf(row);
     return {
+      doubts,
       row,
       enrichment,
       needsAnswer,
@@ -273,7 +311,11 @@ export function ResultReview({
        * credits, a letter the card does not print — is merely incomplete: it
        * keeps the row out of SGPA and is said plainly, not as a warning.
        */
-      unresolved: enrichment.conflict !== null || needsAnswer || marks.agreement === 'inconsistent',
+      unresolved:
+        enrichment.conflict !== null ||
+        needsAnswer ||
+        marks.agreement === 'inconsistent' ||
+        doubts.length > 0,
       incomplete: enrichment.credits.value === null || enrichment.grade.value === null,
     };
   });
@@ -284,7 +326,10 @@ export function ResultReview({
    */
   const conflicted = enriched
     .filter(
-      (entry) => entry.enrichment.conflict !== null || entry.marks.agreement === 'inconsistent',
+      (entry) =>
+        entry.enrichment.conflict !== null ||
+        entry.marks.agreement === 'inconsistent' ||
+        entry.doubts.length > 0,
     )
     .map((entry) => entry.row.id)
     .join('|');
@@ -359,7 +404,6 @@ export function ResultReview({
         figures={[
           { label: rows.length === 1 ? 'subject' : 'subjects', value: rows.length },
           ...(creditsKnown ? [{ label: 'credits', value: credits }] : []),
-          { label: 'semester', value: semester },
         ]}
         actions={
           <>
@@ -391,29 +435,29 @@ export function ResultReview({
       label={
         group.semester === null ? 'Result review' : `Semester ${String(group.semester)} review`
       }
-      title={group.files.map((file) => file.fileName).join(', ')}
+      title={group.semester === null ? 'Result' : `Semester ${String(group.semester)} result`}
       meta={
         <>
-          Parsed as a semester result ·{' '}
+          {formatCount(rows.length, 'course')} read from{' '}
+          {group.files.map((file) => file.fileName).join(', ')}
           {first.card.unsupportedSemester !== null
-            ? `semester ${String(first.card.unsupportedSemester)} (not supported)`
-            : group.semester === null
-              ? 'semester not detected'
-              : `semester ${String(group.semester)}`}{' '}
-          · {formatCount(rows.length, 'course')} detected
+            ? ` · semester ${String(first.card.unsupportedSemester)} (not supported)`
+            : group.semester === null && ' · semester not detected'}
           {seat !== null && <span className="block">Seat number: {seat}</span>}
           {session !== null && <span className="block">From: {session.label}</span>}
         </>
       }
       badges={
         <>
-          <Badge tone="success" icon={<CheckCircle2 />}>
-            {resolvedCount} resolved
-          </Badge>
+          {resolvedCount > 0 && (
+            <Badge tone="success" icon={<CheckCircle2 />}>
+              {resolvedCount} complete
+            </Badge>
+          )}
           {incompleteCount > 0 && <Badge tone="neutral">{incompleteCount} incomplete</Badge>}
           {unresolvedCount > 0 && (
             <Badge tone="warning" icon={<AlertTriangle />}>
-              {unresolvedCount} needs review
+              {unresolvedCount} to check
             </Badge>
           )}
         </>
@@ -421,9 +465,9 @@ export function ResultReview({
     >
       {unresolvedCount > 0 && (
         <Callout tone="warning" title="Check these against the card.">
-          {formatCount(unresolvedCount, 'course')} {unresolvedCount === 1 ? 'has' : 'have'} marks
-          that disagree — with each other or with the printed result — or a question only you can
-          answer. Nothing is worked out from them until they agree.
+          {formatCount(unresolvedCount, 'course')} {unresolvedCount === 1 ? 'has' : 'have'} a value
+          that was hard to read, marks that disagree, or a question only you can answer.{' '}
+          {unresolvedCount === 1 ? 'It is' : 'They are'} marked “Check” and open below.
         </Callout>
       )}
       {incompleteCount > 0 && (
@@ -504,6 +548,10 @@ export function ResultReview({
         </Callout>
       )}
 
+      {sources.map((source) => (
+        <SourcePreview key={`${source.file.name}-${String(source.file.size)}`} source={source} />
+      ))}
+
       <Card className="overflow-hidden">
         <div
           aria-hidden="true"
@@ -521,7 +569,7 @@ export function ResultReview({
           <span className="text-right">Result</span>
         </div>
         <ul className="divide-y divide-line">
-          {enriched.map(({ row, enrichment, needsAnswer, unresolved, marks }, index) => {
+          {enriched.map(({ row, enrichment, needsAnswer, unresolved, marks, doubts }, index) => {
             const position = String(index + 1);
             const open = needsAnswer || openRows.has(row.id);
             const name = row.subjectTitle === '' ? row.subjectCode : row.subjectTitle;
@@ -720,25 +768,40 @@ export function ResultReview({
                       onUse={(field, value) => update(row.id, { [field]: String(value) })}
                     />
                     <Resolved row={row} enrichment={enrichment} />
-                    <p className="mt-3 truncate font-mono text-[12px] text-ink-3">
-                      <span className="font-sans font-medium text-ink-2">Read from</span>{' '}
+                    <p className="mt-3 font-mono text-[12px] break-words text-ink-3">
+                      <span className="font-sans font-medium text-ink-2">
+                        Read from page {row.page}
+                      </span>{' '}
                       {row.sourceLine}
                     </p>
                     {/* A total mismatch is worked out live, above, from what is in the fields now. */}
-                    {row.warnings
-                      .filter((warning) => warning.kind !== 'total_mismatch')
-                      .map((warning) => (
-                        <p key={warning.kind} className="mt-1 text-[12px] text-warning">
-                          {warning.message}
-                        </p>
-                      ))}
-                    <div className="mt-3 flex justify-end">
+                    {[
+                      ...doubts,
+                      ...row.warnings.filter((warning) => warning.kind === 'equivalence_course'),
+                    ].map((warning) => (
+                      <p key={warning.kind} className="mt-1 text-[12px] text-warning">
+                        {warning.message}
+                      </p>
+                    ))}
+                    <div className="mt-3 flex flex-wrap justify-end gap-2">
+                      {row.warnings.some(settledByLooking) && (
+                        <Button
+                          size="sm"
+                          aria-pressed={row.checked}
+                          aria-label={`I checked this row, row ${position}`}
+                          className={cn('gt-hit', row.checked && 'bg-success-weak text-success')}
+                          icon={<CheckCircle2 />}
+                          onClick={() => update(row.id, { checked: !row.checked })}
+                        >
+                          I checked this row
+                        </Button>
+                      )}
                       <Button
                         size="sm"
                         variant="ghost"
                         className="text-danger hover:text-danger"
                         icon={<Trash2 />}
-                        aria-label={`Remove row ${position}`}
+                        aria-label={`Remove this course, row ${position}`}
                         onClick={() =>
                           setRows((current) =>
                             current.filter((candidate) => candidate.id !== row.id),

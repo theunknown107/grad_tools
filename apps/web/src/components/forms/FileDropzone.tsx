@@ -26,14 +26,17 @@ export function FileDropzone({
   onFiles,
   busy = false,
   title = 'Drag a document here',
-  hint = 'A result card, an academic calendar, a scheme or a class timetable. GradTools works out which is which, then lets you review before saving.',
+  hint = 'A result card, a grade card, an academic calendar, a scheme or a class timetable. GradTools works out which is which, then lets you review before saving.',
   disabled = false,
+  compact = false,
 }: {
   readonly onFiles: (files: readonly File[]) => void;
   readonly busy?: boolean;
   readonly title?: string;
   readonly hint?: string;
   readonly disabled?: boolean;
+  /** Files are already here: stay available, but out of the way of the review. */
+  readonly compact?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -83,27 +86,42 @@ export function FileDropzone({
         data-dragging={dragging}
         aria-busy={busy}
         className={cn(
-          'flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-14 text-center transition-colors sm:py-16',
-          dragging ? 'bg-accent-weak/40' : 'border-line-strong bg-panel',
-          inert && 'opacity-70',
+          'gt-surface flex items-center justify-center rounded-2xl border border-dashed',
+          compact
+            ? 'flex-wrap justify-between gap-3 px-5 py-3'
+            : 'flex-col px-6 py-12 text-center sm:py-16',
+          dragging && 'bg-accent-weak/60 ring-2 ring-accent',
         )}
       >
-        <div
-          aria-hidden="true"
-          className={cn(
-            'mb-4 grid size-16 place-items-center rounded-2xl transition-[transform,background,color] duration-200',
-            dragging ? 'scale-105 bg-accent text-on-accent' : 'bg-sunken text-ink-2',
+        {!compact && (
+          <div
+            aria-hidden="true"
+            className={cn(
+              'mb-4 grid size-16 place-items-center rounded-2xl transition-[transform,background-color,color] duration-200',
+              dragging ? 'scale-105 bg-accent text-on-accent' : 'gt-control text-ink-2',
+            )}
+          >
+            <UploadCloud className="size-7" />
+          </div>
+        )}
+        <h3 className={cn('font-semibold text-ink', compact ? 'text-[13px]' : 'text-[17px]')}>
+          {busy ? (
+            'Reading your document…'
+          ) : dragging ? (
+            'Drop to import'
+          ) : compact ? (
+            'Add another document'
+          ) : (
+            <>
+              <span className="pointer-coarse:hidden">{title}</span>
+              <span className="hidden pointer-coarse:inline">Choose a document or a photo</span>
+            </>
           )}
-        >
-          <UploadCloud className="size-7" />
-        </div>
-        <h3 className="text-[17px] font-semibold text-ink">
-          {busy ? 'Reading your document…' : dragging ? 'Drop to import' : title}
         </h3>
-        <p className="mt-1 max-w-md text-[13px] text-ink-2">{hint}</p>
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+        {!compact && <p className="mt-1 max-w-md text-[13px] text-ink-2">{hint}</p>}
+        <div className={cn('flex flex-wrap items-center justify-center gap-2', !compact && 'mt-5')}>
           <Button
-            variant="primary"
+            variant={compact ? 'secondary' : 'primary'}
             icon={<FileText />}
             loading={busy}
             disabled={inert}
@@ -112,9 +130,11 @@ export function FileDropzone({
             Browse files
           </Button>
         </div>
-        <p className="mt-3 font-mono text-[12px] text-ink-3">
-          PDF · DOCX · XLSX · JPEG · PNG · WebP
-        </p>
+        {!compact && (
+          <p className="mt-3 font-mono text-[12px] text-ink-3">
+            PDF · DOCX · XLSX · JPEG · PNG · WebP
+          </p>
+        )}
         <input
           ref={inputRef}
           aria-hidden="true"

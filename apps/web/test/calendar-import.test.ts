@@ -43,6 +43,26 @@ const parse = (...text: readonly string[]) => parseAcademicCalendar(lines(...tex
 const HEADER = 'ACADEMIC CALENDAR FOR THE ODD SEMESTER 2026-27';
 
 describe('dates as documents actually print them', () => {
+  it('reads a date whose spaces a recogniser dropped, and no other number', () => {
+    expect(readDate('Last working day ofthe semester 03Dec 2027', null)?.date).toBe('2027-12-03');
+    expect(readDate('Commencement of classes06Sep2027', null)?.date).toBe('2027-09-06');
+    expect(readDate('Holiday 02/10/2027Saturday', null)?.date).toBe('2027-10-02');
+    expect(readDate('Assignment of 15 marks', 2027)).toBeNull();
+    expect(readDate('BCS501 Sep 2027', null)).toBeNull();
+  });
+
+  it('reads the year joined to its heading, and says so when nothing was read', () => {
+    const line = (text: string) => ({ text, page: 1 });
+    const scanned = parseAcademicCalendar(
+      [line('ACADEMIC CALENDAR FOR THE ODD SEMESTER2027-28'), line('Last working day 03Dec 2027')],
+      () => 'id',
+    );
+    expect(scanned.academicYear).toBe('2027-28');
+    expect(scanned.events).toHaveLength(1);
+    const empty = parseAcademicCalendar([line('ACADEMIC CALENDAR 2027-28')], () => 'id');
+    expect(empty.warnings.join(' ')).toMatch(/no dates could be read/i);
+  });
+
   it('reads a named month', () => {
     expect(readDate('Commencement of classes 07 Sep 2026', null)?.date).toBe('2026-09-07');
     expect(readDate('7 September 2026', null)?.date).toBe('2026-09-07');

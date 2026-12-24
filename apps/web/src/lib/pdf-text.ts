@@ -157,6 +157,8 @@ export async function renderPdfPage(
 /** One extracted word or run, with the page it came from. */
 export interface PlacedText extends PositionedText {
   readonly page: number;
+  /** 0-100, only for text recognised from a picture. */
+  readonly confidence?: number;
 }
 
 export interface PdfExtraction {

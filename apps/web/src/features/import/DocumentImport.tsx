@@ -13,6 +13,7 @@
  * classifier's own reason. The stepper follows the real state of the files.
  */
 
+import { Capacitor } from '@capacitor/core';
 import { vtu2022RuleSet } from '@gradtools/academic-rules';
 import { parseScheme, schemePages, type ParsedScheme } from '@gradtools/vtu-catalogue';
 import { coursesForBranch } from '@gradtools/vtu-catalogue/data';
@@ -37,6 +38,7 @@ import {
 import { classifyDocument } from '../../domain/document-type.js';
 import { parseExamTimetable, type ParsedExamTimetable } from '../../domain/exam-import.js';
 import { asStudentProfileId } from '../../domain/identity.js';
+import { parseGradeCard, type ParsedGradeCard } from '../../domain/grade-card-import.js';
 import { parseResultCard } from '../../domain/result-import.js';
 import {
   groupBySemester,
@@ -79,13 +81,16 @@ import {
   readImageFile,
   readPdfFile,
   sniffKind,
+  type FileKind,
   type FileReading,
   type Recognize,
 } from '../../lib/result-file.js';
 import { CalendarReview } from './CalendarReview.js';
 import { ExamReview } from './ExamReview.js';
+import { GradeCardReview } from './GradeCardReview.js';
 import { ResultReview } from './ResultReview.js';
 import { SchemeReview } from './SchemeReview.js';
+import { SourcePreview, type ImportSource } from './SourcePreview.js';
 import { TimetableReview } from './TimetableReview.js';
 
 const MAX_FILES = 12;
@@ -109,11 +114,21 @@ type FileStatus = 'reading' | 'queued' | 'preparing' | 'recognising' | 'read' | 
 
 const WORKING: ReadonlySet<FileStatus> = new Set(['reading', 'queued', 'preparing', 'recognising']);
 
+interface Progress {
+  readonly page: number;
+  readonly pages: number;
+  /** Lines of text read on this page, of those found on it. */
+  readonly done: number;
+  readonly total: number;
+}
+
 interface FileState {
   readonly id: string;
   readonly fileName: string;
   readonly bytes: number;
   readonly image: boolean;
+  /** What its first bytes say it is; null until they have been looked at. */
+  readonly kind: FileKind | null;
   readonly status: FileStatus;
   readonly error: string | null;
   /** Kept so a failed file can be tried again without choosing it again. */
@@ -127,9 +142,10 @@ interface FileState {
    * on-device parser. Non-blocking: the deterministic result is still shown.
    */
   readonly aiUnavailable: boolean;
-  /** What recognition is doing right now, from the reader itself: "page 2 of 3". */
-  readonly progress: string | null;
+  /** What recognition is doing right now, counted by the reader itself. */
+  readonly progress: Progress | null;
   readonly file: ImportedFile | null;
+  readonly gradeCard: ParsedGradeCard | null;
   readonly calendar: ParsedCalendar | null;
   readonly timetable: ParsedTimetable | null;
   /**
@@ -154,7 +170,15 @@ function fileMeta(entry: FileState): string {
   if (entry.status === 'queued') return 'Waiting for the text recogniser…';
   if (entry.status === 'preparing')
     return 'Preparing the text recogniser — the first time takes longer on a phone…';
-  if (entry.status === 'recognising') return entry.progress ?? 'Reading the text in this picture…';
+  if (entry.status === 'recognising') {
+    const { progress } = entry;
+    if (progress === null) return 'Finding the text on this page…';
+    const page =
+      progress.pages > 1 ? `Page ${String(progress.page)} of ${String(progress.pages)} · ` : '';
+    return progress.total === 0
+      ? `${page}finding the text…`
+      : `${page}reading line ${String(Math.min(progress.done + 1, progress.total))} of ${String(progress.total)}`;
+  }
   if (entry.status === 'reading') return 'Checking the file type and structure…';
   const via = entry.ai ? ` · read by AI${entry.aiNote === null ? '' : ` — ${entry.aiNote}`}` : '';
   const aiDown = entry.aiUnavailable
@@ -169,7 +193,9 @@ function fileMeta(entry: FileState): string {
           ? 'Exam timetable'
           : entry.scheme !== null
             ? 'Scheme of teaching'
-            : 'Result card';
+            : entry.gradeCard !== null
+              ? 'Grade card'
+              : 'Result card';
   if (entry.file === null) return `${kind}${via}${aiDown}`;
   const rows = entry.file.card.rows.length;
   if (entry.ai) return `${kind} · ${String(rows)} rows${via} · check them against the card`;
@@ -245,15 +271,21 @@ export function DocumentImport({
   const aiAvailable = documentAiAvailable(adapter !== null && authState.status === 'signed_in');
   const [useAi, setUseAi] = useState(false);
   const [saved, setSaved] = useState<readonly number[]>([]);
-  const session = useRef<OcrSession | null>(null);
+  /** The one engine, held from the moment it begins to start, so nothing starts a second. */
+  const engine = useRef<{ stop: AbortController; ready: Promise<OcrSession> } | null>(null);
   /** Bumped by Cancel: a batch from an older generation may change nothing. */
   const generation = useRef(0);
+  /** Read when a card is parsed: the profile can load after the file was chosen. */
+  const schemeNow = useRef(schemeId);
+  useEffect(() => {
+    schemeNow.current = schemeId;
+  }, [schemeId]);
   /** Batches still running, so the engine closes only when the last one ends. */
   const running = useRef(0);
 
   const stopEngine = (): void => {
-    void session.current?.close();
-    session.current = null;
+    engine.current?.stop.abort();
+    engine.current = null;
   };
 
   useEffect(
@@ -274,10 +306,36 @@ export function DocumentImport({
   };
 
   /* One engine for everything in flight; a closed or timed-out one is replaced. */
-  const recognizer = async (): Promise<Recognize> => {
-    if (session.current === null || session.current.closed) session.current = await startOcr();
-    const live = session.current;
-    return (canvas, page, options) => live.recognize(canvas, page, options);
+  const recognizer = async (id: string, wanted: () => boolean): Promise<Recognize> => {
+    let live: OcrSession | null = null;
+    while (live === null) {
+      if (engine.current === null) {
+        const stop = new AbortController();
+        engine.current = { stop, ready: startOcr(stop.signal) };
+      }
+      const mine = engine.current;
+      const session = await mine.ready.catch((cause: unknown) => {
+        if (engine.current === mine) engine.current = null;
+        throw cause;
+      });
+      if (!wanted()) throw new OcrError('This import was cancelled.');
+      if (!session.closed) live = session;
+      else if (engine.current === mine) engine.current = null;
+    }
+    const open = live;
+    return (canvas, page) =>
+      open.recognize(canvas, page, (done, total) => {
+        setFiles((current) =>
+          current.map((entry) =>
+            entry.id === id && entry.status === 'recognising'
+              ? {
+                  ...entry,
+                  progress: { page, pages: entry.progress?.pages ?? 1, done, total },
+                }
+              : entry,
+          ),
+        );
+      });
   };
 
   const store = (id: string, fileName: string, reading: FileReading): void => {
@@ -328,13 +386,21 @@ export function DocumentImport({
           fingerprint,
         });
         return;
-      case 'result':
+      case 'grade_card':
         patch(id, {
           status: 'read',
           reading,
-          file: { fileName, card: parseResultCard(reading.lines, { profileSchemeId: schemeId }) },
+          gradeCard: parseGradeCard(reading.lines, reading.placed),
         });
         return;
+      case 'result': {
+        const card = parseResultCard(reading.lines, {
+          profileSchemeId: schemeNow.current,
+          placed: reading.placed,
+        });
+        patch(id, { status: 'read', reading, file: { fileName, card } });
+        return;
+      }
       default:
         patch(id, { status: 'failed', error: seen.reason });
     }
@@ -363,6 +429,7 @@ export function DocumentImport({
       fileName: file.name,
       bytes: file.size,
       image: file.type.startsWith('image/'),
+      kind: null,
       status: 'reading',
       error: null,
       source: file,
@@ -371,6 +438,7 @@ export function DocumentImport({
       aiUnavailable: false,
       progress: null,
       file: null,
+      gradeCard: null,
       calendar: null,
       timetable: null,
       timetableSections: [],
@@ -421,7 +489,10 @@ export function DocumentImport({
         status: 'read',
         ai: true,
         aiNote,
-        file: { fileName: file.name, card: aiResultToParsedCard(review.resultCard, schemeId) },
+        file: {
+          fileName: file.name,
+          card: aiResultToParsedCard(review.resultCard, schemeNow.current),
+        },
       });
       return;
     }
@@ -451,6 +522,7 @@ export function DocumentImport({
          */
         try {
           const kind = await sniffKind(file);
+          patch(entry.id, { kind });
           if (kind === 'unsupported') {
             patch(entry.id, { status: 'failed', error: INVALID_FORMAT_MESSAGE });
             return;
@@ -539,7 +611,7 @@ export function DocumentImport({
     for (const item of queue) {
       if (!live()) return;
       try {
-        const recognize = await recognizer();
+        const recognize = await recognizer(item.id, live);
         patch(item.id, { status: 'recognising' });
         const reading =
           item.kind === 'image'
@@ -547,10 +619,8 @@ export function DocumentImport({
             : await readPdfFile(
                 item.data ?? (await item.file.arrayBuffer()),
                 recognize,
-                (page, total) => {
-                  patch(item.id, {
-                    progress: `Reading the text on page ${String(page)} of ${String(total)}…`,
-                  });
+                (page, pages) => {
+                  patch(item.id, { progress: { page, pages, done: 0, total: 0 } });
                 },
               );
         store(item.id, item.file.name, reading);
@@ -588,7 +658,8 @@ export function DocumentImport({
       entry.calendar !== null ||
       entry.timetable !== null ||
       entry.exam !== null ||
-      entry.scheme !== null,
+      entry.scheme !== null ||
+      entry.gradeCard !== null,
   );
   const step: ImportStep =
     saved.length > 0
@@ -635,6 +706,16 @@ export function DocumentImport({
     for (const event of events) await saveExamEvent(event);
   };
 
+  const previewOf = (entry: FileState): ImportSource | null =>
+    entry.kind === 'image' || entry.kind === 'pdf'
+      ? {
+          file: entry.source,
+          kind: entry.kind,
+          pages: entry.reading?.pageCount ?? 1,
+          open: entry.reading?.source === 'ocr' || entry.ai,
+        }
+      : null;
+
   return (
     <div className="flex flex-col gap-6">
       <ImportStepper at={step} done={saved.length > 0} />
@@ -650,17 +731,40 @@ export function DocumentImport({
           />
         </Card>
       )}
-      <FileDropzone busy={busy} onFiles={(chosen) => void read(chosen)} />
+      <FileDropzone
+        busy={busy}
+        compact={files.length > 0}
+        onFiles={(chosen) => void read(chosen)}
+      />
       {!(aiAvailable && useAi) && (
         <p className="-mt-3 text-[12px] text-ink-3">
-          Offline mode: your file stays on this device, and no internet connection is required.
+          {Capacitor.isNativePlatform()
+            ? 'Offline mode: your file stays on this device, and no internet connection is required.'
+            : 'Offline mode: your file stays on this device. The first photo or scan downloads the reader, about 18 MB.'}
         </p>
       )}
 
+      {/* Always here, so a screen reader is already listening when the first file is added. */}
+      <p role="status" className="sr-only">
+        {files.length === 0
+          ? ''
+          : busy
+            ? 'Reading your files.'
+            : [
+                `${String(files.filter((entry) => entry.status === 'read').length)} read.`,
+                ...files.map((entry) =>
+                  entry.status === 'failed'
+                    ? `${entry.fileName}: ${entry.error ?? 'could not be read.'}`
+                    : entry.aiUnavailable
+                      ? `${entry.fileName}: AI reading was not available, so it was read on this device.`
+                      : '',
+                ),
+              ].join(' ')}
+      </p>
       {files.length > 0 && (
         <Card className="overflow-hidden">
           <h3 className="sr-only">Files you added</h3>
-          <CardRows aria-live="polite">
+          <CardRows>
             {files.map((entry) => {
               const working = WORKING.has(entry.status);
               return (
@@ -676,12 +780,13 @@ export function DocumentImport({
                     </span>
                     <span
                       className={cn(
-                        'block truncate text-[12px]',
+                        'block text-[12px]',
                         entry.status === 'failed' ? 'text-danger' : 'text-ink-3',
                       )}
                     >
                       {sizeOf(entry.bytes)} · {fileMeta(entry)}
                     </span>
+                    {working && <Reading name={entry.fileName} progress={entry.progress} />}
                   </span>
                   <Badge
                     tone={
@@ -807,6 +912,19 @@ export function DocumentImport({
           />
         ),
       )}
+      {files.map((entry) => {
+        if (entry.gradeCard === null) return null;
+        const source = previewOf(entry);
+        return (
+          <GradeCardReview
+            key={entry.id}
+            fileName={entry.fileName}
+            card={entry.gradeCard}
+            profileId={profileId}
+            preview={source !== null && <SourcePreview source={source} />}
+          />
+        );
+      })}
       {groups.map((group) => (
         <ResultReview
           key={`${String(group.semester)}-${group.files.map((file) => file.fileName).join('|')}`}
@@ -817,6 +935,11 @@ export function DocumentImport({
               entry.file !== null &&
               group.files.includes(entry.file),
           )}
+          sources={files.flatMap((entry) => {
+            const source =
+              entry.file !== null && group.files.includes(entry.file) ? previewOf(entry) : null;
+            return source === null ? [] : [source];
+          })}
           catalogue={catalogue}
           subjectIndex={subjectIndex}
           profileId={profileId}
@@ -850,5 +973,41 @@ export function DocumentImport({
         </div>
       )}
     </div>
+  );
+}
+
+/** How far a file is: a counted bar while lines are read, a moving one before that. */
+function Reading({
+  name,
+  progress,
+}: {
+  readonly name: string;
+  readonly progress: Progress | null;
+}) {
+  const counted = progress !== null && progress.total > 0;
+  const share = counted
+    ? (progress.page - 1 + progress.done / progress.total) / progress.pages
+    : null;
+  return (
+    <span
+      role="progressbar"
+      aria-label={`Reading ${name}`}
+      {...(share === null
+        ? {}
+        : { 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(share * 100) })}
+      className="mt-2 block h-1.5 overflow-hidden rounded-full bg-sunken"
+    >
+      <span
+        className={cn(
+          'block h-full origin-left rounded-full',
+          share === null
+            ? 'gt-skeleton w-full'
+            : 'bg-accent transition-transform duration-300 ease-out',
+        )}
+        style={
+          share === null ? undefined : { transform: `scaleX(${String(Math.max(share, 0.03))})` }
+        }
+      />
+    </span>
   );
 }

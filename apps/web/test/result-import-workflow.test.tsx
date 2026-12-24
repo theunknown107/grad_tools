@@ -73,7 +73,7 @@ vi.mock('../src/lib/pdf-text.js', () => ({
 /* ---------------------------------------------------------------------- */
 
 /*
- * What Tesseract does with a picture is not what this file is asking about, and
+ * What the recogniser does with a picture is not what this file is asking about, and
  * jsdom has no canvas to give it. So the ENGINE is replaced and the pipeline
  * around it is exercised: whether a scan reaches the recogniser at all, whether
  * one worker serves the batch, whether it is closed, and whether the review
@@ -93,10 +93,6 @@ const { OcrError } = vi.hoisted(() => ({ OcrError: class OcrError extends Error 
 vi.mock('../src/lib/ocr.js', () => ({
   OcrError,
   MAX_IMAGE_BYTES: 20 * 1024 * 1024,
-  // Large enough that the small-image upscale retry (result-file.ts) does not
-  // fire here: these tests are about the engine lifecycle, not upscaling.
-  UPSCALE_TO: 3000,
-  eraseRules: () => false,
   decodeImage: vi.fn(() =>
     Promise.resolve({
       canvas: { width: 800, height: 1000, getContext: () => null },
@@ -106,11 +102,13 @@ vi.mock('../src/lib/ocr.js', () => ({
       sourceHeight: 3200,
     }),
   ),
-  normalizeContrast: vi.fn(),
-  stretchGrey: vi.fn(() => true),
-  startOcr: vi.fn(() => {
+  startOcr: vi.fn((signal?: AbortSignal) => {
     if (ocrFailsWith !== null) return Promise.reject(new OcrError(ocrFailsWith));
     ocrCalls.started += 1;
+    /* The import ends the engine by aborting it, started or not. */
+    signal?.addEventListener('abort', () => {
+      ocrCalls.closed += 1;
+    });
     return Promise.resolve({
       recognize: (_canvas: unknown, page = 1) => {
         if (ocrHangs) return new Promise(() => undefined);
@@ -172,6 +170,9 @@ const ROWS = [
   'BQAS401  ALGORITHMS            46  34  80  P  2026-07-23',
   'BQAS402  FINANCIAL MANAGEMENT  38  21  59  P  2026-07-23',
 ];
+
+/** What is on screen. The status line repeats a failure for a screen reader. */
+const SEEN = { ignore: '[role="status"]' };
 
 function setCard(semester: number, rows: readonly string[] = ROWS) {
   extractions.clear();
@@ -359,7 +360,7 @@ describe('importing one result PDF', () => {
 
     await choose(user);
     await openRow(user, 1);
-    await user.click(await screen.findByRole('button', { name: /remove row 2/i }));
+    await user.click(await screen.findByRole('button', { name: /remove this course, row 2/i }));
     await user.click(screen.getByRole('button', { name: /confirm and save/i }));
 
     expect(peek.results()[0]?.subjects).toHaveLength(1);
@@ -491,7 +492,7 @@ describe('a scan, a photo, and a file that cannot be read', () => {
 
     await choose(user, 'card.png', 'image/png');
 
-    expect(await screen.findByText(/could not start/i)).toBeTruthy();
+    expect(await screen.findByText(/could not start/i, SEEN)).toBeTruthy();
     expect(peek.results()).toHaveLength(0);
   });
 
@@ -520,7 +521,7 @@ describe('a scan, a photo, and a file that cannot be read', () => {
     renderWith(<ImportPage />, { repositories: createMemoryRepositories().bundle });
 
     await choose(user, 'broken.pdf');
-    expect(await screen.findByText(/could not be opened as a PDF/i)).toBeTruthy();
+    expect(await screen.findByText(/could not be opened as a PDF/i, SEEN)).toBeTruthy();
   });
 });
 
@@ -532,10 +533,10 @@ describe('an import that cannot finish', () => {
     renderWith(<ImportPage />, { repositories: createMemoryRepositories().bundle });
 
     await choose(user, 'card.jpg', 'image/jpeg');
-    expect(await screen.findByText(/reading the text in this picture/i)).toBeTruthy();
+    expect(await screen.findByText(/finding the text on this page/i)).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: /^cancel$/i }));
-    expect(await screen.findByText(/cancelled before this file was read/i)).toBeTruthy();
+    expect(await screen.findByText(/cancelled before this file was read/i, SEEN)).toBeTruthy();
     // The engine went with the work, and the screen is no longer busy.
     expect(ocrCalls.closed).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /^done$/i })).toBeTruthy();
@@ -581,7 +582,7 @@ describe('an import that cannot finish', () => {
     });
     input.dispatchEvent(new Event('change', { bubbles: true }));
 
-    expect(await screen.findByText(/this file could not be read/i)).toBeTruthy();
+    expect(await screen.findByText(/this file could not be read/i, SEEN)).toBeTruthy();
     expect(screen.getByRole('button', { name: /^done$/i })).toBeTruthy();
   });
 
@@ -591,7 +592,7 @@ describe('an import that cannot finish', () => {
     renderWith(<ImportPage />, { repositories: createMemoryRepositories().bundle });
 
     await choose(user, 'odd.pdf');
-    expect(await screen.findByText(/this file could not be read/i)).toBeTruthy();
+    expect(await screen.findByText(/this file could not be read/i, SEEN)).toBeTruthy();
     expect(document.body.textContent).not.toContain('1XX22CS001');
   });
 
