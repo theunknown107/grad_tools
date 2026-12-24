@@ -202,7 +202,7 @@ export function NotificationsPage() {
           { value: 'all', label: `All · ${String(undismissed.length)}` },
           { value: 'unread', label: `Unread · ${String(unread)}` },
         ]}
-        className="w-full"
+        className="w-full sm:w-fit"
       />
 
       {snapshotAt !== null && <SnapshotNote at={snapshotAt} />}

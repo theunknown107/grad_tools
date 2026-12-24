@@ -86,10 +86,10 @@ describe('the top of the app', () => {
     shell();
     const header = document.querySelector('header') as HTMLElement;
     for (const name of [/^search$/i, /switch to (light|dark) theme/i, /^notifications/i]) {
-      const control = within(header).getByRole(
-        name.source.includes('notifications') ? 'link' : 'button',
-        { name },
-      );
+      // Search is drawn twice, a field from `sm` and this bubble below it; one shows at a time.
+      const control = within(header)
+        .getAllByRole(name.source.includes('notifications') ? 'link' : 'button', { name })
+        .at(-1) as HTMLElement;
       // The size lives in --gt-bubble-size (36px); the 44px target in .gt-hit.
       expect(control.className).toContain('gt-bubble');
       expect(control.className).toContain('gt-hit');
@@ -111,7 +111,7 @@ describe('the bottom bar labels', () => {
     shell();
     const bar = bottomBar();
     const attendance = within(bar).getByRole('link', { name: 'Attendance' });
-    expect(attendance.textContent).toBe('Attend.');
+    expect(within(attendance).getByText('Attend.')).toBeTruthy();
     /* Unabbreviated tabs keep their visible text as their name. */
     expect(within(bar).getByRole('link', { name: 'Home' })).toBeTruthy();
   });

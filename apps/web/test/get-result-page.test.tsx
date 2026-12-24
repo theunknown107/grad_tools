@@ -136,14 +136,14 @@ describe('Get VTU Result', () => {
         .map((h) => h.textContent),
     ).toEqual(['Regular', 'Revaluation']);
     expect(
-      screen.getByRole('button', { name: 'May – June 2026 Exam, Revaluation, CBCS' }),
+      screen.getByRole('button', { name: 'CBCS, May – June 2026 Exam, Revaluation' }),
     ).toBeTruthy();
 
     const makeup = screen.getByRole('heading', { name: /Makeup Exam/ }).closest('li')!;
     expect(within(makeup).queryByRole('heading', { name: 'Revaluation' })).toBeNull();
     expect(
       screen.getByRole('button', {
-        name: 'Ph.D. / M.S (Research) Nov / Dec 2024 Course Work, Regular, Link',
+        name: 'Link, Ph.D. / M.S (Research) Nov / Dec 2024 Course Work, Regular',
       }),
     ).toBeTruthy();
   });
@@ -157,14 +157,14 @@ describe('Get VTU Result', () => {
     ]);
     await user.clear(screen.getByRole('searchbox', { name: 'Filter sessions' }));
     await user.type(screen.getByRole('searchbox', { name: 'Filter sessions' }), 'revaluation');
-    expect(screen.getAllByRole('button', { name: /, Revaluation, / })).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: /, Regular, / })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /, Revaluation$/ })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /, Regular$/ })).toBeNull();
   });
 
   it('session detail shows the stored USN, a clean new-tab link and the import link', async () => {
     const user = userEvent.setup();
     const repos = setup();
-    await user.click(screen.getByRole('button', { name: 'May – June 2026 Exam, Regular, CBCS' }));
+    await user.click(screen.getByRole('button', { name: 'CBCS, May – June 2026 Exam, Regular' }));
     const dialog = await screen.findByRole('dialog', {
       name: 'May – June 2026 Exam — Regular (CBCS)',
     });
@@ -191,11 +191,11 @@ describe('Get VTU Result', () => {
     const user = userEvent.setup();
     setup();
     const flagged = screen.getByRole('button', {
-      name: 'B.E Special Exam Dec 2024 / Jan 2025 Exam, Regular, Non-CBCS, Check',
+      name: 'Non-CBCS Check, B.E Special Exam Dec 2024 / Jan 2025 Exam, Regular',
     });
     expect(within(flagged).getByText('Check')).toBeTruthy();
     /* Unflagged buttons carry no Check badge. */
-    const clean = screen.getByRole('button', { name: 'May – June 2026 Exam, Regular, CBCS' });
+    const clean = screen.getByRole('button', { name: 'CBCS, May – June 2026 Exam, Regular' });
     expect(within(clean).queryByText('Check')).toBeNull();
 
     await user.click(flagged);
@@ -213,7 +213,7 @@ describe('Get VTU Result', () => {
   it('shows no caution on a session without an anomaly', async () => {
     const user = userEvent.setup();
     setup();
-    await user.click(screen.getByRole('button', { name: 'May – June 2026 Exam, Regular, CBCS' }));
+    await user.click(screen.getByRole('button', { name: 'CBCS, May – June 2026 Exam, Regular' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).queryByText(/address suggests CBCS/)).toBeNull();
     expect(within(dialog).queryByText('Check')).toBeNull();
@@ -223,7 +223,7 @@ describe('Get VTU Result', () => {
     const user = userEvent.setup();
     setup(null);
     await user.click(
-      screen.getByRole('button', { name: 'May – June 2026 Exam, Regular, Main Page' }),
+      screen.getByRole('button', { name: 'Main Page, May – June 2026 Exam, Regular' }),
     );
     const dialog = await screen.findByRole('dialog');
     expect(

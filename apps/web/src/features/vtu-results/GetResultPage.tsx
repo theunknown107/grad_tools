@@ -273,7 +273,7 @@ function ArchiveCard({
                   key={session.id}
                   variant="outline"
                   size="sm"
-                  aria-label={`${card.title}, ${section.resultType}, ${session.label}${session.anomaly === null ? '' : ', Check'}`}
+                  aria-label={`${session.label}${session.anomaly === null ? '' : ' Check'}, ${card.title}, ${section.resultType}`}
                   onClick={() => onPick(session)}
                   className="focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none"
                 >

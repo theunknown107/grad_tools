@@ -353,7 +353,6 @@ function SemesterRow({
     <Card interactive asChild>
       <Link
         to={`/results/${String(result.semester)}`}
-        aria-label={`Semester ${String(result.semester)}, SGPA ${sgpa === null ? 'unavailable' : formatGpa(sgpa)} — open the full record`}
         className="flex w-full items-center gap-4 p-4"
       >
         <span
@@ -392,6 +391,7 @@ function SemesterRow({
             empty={result.subjects.length === 0}
           />
         </span>
+        <span className="sr-only">Open the full record</span>
         <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden="true" />
       </Link>
     </Card>
@@ -412,11 +412,7 @@ function SemesterCard({
   const passRate = checked > 0 ? Math.round(((checked - backlogs) / checked) * 100) : null;
   return (
     <Card interactive asChild>
-      <Link
-        to={`/results/${String(result.semester)}`}
-        aria-label={`Semester ${String(result.semester)} — open the full record`}
-        className="flex h-full flex-col p-5"
-      >
+      <Link to={`/results/${String(result.semester)}`} className="flex h-full flex-col p-5">
         <span className="flex items-start justify-between gap-3">
           <span>
             <span className="block font-mono text-[12px] text-ink-3">
@@ -457,6 +453,7 @@ function SemesterCard({
             semester-end exam is not recorded.
           </span>
         )}
+        <span className="sr-only">Open the full record</span>
       </Link>
     </Card>
   );
