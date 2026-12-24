@@ -62,7 +62,7 @@ import on the student's device is a hard requirement.
 | Android offline | ✗ needs network | n/a | ~ heavy native per-ABI | ✓ (TS in WebView) |
 | Package / APK size | server only | +6–10 MB runtime | +tens of MB per ABI | no change |
 | Startup / latency | network round-trip | slow WASM boot | CPython init | unchanged |
-| OCR/PDF native stack | ✓ | ✗ (native libs) | ~ (large) | via tesseract.js / pdf.js |
+| OCR/PDF native stack | ✓ | ✗ (native libs) | ~ (large) | via onnxruntime-web / pdf.js |
 | Python 3.14 wheels | ✓ (control the server) | scarce | scarce | n/a |
 | Maintainability | one extra service | fragile | fragile native builds | two parsers, one authority |
 | Data privacy | document leaves device | on device | on device | on device |
@@ -80,8 +80,8 @@ import on the student's device is a hard requirement.
   corpus/benchmark/OCR harnesses, offline developer tooling (`python -m
   gradtools_parser <file>`), and an **optional server-side** batch/validation
   path (Option A) where the network is acceptable — never the student's offline
-  path. If future needs exceed tesseract.js, a server-side Python OCR endpoint is
-  the clean, opt-in escalation.
+  path. The 2026-12-24 benchmark compared a Python reader with the browser one and
+  kept reading in the browser: `architecture/DOCUMENT_PROCESSING_ENGINE_DECISION.md`.
 
 ### Why
 

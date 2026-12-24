@@ -12,12 +12,16 @@ Updated 2026-12-24. Branch `feat/aws-amplify-migration`, not pushed.
 - [x] Low-attendance alert
 - [x] Both Supabase projects resumed on the Free plan, at no cost
 - [x] Staging reference role connects; all read-only checks pass
-- [x] Result import measured and repaired ([figures](../research/RESULT_IMPORT_ACCURACY.md))
+- [x] Result import: Python and browser readers compared, the better deployable one integrated ([decision](../architecture/DOCUMENT_PROCESSING_ENGINE_DECISION.md), [figures](../research/PYTHON_VS_TYPESCRIPT_DOCUMENT_BENCHMARK.md))
+- [x] Interface refinement: one glass material, clearer import review ([record](../product/UI_GLASS_REFINEMENT_2026-12.md))
+- [x] Vercel Preview points at staging Supabase; Production variables unchanged ([record](../operations/ENVIRONMENT_ISOLATION_VERIFICATION.md))
+- [x] Duplicate Render service `gradtools-api-staging` suspended, not deleted
+- [x] Staging migration commands written and rehearsed on a local database ([commands](../operations/STAGING_MIGRATION_COMMANDS.md))
 
 ## Blocked
 
 - [ ] Everything that touches AWS: no account access, CLI or credentials on this machine
-- [ ] Staging health: the reference schema is empty. It needs the 20 migrations and the seed, then the new `DATABASE_URL` on Render and a deploy. Each needs the owner's go-ahead
+- [ ] Staging health: the reference schema is empty. The owner runs [the commands](../operations/STAGING_MIGRATION_COMMANDS.md), then sets `DATABASE_URL` on Render
 - [ ] Staying up: both projects pause again after about 7 quiet days (around 2026-12-31). The keepalive (PR #19) is not merged
 - [ ] Counting and backing up production data: owner's decision
 

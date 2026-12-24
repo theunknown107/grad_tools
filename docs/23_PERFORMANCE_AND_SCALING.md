@@ -817,6 +817,9 @@ Bundle: JS 704.05 kB (203.60 kB gzip), CSS unchanged at 66.88 kB.
 
 ### The bundle
 
+> **Superseded 2026-12-24.** The reader described here was Tesseract. It has been
+> replaced: [`architecture/DOCUMENT_PROCESSING_ENGINE_DECISION.md`](architecture/DOCUMENT_PROCESSING_ENGINE_DECISION.md).
+
 | | Before | After | Delta |
 |---|---|---|---|
 | Main chunk | 807,892 B (235,682 gzip) | 815,476 B (238,468 gzip) | **+7,584 B (+2,786 gzip)** |

@@ -1,6 +1,10 @@
 # Result import: document formats and measured accuracy
 
-Measured 2026-12-24 with `tests/result-corpus-qa.mjs`.
+> **Superseded the same day.** These figures are for the old Tesseract reader. Current
+> ones: [benchmark](PYTHON_VS_TYPESCRIPT_DOCUMENT_BENCHMARK.md). The document-format
+> notes and "What was wrong" below still stand.
+
+Measured 2026-12-24 with a script since replaced by `tests/document-corpus/`.
 
 **These are synthetic results.** Every document was drawn by Chromium. They show which
 layouts and which kinds of damage break the reader. They do not say how often it is
@@ -78,14 +82,3 @@ accuracy figure, because there are no expected values to score them against.
 - A two-line title centred against one line of marks can still be garbled in a picture.
 - Soft photos and low-resolution screenshots mostly fail. They are refused or flagged.
 - Real accuracy needs consented documents from several colleges, with values checked by hand.
-
-## Running it
-
-```bash
-node tests/result-corpus-qa.mjs                 # everything, about three minutes
-ONLY=scan PORT=4331 node tests/result-corpus-qa.mjs   # one group; use a port each to run several
-CHANNEL=chrome ...                              # use installed Chrome
-REAL=path/to/truth.json ...                     # your own documents, counts only
-```
-
-It exits 1 while any silent error remains, so today's three titles make it fail.

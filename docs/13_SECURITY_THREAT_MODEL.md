@@ -582,7 +582,7 @@ hostile file could hold the app, so the whole path was reviewed.
 
 **Where a document goes.** Chosen file → `sniffKind` (first 1KB) → one of
 three decoders, all in this tab: pdf.js (text layer, or pages rendered for
-OCR), tesseract.js (a Web Worker, WASM, assets from our own origin only), or
+OCR), the picture reader (a module worker running ONNX Runtime as WASM, assets from our own origin only), or
 `DOMParser` for a saved HTML page. The review shows what was read; saving
 writes the *parsed* result to IndexedDB on the device. **The file, its bytes and
 its extracted text are never sent anywhere**: no request carries them (pinned by
@@ -591,8 +591,7 @@ and nothing is written to `localStorage`, the filesystem or an object URL.
 A signed-in student's sync sends only `SYNCED_FIELDS` of the saved result —
 never the file, the filename or the source text. Result provenance
 (`ResultSource`) records kind, session, time and parser version, not the
-document. The OCR model (not student data) is cached by tesseract.js in
-IndexedDB. Android Auto Backup is off (`allowBackup="false"`), so none of this
+document. The OCR networks (not student data) are held by the browser's HTTP cache. Android Auto Backup is off (`allowBackup="false"`), so none of this
 reaches a cloud backup.
 
 | Threat | Control |
@@ -604,10 +603,10 @@ reaches a cloud backup.
 | Malicious HTML | `DOMParser` document: scripts never execute, handlers never fire, nothing loads; only text nodes are read (`result-file.test.ts` pins it). Never inserted into the page |
 | Hostile images, decompression bombs | Byte cap, then the DIMENSIONS are read from the header (PNG IHDR, JPEG frame header — not its EXIF thumbnail — WebP VP8/VP8L/VP8X; `lib/image-header.ts`) before any decode: more than 64MP or an edge past 16,384px is refused, and an image whose size cannot be read is not decoded at all. Only then `createImageBitmap`; the bitmap is downscaled and closed. A 50MP phone photo passes |
 | SVG | Not accepted (not in the signature list) |
-| Leaking content through errors or logs | No `console` use in the pipeline; tesseract's logger and error handler are silent; the UI shows only fixed messages, and an unexpected error becomes "This file could not be read." (pinned by test). The filename is shown to the student and used for nothing else |
-| OCR worker left running | Closed when a batch ends, on Cancel, on Done and on unmount; a closed or timed-out session is replaced, never reused. The raw Web Worker is captured the moment tesseract.js constructs it (`captureWorkers`), so a start that fails or times out — which never hands its worker back — is terminated at once |
+| Leaking content through errors or logs | No `console` use in the pipeline; the reading worker posts only results and a plain failure; the UI shows only fixed messages, and an unexpected error becomes "This file could not be read." (pinned by test). The filename is shown to the student and used for nothing else |
+| OCR worker left running | Closed when a batch ends, on Cancel, on Done and on unmount; a closed or timed-out session is replaced, never reused. `lib/ocr.ts` creates the worker itself, so a start that fails or times out terminates it at once |
 
-**The root cause of the hang.** The Android asset packager gunzips any `.gz`
+**The root cause of the hang** (tesseract.js, removed 2026-12-24)**.** The Android asset packager gunzips any `.gz`
 asset and drops the extension, so the APK held `eng.traineddata` while the
 engine asked for `eng.traineddata.gz` (404). tesseract.js 7 reports a model
 load failure only to `errorHandler` and otherwise swallows it — `createWorker`
@@ -761,7 +760,6 @@ Verified on a Samsung Galaxy A35 (Android 16, WebView 158) with a release build 
 
 - Cause: `vite.config.ts` emitted maps for every build, and `cap sync` copied `dist/` (62 maps, 24.6 MB) into the APK.
 - `vite build --mode android` (scripts `build:android`, `android:sync`) emits none; the web build keeps them for debugging (Vercel refuses public `.map` requests).
-- The vendored tesseract worker is copied without its trailing `sourceMappingURL` (`scripts/vendor-ocr-assets.mjs`); its code is byte-identical to upstream.
 - Guard: a release Gradle build fails if `src/main/assets/public` holds a `.map` or a `sourceMappingURL` (`android/app/build.gradle`). Tested with a planted map.
 - Result: 0 maps, 0 references, 0 inline maps, 0 `sourcesContent`; APK 20.76 MB → 14.85 MB.
 
@@ -782,7 +780,7 @@ frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self';
 
 `vercel.json` adds `frame-ancestors 'none'` as a header (meta tags cannot carry it).
 
-Exceptions, each measured: `'wasm-unsafe-eval'` (OCR compiles WebAssembly), `'unsafe-inline'` for styles only (libraries insert `<style>` tags; scripts stay hash-restricted), `blob:` workers (tesseract.js). Expected, harmless reports: Zod 4's `new Function("")` capability probe and a generator probe in officeparser, both inside `try` with a working fallback.
+Exceptions, each measured: `'wasm-unsafe-eval'` (OCR compiles WebAssembly), `'unsafe-inline'` for styles only (libraries insert `<style>` tags; scripts stay hash-restricted), `blob:` workers (Clerk; allowed only when sign-in is configured). Expected, harmless reports: Zod 4's `new Function("")` capability probe and a generator probe in officeparser, both inside `try` with a working fallback.
 
 Verified: report-only and enforced runs over every route, Clerk sign-in, theme switching, DOCX, XLSX, PDF and image OCR imports, all working; injected inline script, external script and inline event handler all blocked. On the device: app, plugins (notifications), OCR and Clerk session restore work under the policy. Capacitor 8 injects its bridge with `addDocumentStartJavaScript` when the WebView supports it, outside the page's CSP; on a WebView without that feature it falls back to an inline `<script>`, which this policy would block (not verified on old WebViews; API 24 is untested).
 
