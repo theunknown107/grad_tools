@@ -23,6 +23,8 @@ const MAX_PER_BATCH = 10;
 const MAX_REMEMBERED = 500;
 export const NOTIFY_WINDOW_DAYS = 7;
 
+const ATTENDANCE_CHANNEL = 'gradtools-attendance';
+
 let prepared: Promise<boolean> | null = null;
 
 function prepare(): Promise<boolean> {
@@ -209,10 +211,39 @@ export async function postDemoNotices(
   return 'posted';
 }
 
-/** Calls `open` when the student taps one of these notifications. */
-export function onNoticeTapped(open: () => void): () => void {
+/** A low-attendance alert, for a student who turned them on (`attendance-alerts`). */
+export async function postAttendanceAlert(title: string, body: string): Promise<boolean> {
+  if (!(await prepare())) return false;
+  await LocalNotifications.createChannel({
+    id: ATTENDANCE_CHANNEL,
+    name: 'Low attendance',
+    description: 'When a course falls below your attendance target',
+    importance: 3,
+    /* Private: a lock screen should not show a student's attendance. */
+    visibility: 0,
+  });
+  await LocalNotifications.schedule({
+    notifications: [
+      {
+        id: numericId(title),
+        channelId: ATTENDANCE_CHANNEL,
+        title,
+        body,
+        isExactNotification: false,
+        extra: { route: '/attendance' },
+      },
+    ],
+  });
+  return true;
+}
+
+/** Calls `open` with the screen to show when the student taps a notification. */
+export function onNoticeTapped(open: (route: string) => void): () => void {
   if (!Capacitor.isNativePlatform()) return () => undefined;
-  const handle = LocalNotifications.addListener('localNotificationActionPerformed', () => open());
+  const handle = LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
+    const extra = event.notification.extra as { route?: unknown } | undefined;
+    open(extra?.route === '/attendance' ? '/attendance' : '/notifications');
+  });
   return () => {
     void handle.then((listener) => listener.remove());
   };
