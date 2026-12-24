@@ -452,17 +452,21 @@ describe('Results: a result with no courses is not "Completed"', () => {
     const user = userEvent.setup();
     renderWith(<ResultsPage />, { repositories: bundleFor(seed), route: '/results' });
 
-    const emptyRow = await screen.findByRole('link', { name: /^Semester 3, SGPA/ });
+    const emptyRow = await screen.findByRole('link', {
+      name: /^Semester 3.*open the full record/i,
+    });
     expect(within(emptyRow).getByTitle(EMPTY).textContent).toBe('Unavailable');
     expect(within(emptyRow).queryByText('Completed')).toBeNull();
-    const cleanRow = screen.getByRole('link', { name: /^Semester 1, SGPA/ });
+    const cleanRow = screen.getByRole('link', { name: /^Semester 1.*open the full record/i });
     expect(within(cleanRow).getByText('Completed')).toBeTruthy();
 
     await user.click(screen.getByText('Semesters · 2'));
-    const emptyCard = await screen.findByRole('link', { name: /^Semester 3 — open/ });
+    const emptyCard = await screen.findByRole('link', {
+      name: /^Semester 3.*open the full record/i,
+    });
     expect(within(emptyCard).getByTitle(EMPTY).textContent).toBe('Unavailable');
     expect(within(emptyCard).queryByText('Completed')).toBeNull();
-    const cleanCard = screen.getByRole('link', { name: /^Semester 1 — open/ });
+    const cleanCard = screen.getByRole('link', { name: /^Semester 1.*open the full record/i });
     expect(within(cleanCard).getByText('Completed')).toBeTruthy();
   });
 });

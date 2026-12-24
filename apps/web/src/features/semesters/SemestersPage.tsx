@@ -275,7 +275,6 @@ export function SemestersPage() {
                   type="button"
                   aria-expanded={selected}
                   aria-controls="semester-detail"
-                  aria-label={`Semester ${String(view.number)}, ${STATUS_LABEL[view.status].toLowerCase()}${sgpa === null ? '' : `, SGPA ${formatGpa(sgpa)}`}`}
                   onClick={() => setOpenSemester(selected ? null : view.number)}
                   className={cn(
                     'gt-surface flex h-full w-full flex-col gap-3 rounded-xl border border-line p-4',
@@ -286,7 +285,8 @@ export function SemestersPage() {
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span className="font-mono text-[12px] font-semibold text-ink-2">
-                      S{view.number}
+                      <span aria-hidden="true">S{view.number}</span>
+                      <span className="sr-only">Semester {view.number}</span>
                     </span>
                     <Badge tone={presentation.tone} icon={<presentation.Icon />}>
                       {STATUS_LABEL[view.status]}
@@ -299,6 +299,7 @@ export function SemestersPage() {
                         sgpa === null && 'text-ink-3',
                       )}
                     >
+                      {sgpa !== null && <span className="sr-only">SGPA </span>}
                       {sgpa === null ? (view.result === null ? '·' : '—') : formatGpa(sgpa)}
                     </span>
                     <span className="mt-1 block text-[12px] text-ink-3">

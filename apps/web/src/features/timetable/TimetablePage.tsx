@@ -456,7 +456,6 @@ function WeekStack({
               type="button"
               onClick={() => onPick(weekday)}
               className="group flex items-center justify-between rounded-md text-left lg:flex-col lg:items-start"
-              aria-label={`Open ${DAY_NAME[weekday]}${weekday === todayName ? ' (today)' : ''}`}
             >
               <span
                 className={cn(
@@ -621,7 +620,6 @@ function WeekTimeGrid({
               key={weekday}
               type="button"
               onClick={() => onPick(weekday)}
-              aria-label={`Open ${DAY_NAME[weekday]}${weekday === todayName ? ' (today)' : ''}`}
               className={cn(
                 'group flex min-w-0 flex-col items-start rounded-t-md px-1 pb-2 text-left',
                 /* Continues straight into the column tint below, so "today" is a column. */

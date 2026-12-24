@@ -223,15 +223,15 @@ function Brand({ collapsed }: { readonly collapsed: boolean }) {
   return (
     <Link
       to="/"
-      aria-label="GradTools home"
       className={cn(
         'flex h-16 shrink-0 items-center justify-center gap-2.5 rounded-lg px-0',
         !collapsed && 'lg:justify-start lg:px-5',
       )}
     >
       <GradToolsLogo />
+      <span className="sr-only">GradTools home</span>
       {!collapsed && (
-        <span className="hidden leading-tight lg:block">
+        <span aria-hidden="true" className="hidden leading-tight lg:block">
           <span className="block text-title font-semibold tracking-[-0.01em]">GradTools</span>
           <span className="block font-mono text-caption text-ink-3">VTU 2022 scheme</span>
         </span>
@@ -264,7 +264,7 @@ function Sidebar({
          *
          * This was `lg:flex`, so every tablet from 600 to 1023 fell through to
          * the phone bottom bar and had no sidebar at all — a tablet served a
-         * failed desktop breakpoint. From `md` it is an 88px rail carrying all
+         * failed desktop breakpoint. From `md` it is a 104px rail carrying all
          * twelve destinations with visible labels; at `lg` it becomes the full
          * sidebar, or the same rail when the student collapses it.
          */
@@ -278,15 +278,18 @@ function Sidebar({
          * applied by the shell.
          */
         'gt-float relative mt-[calc(0.75rem+var(--gt-safe-top))] mb-[calc(0.75rem+var(--gt-safe-bottom))] ml-3 hidden shrink-0 flex-col overflow-hidden rounded-[1.75rem] transition-[width] duration-300 ease-[var(--ease-out-quint)] md:flex',
-        'w-[88px]',
-        collapsed ? 'lg:w-[88px]' : 'lg:w-[256px]',
+        'w-[104px]',
+        !collapsed && 'lg:w-[256px]',
       )}
     >
       <Brand collapsed={collapsed} />
 
       <nav
         aria-label="Destinations"
-        className="relative flex-1 overflow-y-auto px-3 pb-4 scroll-quiet"
+        className={cn(
+          'relative flex-1 overflow-y-auto px-1 pb-4 scroll-quiet',
+          !collapsed && 'lg:px-3',
+        )}
       >
         {NAV_GROUPS.map((group, at) => (
           <div
@@ -329,9 +332,9 @@ function Sidebar({
                          * `title` attribute this used to rely on is gone: a
                          * hover tooltip is unreachable on a touchscreen.
                          */
-                        'group relative mx-1.5 flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-1 text-caption font-medium transition-colors duration-150',
+                        'group relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-caption font-medium transition-colors duration-150',
                         !collapsed &&
-                          'lg:mx-0 lg:h-10 lg:min-h-0 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-sm',
+                          'lg:h-10 lg:min-h-0 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-sm',
                         active
                           ? 'bg-accent-weak text-accent-ink'
                           : 'text-ink-2 hover:bg-sunken hover:text-ink',
@@ -353,7 +356,7 @@ function Sidebar({
                         while showing `short` would break WCAG 2.5.3 — a
                         visible label must appear in the accessible name.
                         `Exam timetable`, the longest, is 14 characters and
-                        fits 88px at 11px, so the rail simply uses it.
+                        fits the 104px rail at 12px, so the rail simply uses it.
                       */}
                       <span className="max-w-full truncate">{item.label}</span>
                       {/*
@@ -389,15 +392,15 @@ function Sidebar({
         to="/profile"
         title={collapsed ? (name ?? 'Your profile') : undefined}
         className={cn(
-          'flex items-center gap-3 border-t border-line px-4 py-3 text-left transition-colors hover:bg-sunken',
-          collapsed && 'justify-center px-0',
+          'flex items-center justify-center gap-3 border-t border-line py-3 text-left transition-colors hover:bg-sunken',
+          !collapsed && 'lg:justify-start lg:px-4',
         )}
       >
         <Avatar initials={initials} />
         {collapsed ? (
           <span className="sr-only">{name ?? 'Your profile'}</span>
         ) : (
-          <span className="min-w-0">
+          <span className="min-w-0 max-lg:sr-only">
             <span className="block truncate text-label font-medium">{name ?? 'Your profile'}</span>
             <span className="block truncate font-mono text-caption text-ink-3">
               {usn !== null && usn !== '' ? usn : 'Add your details'}
@@ -439,7 +442,7 @@ function TopBar({
      * scroll away with the page; from `md` they stay pinned on the page colour,
      * where a desktop expects search to be.
      */
-    <header className="z-20 flex h-[calc(3.5rem+var(--gt-safe-top))] items-center gap-2 px-4 pt-[var(--gt-safe-top)] sm:px-6 md:sticky md:top-0 md:bg-[var(--glass-nav)] md:backdrop-blur-lg md:backdrop-saturate-150">
+    <header className="gt-topbar isolate z-20 flex h-[calc(3.5rem+var(--gt-safe-top))] items-center gap-2 px-4 pt-[var(--gt-safe-top)] sm:px-6 md:sticky md:top-0">
       <IconButton
         label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         aria-expanded={!collapsed}
@@ -453,10 +456,13 @@ function TopBar({
       <Link
         to="/"
         className="gt-hit flex items-center gap-2.5 rounded-full pr-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:hidden"
-        aria-label="GradTools home"
       >
         <GradToolsLogo size={36} round />
-        <span className="hidden text-[17px] font-semibold tracking-[-0.01em] min-[380px]:inline">
+        <span className="sr-only">GradTools home</span>
+        <span
+          aria-hidden="true"
+          className="hidden text-[17px] font-semibold tracking-[-0.01em] min-[380px]:inline"
+        >
           GradTools
         </span>
       </Link>
@@ -464,7 +470,6 @@ function TopBar({
       <button
         type="button"
         onClick={openCommand}
-        aria-label="Search GradTools"
         aria-keyshortcuts="Control+K Meta+K"
         className="gt-glass group ml-auto hidden h-9.5 w-full max-w-sm items-center gap-2.5 rounded-lg px-3 text-sm text-ink-3 transition-colors sm:flex lg:ml-0"
       >
@@ -502,10 +507,10 @@ function TopBar({
         </div>
         <Link
           to="/profile"
-          aria-label="Open profile"
           className="gt-hit rounded-full ring-offset-2 ring-offset-canvas focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <Avatar initials={initials} size={36} />
+          <span className="sr-only">Open profile</span>
         </Link>
       </div>
     </header>
@@ -558,7 +563,6 @@ function MobileBottomNav({
               to={item.to}
               end={item.to === '/'}
               aria-current={active ? 'page' : undefined}
-              aria-label={item.short.endsWith('.') ? item.label : undefined}
               className={cn(
                 /*
                  * Colour alone carried the active tab, which the design system
@@ -572,7 +576,13 @@ function MobileBottomNav({
             >
               <Icon className="size-[21px] shrink-0" aria-hidden="true" />
               {/* Visually hidden, never removed, on the narrowest phones. */}
-              <span className="max-w-full truncate max-[359px]:sr-only">{item.short}</span>
+              <span
+                aria-hidden={item.short.endsWith('.')}
+                className="max-w-full truncate max-[359px]:sr-only"
+              >
+                {item.short}
+              </span>
+              {item.short.endsWith('.') && <span className="sr-only">{item.label}</span>}
             </NavLink>
           );
         })}

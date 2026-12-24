@@ -78,7 +78,7 @@ describe('the three navigation states', () => {
   it('widens from the rail to the full sidebar at lg', () => {
     shell();
     const classes = sidebar().className;
-    expect(classes).toContain('w-[88px]');
+    expect(classes).toContain('w-[104px]');
     expect(classes).toContain('lg:w-[256px]');
   });
 });
@@ -96,7 +96,9 @@ describe('every destination is reachable', () => {
     shell();
     const tabs = [...bottomBar().querySelectorAll('a')].map((link) => link.textContent ?? '');
     expect(tabs).toHaveLength(MOBILE_TABS.length);
-    for (const tab of MOBILE_TABS) expect(tabs).toContain(tab.short);
+    /* The visible label leads; a shortened one is followed by its full name for a screen reader. */
+    for (const tab of MOBILE_TABS)
+      expect(tabs.some((name) => name.startsWith(tab.short))).toBe(true);
 
     /* And "More" opens the rest rather than the bar growing a sixth item. */
     expect(screen.getByRole('button', { name: /^More/ })).toBeTruthy();

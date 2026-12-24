@@ -204,7 +204,7 @@ describe('changing one date', () => {
     await openCalendar();
 
     await user.click(await screen.findByRole('button', { name: /more actions for BCS501/i }));
-    await user.click(await screen.findByRole('menuitem', { name: /cancel BCS501 on this date/i }));
+    await user.click(await screen.findByRole('menuitem', { name: /cancel this class, BCS501/i }));
 
     await waitFor(() => {
       expect(peek.timetableOverrides()).toHaveLength(1);
@@ -233,13 +233,13 @@ describe('changing one date', () => {
     await openCalendar();
 
     await user.click(await screen.findByRole('button', { name: /more actions for BCS501/i }));
-    await user.click(await screen.findByRole('menuitem', { name: /cancel BCS501 on this date/i }));
+    await user.click(await screen.findByRole('menuitem', { name: /cancel this class, BCS501/i }));
     await waitFor(() => {
       expect(peek.attendance()[0]?.conducted).toBe(40);
     });
 
     await user.click(await screen.findByRole('button', { name: /more actions for BCS501/i }));
-    await user.click(await screen.findByRole('menuitem', { name: /restore BCS501 on this date/i }));
+    await user.click(await screen.findByRole('menuitem', { name: /restore this class, BCS501/i }));
 
     await waitFor(() => {
       expect(peek.timetableOverrides()).toHaveLength(0);
@@ -261,7 +261,9 @@ describe('changing one date', () => {
     await openCalendar();
 
     await user.click(await screen.findByRole('button', { name: /more actions for BCS501/i }));
-    await user.click(await screen.findByRole('menuitem', { name: /replace BCS501 on this date/i }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: /replace with another class… BCS501/i }),
+    );
 
     const dialog = await screen.findByRole('dialog', { name: /replace this class/i });
     await user.click(within(dialog).getByRole('combobox', { name: /course/i }));

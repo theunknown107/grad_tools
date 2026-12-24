@@ -349,7 +349,7 @@ function AttendanceBody() {
               { value: 'calendar', label: 'Calendar' },
               { value: 'history', label: 'History' },
             ]}
-            className="w-full"
+            className="w-full sm:w-fit"
           />
 
           {view === 'today' && (

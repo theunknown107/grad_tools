@@ -75,7 +75,7 @@ afterEach(cleanup);
  */
 async function openSemester(number: number): Promise<void> {
   await userEvent.click(
-    await screen.findByRole('button', { name: new RegExp(`^Semester ${String(number)},`) }),
+    await screen.findByRole('button', { name: new RegExp(`^Semester ${String(number)}(?!\\d)`) }),
   );
 }
 
@@ -85,10 +85,10 @@ describe('the degree screen', () => {
 
     // Queried as the cards' own names: "Semester 1" is also a backlog select
     // option, and the card's label carries the state as well as the number.
-    expect(await screen.findByRole('button', { name: /^Semester 1,/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Semester 1(?!\d)/ })).toBeTruthy();
     for (const number of [2, 3, 4, 5, 6, 7, 8]) {
       expect(
-        screen.getByRole('button', { name: new RegExp(`^Semester ${String(number)},`) }),
+        screen.getByRole('button', { name: new RegExp(`^Semester ${String(number)}(?!\\d)`) }),
       ).toBeTruthy();
     }
   });
@@ -120,7 +120,7 @@ describe('the degree screen', () => {
      * many semesters ARE the present. The invariant under test is unchanged:
      * exactly one semester carries each lifecycle state.
      */
-    await screen.findByRole('button', { name: /^Semester 1,/ });
+    await screen.findByRole('button', { name: /^Semester 1(?!\d)/ });
     const panel = screen.getByRole('heading', { name: 'Semester progression' }).closest('section');
     expect(panel).not.toBeNull();
 
@@ -500,7 +500,7 @@ describe('persistence', () => {
     first.unmount();
     renderWith(<SemestersPage />, { repositories: bundle });
 
-    await screen.findByRole('button', { name: /^Semester 5, in progress/ });
+    await screen.findByRole('button', { name: /^Semester 5 ?in progress/i });
     expect(
       screen.getAllByText('In progress').filter((node) => node.tagName === 'SPAN').length,
     ).toBe(1);

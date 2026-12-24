@@ -302,7 +302,7 @@ function ClassRow({
             {state !== 'unmarked' && state !== 'cancelled' && (
               <DropdownMenuItem
                 icon={<Eraser />}
-                label={`Clear the mark on ${named.shortName}`}
+                label={`Clear this mark on ${named.shortName}`}
                 onSelect={() => record('unmarked')}
               >
                 Clear this mark
@@ -311,7 +311,7 @@ function ClassRow({
             {entry.status === 'scheduled' ? (
               <DropdownMenuItem
                 icon={<Ban />}
-                label={`Cancel ${named.shortName} on this date`}
+                label={`Cancel this class, ${named.shortName}`}
                 onSelect={() => record('cancelled')}
               >
                 Cancel this class
@@ -319,7 +319,7 @@ function ClassRow({
             ) : (
               <DropdownMenuItem
                 icon={<RotateCcw />}
-                label={`Restore ${named.shortName} on this date`}
+                label={`Restore this class, ${named.shortName}`}
                 onSelect={() => onRestore?.(entry)}
               >
                 Restore this class
@@ -328,7 +328,7 @@ function ClassRow({
             {entry.kind === 'course' && entry.status === 'scheduled' && (
               <DropdownMenuItem
                 icon={<Repeat />}
-                label={`Replace ${named.shortName} on this date`}
+                label={`Replace with another class… ${named.shortName}`}
                 onSelect={() => onReplace(entry)}
               >
                 Replace with another class…
@@ -340,7 +340,7 @@ function ClassRow({
                 <DropdownMenuItem
                   icon={<Trash2 />}
                   destructive
-                  label={`Remove ${named.shortName} from this date`}
+                  label={`Remove from this date, ${named.shortName}`}
                   onSelect={() => onRemoveForDate(entry)}
                 >
                   Remove from this date

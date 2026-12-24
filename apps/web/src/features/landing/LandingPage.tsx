@@ -125,11 +125,7 @@ export function LandingPage() {
             aria-label="Site"
             className="mx-auto flex h-16 max-w-[1180px] items-center gap-3 px-4 sm:px-6 lg:px-10"
           >
-            <Link
-              to="/welcome"
-              className="flex items-center gap-2.5 rounded-lg"
-              aria-label="GradTools"
-            >
+            <Link to="/welcome" className="flex items-center gap-2.5 rounded-lg">
               <GradToolsLogo />
               <span className="leading-tight">
                 <span className="block text-[15px] font-semibold tracking-[-0.01em]">
