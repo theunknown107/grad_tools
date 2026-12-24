@@ -30,5 +30,5 @@ signed in and has not used AI reading. Do not claim more than that.
 1. **Production does not send the clickjacking header.** The fix is in PR #17 and
    reaches production only when that line is released.
 2. **Vercel Preview builds point at the production Supabase project**, and so does
-   the primary staging API. Paused today; it must change before that project is resumed.
+   the primary staging API. That project was resumed on 2026-12-24, so this is live now.
 3. Ten `js/missing-rate-limiting` CodeQL alerts on `routes/me.ts` (master) need review.
