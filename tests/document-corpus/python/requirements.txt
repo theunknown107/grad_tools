@@ -1,0 +1,26 @@
+# The Python candidate of the document benchmark. CPU only. Not part of the app.
+#
+#   python -m venv .venv-corpus          (Python 3.12)
+#   .venv-corpus/Scripts/pip install -r tests/document-corpus/python/requirements.txt
+#   .venv-corpus/Scripts/python tests/document-corpus/python/reader.py \
+#       .qa/document-corpus .qa/document-corpus/python.json
+#
+# Every version is the one measured. The PP-OCRv4 networks come inside
+# rapidocr-onnxruntime; nothing else is downloaded. PyMuPDF is AGPL-3.0.
+pymupdf==2.3
+rapidocr-onnxruntime==1.4.4
+onnxruntime==1.32.0
+opencv-python==5.1.0.95
+numpy==2.5.5
+psutil==7.2.2
+# brought in by the packages above
+colorama==0.4.6
+flatbuffers==26.12.11
+packaging==26.4
+pillow==13.0.0
+protobuf==7.37.1
+pyclipper==1.4.0
+PyYAML==6.0.5
+shapely==2.2.0
+six==1.17.0
+tqdm==4.70.2

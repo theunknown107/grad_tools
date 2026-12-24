@@ -21,8 +21,8 @@
  * so — it never invents a document, and a green run on a machine that has none
  * is reported as "not verified" rather than as a pass.
  *
- *   node tests/real-result-qa.mjs            # counts only
- *   REVEAL=1 node tests/real-result-qa.mjs   # shows mismatched values, locally
+ *   node tests/real-document-qa.mjs            # counts only
+ *   REVEAL=1 node tests/real-document-qa.mjs   # shows mismatched values, locally
  *
  * `REVEAL` exists so the person doing the validation can see WHICH digit was
  * misread on their own screen. Its output is for a terminal, never for a
@@ -31,17 +31,17 @@
  * Requires a built app with its OCR assets vendored:
  *   pnpm --filter @gradtools/web build
  */
-import { chromium } from '@playwright/test';
+import { launch } from './lib/browser.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { extname, join, resolve, basename } from 'node:path';
 import { staticFile } from './lib/static-file.mjs';
 
-const DIST = resolve('apps/web/dist');
+const DIST = resolve(process.env.DIST ?? 'apps/web/dist');
 const OUT = resolve(process.env.OUT ?? '.qa/real');
 const TRUTH = resolve(process.env.TRUTH ?? '.qa/real/truth.json');
-const PORT = 4322;
+const PORT = Number(process.env.PORT ?? 4322);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const REVEAL = process.env.REVEAL === '1';
 
@@ -54,7 +54,6 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
   '.wasm': 'application/wasm',
-  '.gz': 'application/gzip',
 };
 
 const UPLOAD_MIME = {
@@ -108,7 +107,7 @@ const run = async () => {
 
   await mkdir(OUT, { recursive: true });
   const server = await serve();
-  const browser = await chromium.launch();
+  const browser = await launch();
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 
   /* Every request, so an off-origin one can be proved absent on a REAL card. */
@@ -166,10 +165,6 @@ const run = async () => {
     page.on('pageerror', (error) => consoleLines.push(`pageerror: ${String(error)}`));
 
     await page.goto(`${ORIGIN}/`);
-    await page.evaluate((v) => {
-      if (v === '') localStorage.removeItem('ttPsm');
-      else localStorage.setItem('ttPsm', v);
-    }, process.env.TTPSM ?? '');
     await page.goto(`${ORIGIN}/import`);
     await page.waitForTimeout(600);
     const opener = page.getByRole('button', { name: /add academic document/i });
@@ -280,9 +275,11 @@ const run = async () => {
       }
     }
 
-    const extra = rows.filter(
-      (row) => !document.rows.some((r) => normalise(r.code) === normalise(row.code)),
-    );
+    /* A document listed without its rows is checked for its semester and count only. */
+    const listed = document.rows.length > 0;
+    const extra = !listed
+      ? []
+      : rows.filter((row) => !document.rows.some((r) => normalise(r.code) === normalise(row.code)));
 
     /*
      * THE QUESTION THAT MATTERS MORE THAN THE SCORE.
@@ -323,10 +320,14 @@ const run = async () => {
       { correct: 0, incorrect: 0, missing: 0 },
     );
 
-    console.log(`\n  ${document.kind} — ${String(buffer.length)} bytes, ${String(ms)}ms`);
     console.log(
-      `    rows: ${String(rows.length)} read of ${String(document.rows.length)} expected` +
-        `, ${String(summary.rowsMatchedByCode)} matched by code, ${String(extra.length)} spurious`,
+      `\n  ${document.kind ?? 'result'} — ${String(buffer.length)} bytes, ${String(ms)}ms`,
+    );
+    console.log(
+      listed
+        ? `    rows: ${String(rows.length)} read of ${String(document.rows.length)} expected` +
+            `, ${String(summary.rowsMatchedByCode)} matched by code, ${String(extra.length)} spurious`
+        : `    rows: ${String(rows.length)} read; the truth file lists none to compare them with`,
     );
     console.log(
       `    told a row was unreadable: ${toldAboutMissing ? 'yes' : 'NO'}` +
@@ -516,15 +517,12 @@ const run = async () => {
        */
       const batch = page.getByLabel(/your batch/i);
       if ((await batch.count()) > 0) {
-        const options = await batch.first().locator('option').all();
-        const values = (await Promise.all(options.map((o) => o.getAttribute('value')))).filter(
-          (value) => value !== null && value !== '',
-        );
-        found.batchOptions = values.length;
-        if (values.length > 0) {
-          await batch.first().selectOption(values[0]);
-          await page.waitForTimeout(400);
-        }
+        await batch.first().click();
+        const options = page.getByRole('option');
+        found.batchOptions = await options.count();
+        if (found.batchOptions > 0) await options.first().click();
+        else await page.keyboard.press('Escape');
+        await page.waitForTimeout(400);
       }
 
       /*

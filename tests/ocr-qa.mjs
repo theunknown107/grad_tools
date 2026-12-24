@@ -7,11 +7,10 @@
  * WHY THIS IS NOT A UNIT TEST
  * ---------------------------------------------------------------------------
  *
- * There is no Tesseract under Node here and no canvas to feed it. More to the
- * point, the three things worth proving are all properties of the SHIPPED page:
+ * `apps/web/test/ocr-engine.test.ts` runs the real networks under Node. The three
+ * things worth proving here are all properties of the SHIPPED page:
  *
- *   1. Every OCR asset comes from our own origin. tesseract.js defaults its
- *      worker, core and language paths to jsDelivr, and a page with a student's
+ *   1. Every recogniser file comes from our own origin. A page with a student's
  *      result card open in it must not tell a third party that. The check is a
  *      network log, because a configuration that LOOKS local and a page that IS
  *      are different claims.
@@ -30,7 +29,7 @@
  * Every value in the generated cards is synthetic. The seat number is a
  * deliberately impossible pattern.
  */
-import { chromium } from '@playwright/test';
+import { launch } from './lib/browser.mjs';
 import AxeBuilder from '@axe-core/playwright';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
@@ -39,9 +38,9 @@ import { Buffer } from 'node:buffer';
 import { scannedPdf } from './lib/documents.mjs';
 import { staticFile } from './lib/static-file.mjs';
 
-const DIST = resolve('apps/web/dist');
+const DIST = resolve(process.env.DIST ?? 'apps/web/dist');
 const OUT = resolve(process.env.OUT ?? '.qa/ocr');
-const PORT = 4322;
+const PORT = Number(process.env.PORT ?? 4322);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 
 const VIEWPORTS = [
@@ -60,7 +59,6 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
   '.wasm': 'application/wasm',
-  '.gz': 'application/gzip',
 };
 
 function serve() {
@@ -71,12 +69,6 @@ function serve() {
       try {
         const body = await readFile(file);
         const headers = { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' };
-        /*
-         * The model ships pre-compressed and is requested by its `.gz` name, so
-         * it must NOT be served with `content-encoding: gzip` — the browser
-         * would decompress it and hand tesseract.js a file it then tries to
-         * decompress again.
-         */
         res.writeHead(200, headers);
         res.end(body);
       } catch {
@@ -198,7 +190,7 @@ const DRAW = ({ truth, blur, skew, scale, mime }) => {
 const run = async () => {
   await mkdir(OUT, { recursive: true });
   const server = await serve();
-  const browser = await chromium.launch();
+  const browser = await launch();
   const scheme = process.env.SCHEME === 'light' ? 'light' : 'dark';
   const problems = [];
   let checks = 0;
@@ -269,8 +261,8 @@ const run = async () => {
 
     /*
      * Waited on the OUTCOME, not on a fixed delay: the first recognition also
-     * pays for fetching a 3.7MB engine and a 2.8MB model, and a timeout long
-     * enough for that would make every later one slow for no reason.
+     * pays for fetching and starting the engine, and a timeout long enough for
+     * that would make every later one slow for no reason.
      */
     await target
       .locator('text=/rows read from a picture|could not|Failed/i')
@@ -461,8 +453,10 @@ const run = async () => {
     expect(!requests.some((url) => url.includes(host)), `OCR PRIVACY: a request mentioned ${host}`);
   }
   expect(
-    requests.some((url) => url.includes('/ocr/') && url.includes('traineddata')),
-    'OCR: the language model was never fetched from our own origin — is the engine wired up?',
+    ['/ocr/detect.onnx', '/ocr/recognise.onnx', '/ocr/characters.txt'].every((file) =>
+      requests.includes(`${ORIGIN}${file}`),
+    ),
+    'OCR: the recogniser files were never fetched from our own origin — is the engine wired up?',
   );
   report.requests = {
     total: requests.length,

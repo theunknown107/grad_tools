@@ -34,7 +34,7 @@
  *
  *   node tests/real-timetable-qa.mjs
  */
-import { chromium } from '@playwright/test';
+import { launch } from './lib/browser.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -108,7 +108,7 @@ const run = async () => {
   }
 
   const server = await serve();
-  const browser = await chromium.launch();
+  const browser = await launch();
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const page = await context.newPage();
   const errors = [];

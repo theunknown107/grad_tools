@@ -25,7 +25,7 @@
  *   QA_DIST=<dir> QA_BATCH=second node tests/timetable-truth-qa.mjs   # the other lab batch
  *   QA_DUMP=.qa/real/timetable-review/extraction  # also keep the stored hours (private)
  */
-import { chromium } from '@playwright/test';
+import { launch } from './lib/browser.mjs';
 import { createServer } from 'node:http';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -221,7 +221,7 @@ if (!existsSync(TRUTH)) {
 const truth = JSON.parse(await readFile(TRUTH, 'utf8'));
 const only = process.env.QA_DOCS?.split(',');
 const server = await serve();
-const browser = await chromium.launch();
+const browser = await launch();
 try {
   for (const doc of truth.documents) {
     if (only !== undefined && !only.includes(doc.id)) continue;
