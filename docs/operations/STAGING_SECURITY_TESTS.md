@@ -51,8 +51,22 @@ One statement applied 0015, tested it with made-up accounts, undid it, applied i
 deliberate error so that PostgreSQL discarded everything. Read afterwards: 3 accounts, 3 Terms
 acceptances (all 1.0.0), no student rows, no `record_tombstones` table. The same as before.
 
-0015 has since gained one line, which locks `accounts` first. Staging accepted all eight locks in a
-transaction that was rolled back. The full rehearsal was not repeated.
+0015 then gained one line, which locks `accounts` first. **The full rehearsal was repeated on 2026-12-26
+with the final file** (MD5 `420e510e…8df918`, computed by the staging database itself), and rolled back
+again. All checks above passed, and also: an error at the last step undoes everything; 6 of 9 made-up
+rows erased and 6 markers written; a subject hidden inside a visible result is erased without its
+result; a second run is refused and changes nothing.
+
+Two connections at once were tested only on a local database: a migration that cannot get its lock
+gives up after the timeout and changes nothing; a sync that arrives during it waits, then saves; ten
+devices editing and deleting one record leave either the record or its marker, never both.
+
+| Script, run while made-up students sync | Runs | Syncs | Deadlocks |
+| --- | --- | --- | --- |
+| 0015 without the `accounts` lock | 8 | 1,752 | 20 |
+| Final 0015 | 54 | 8,351 | 0 |
+| Undo script without locks | 8 | 1,251 | 18 |
+| Undo script with the same locks (now in the file) | 51 | 6,572 | 0 |
 
 | Check on staging | Result |
 | --- | --- |
