@@ -26,7 +26,7 @@ stops and changes nothing.
 **Tests.** `services/api/test/profile-ownership.test.ts` covers insert and update on all seven tables, plus
 the blocked semester. All 8 fail without the migration and pass with it.
 
-**Undo.** `rollback/0014_down.sql`. Run it before `rollback/0012_down.sql`.
+**Undo.** `rollback/0014_down.sql`. Run it before `rollback/0012_down.sql`, and after `rollback/0015_down.sql` where 0015 is applied.
 
 **Applied to staging** on 2026-12-25 (`20261225113108`). Not applied to production. The attacks were then
 repeated on staging, again rolled back:

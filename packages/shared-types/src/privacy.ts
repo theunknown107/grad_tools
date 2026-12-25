@@ -8,10 +8,10 @@
  * sent or kept, this file changes in the same commit.
  */
 
-import { CONTACT_ADDRESS, OPERATOR_NAME, type Terms } from './terms.js';
+import { CONTACT_ADDRESS, OPERATOR_NAME, PRODUCT_NAME, type Terms } from './terms.js';
 
 export const PRIVACY_POLICY: Terms = {
-  version: '1.0.0-draft.1',
+  version: '1.0.0-draft.2',
   effectiveDate: null,
   title: 'GradTools Privacy Policy',
   intro:
@@ -21,7 +21,7 @@ export const PRIVACY_POLICY: Terms = {
       n: 1,
       heading: 'Who we are',
       body: [
-        `GradTools is an independent student project operated by ${OPERATOR_NAME}. The operator decides how the personal data described here is used.`,
+        `${PRODUCT_NAME} is run by ${OPERATOR_NAME}. It is not a registered company. The operator decides how the personal data described here is used.`,
         `For privacy questions, requests or complaints, write to ${CONTACT_ADDRESS}.`,
       ],
       legalReview: true,
@@ -67,8 +67,9 @@ export const PRIVACY_POLICY: Terms = {
       n: 6,
       heading: 'AI document reading',
       body: [
-        'Read with AI is off by default, needs an account, and is offered only when the operator has set it up. With it off, documents are read on your device.',
-        'With it on, each photo you add, or a picture of the first page of a PDF, goes to our server and then to OpenRouter, which passes it to a company running the AI model. The picture can contain anything visible on the page, including a name, USN and marks.',
+        'Read with AI is off by default. It is offered only when the operator has set it up and your account has accepted the current Terms. Signing in or accepting the Terms does not turn it on. With it off, documents are read on your device.',
+        'Each time you turn it on, we show what will be sent and ask you to agree. Your agreement covers the documents you add while it is on. It ends when you turn it off or leave the import, and we do not keep a record of it.',
+        'With it on, each photo you add, or a picture of the first page of a PDF, goes to our server and then to OpenRouter, which passes it to a company running the AI model. The picture can contain anything visible on the page, including a name, USN, photo, date of birth, parents’ names and marks.',
         'We ask OpenRouter to use only model providers that agree not to keep or collect the content. That is their commitment, not something we can check. OpenRouter can still keep information about the request itself, and its own policy describes exceptions.',
         'Our server does not save the picture or the extracted text. The result returns to your device, and nothing is saved until you confirm it.',
       ],
@@ -122,7 +123,9 @@ export const PRIVACY_POLICY: Terms = {
       heading: 'How long data is kept',
       body: [
         'On your device: until you delete it, clear the site’s data or uninstall the app. Signing out does not delete it.',
-        'Synced records and profile: until you delete your account. Deleting a single synced record hides it on all your devices but keeps a copy marked as deleted in our database, so that your other devices learn about the deletion. That copy is removed when the account is deleted. We do not currently delete inactive accounts automatically.',
+        'Synced records: until you delete them or your account. Deleting a synced record erases its content from our database, and your other devices remove their copy when they next sync, unless you changed it there. Your profile is kept until you delete your account.',
+        'Deletion entries: when a synced record is erased we keep its random identifier, the kind of record, a version number and the time, linked to your account ID. They contain no marks, subjects or other content. They stop an old copy on another device from being uploaded again, and are kept until you delete your account.',
+        'Inactive accounts: we do not currently delete them automatically. If that changes, we will update this policy and tell you first.',
         'Terms acceptance: until you delete your account.',
         'Support reports and technical events: up to about 90 days, or until you delete your account if they belong to one. Clean-up runs when our server starts, so removal can be somewhat later.',
         'Provider logs and any provider backups: for the period each provider sets, which we do not control.',
@@ -135,7 +138,7 @@ export const PRIVACY_POLICY: Terms = {
       body: [
         'Account, then Data & privacy, then Delete my account removes your support history first, then your account entry and everything linked to it, and then your Clerk sign-in. It cannot be undone. If a step fails, try again or contact us. Copies on your devices stay until you remove them.',
         'Problem reports sent while signed out are not linked to you, so account deletion does not remove them. They expire as described above.',
-        'Download my data gives you your profile and synced records, including records marked as deleted. It does not include support reports, notices, your Terms acceptance or the sign-in details held by Clerk. Ask us if you want a copy of those.',
+        'Download my data gives you your profile and synced records, and the deletion entries described above. It does not include support reports, notices, your Terms acceptance or the sign-in details held by Clerk. Ask us if you want a copy of those.',
       ],
       legalReview: true,
     },

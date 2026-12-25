@@ -38,6 +38,23 @@ export const DOCUMENT_AI_ROUTES = {
   extract: '/api/v1/me/documents/extract',
 } as const;
 
+/**
+ * What a student agrees to before a document goes to the AI service. Shown in
+ * full before the option turns on, each time it is turned on.
+ *
+ * The version travels with every document in `AI_CONSENT_HEADER` and the server
+ * refuses one without it, so an app that never showed this notice cannot send
+ * anything. Change the words, change the version.
+ */
+export const AI_NOTICE_VERSION = '1';
+export const AI_CONSENT_HEADER = 'X-GradTools-AI-Consent';
+export const AI_NOTICE: readonly string[] = [
+  'Each photo you add, or a picture of the first page of a PDF, goes to the GradTools server and then to OpenRouter, a third-party AI service. OpenRouter passes it to a company that runs the AI model. This can happen outside India.',
+  'The whole picture is sent. A result card or timetable can show your name, University Seat Number, photo, date of birth, parents’ names, college and marks. Cover or crop anything you do not want to share, and add only your own documents.',
+  'We ask for model companies that agree not to keep or collect the content. That is their commitment; we cannot check it. GradTools itself does not save the picture or the text read from it.',
+  'You do not need this. With it off, documents are read on your device and are not sent anywhere. Your agreement lasts until you turn this off or leave the import.',
+];
+
 /** Printed text: trimmed, bounded, or null when the document does not say. */
 const text = (max: number) => z.string().trim().min(1).max(max).nullable();
 const mark = z.number().int().min(0).max(1000).nullable();

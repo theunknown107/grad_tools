@@ -17,7 +17,13 @@ import { Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
-import { aiReviewSchema, DOCUMENT_AI_ROUTES, type AiExtraction } from '@gradtools/shared-types';
+import {
+  AI_CONSENT_HEADER,
+  AI_NOTICE_VERSION,
+  aiReviewSchema,
+  DOCUMENT_AI_ROUTES,
+  type AiExtraction,
+} from '@gradtools/shared-types';
 import type { Session } from '../src/auth/session.js';
 import { loadConfig } from '../src/config.js';
 import type { Sql } from '../src/db/client.js';
@@ -140,7 +146,22 @@ const NO_DATABASE = new Proxy(() => undefined, {
   },
 }) as unknown as Sql;
 
-function appWith(reader: DocumentReader, env: Record<string, string> = {}) {
+/** The student database, allowed one thing: saying whether the Terms were accepted. */
+function termsOnly(accepted: boolean): Sql {
+  const query = (parts: TemplateStringsArray) => {
+    const text = parts.join('?').trim();
+    if (text.startsWith('SELECT set_config')) return Promise.resolve([]);
+    if (text.startsWith('SELECT accepted_at FROM terms_acceptances')) {
+      return Promise.resolve(accepted ? [{ accepted_at: new Date(0) }] : []);
+    }
+    throw new Error(`the AI route ran: ${text}`);
+  };
+  return Object.assign(query, {
+    begin: (work: (tx: unknown) => unknown) => Promise.resolve(work(query)),
+  }) as unknown as Sql;
+}
+
+function appWith(reader: DocumentReader, env: Record<string, string> = {}, accepted = true) {
   const lines: string[] = [];
   const logger = createLogger(
     'info',
@@ -160,7 +181,7 @@ function appWith(reader: DocumentReader, env: Record<string, string> = {}) {
     ...env,
   });
   const app = createApp(config, NO_DATABASE, logger, {
-    sql: NO_DATABASE,
+    sql: termsOnly(accepted),
     verify: (token: string) =>
       token === 'good'
         ? Promise.resolve({
@@ -178,10 +199,12 @@ const post = (
   app: ReturnType<typeof appWith>['app'],
   body: Buffer,
   token: string | null = 'good',
+  consent: string | null = AI_NOTICE_VERSION,
 ) => {
   const call = request(app)
     .post(DOCUMENT_AI_ROUTES.extract)
     .set('Content-Type', 'application/octet-stream');
+  if (consent !== null) call.set(AI_CONSENT_HEADER, consent);
   return (token === null ? call : call.set('Authorization', `Bearer ${token}`)).send(body);
 };
 
@@ -395,6 +418,27 @@ describe('who may ask, and what is kept', () => {
     expect(reader).not.toHaveBeenCalled();
   });
 
+  it.each([null, '0', 'true'])(
+    'refuses a document sent without agreement (%s)',
+    async (consent) => {
+      const reader = vi.fn(replying(RESULT_REPLY));
+      const { app } = appWith(reader);
+      const response = await post(app, Buffer.from(CARD_PNG), 'good', consent);
+      expect(response.status).toBe(400);
+      expect(response.body.error.message).toMatch(/notice/i);
+      expect(reader).not.toHaveBeenCalled();
+    },
+  );
+
+  it('refuses an account that has not accepted the current Terms', async () => {
+    const reader = vi.fn(replying(RESULT_REPLY));
+    const { app } = appWith(reader, {}, false);
+    const response = await post(app, Buffer.from(CARD_PNG));
+    expect(response.status).toBe(400);
+    expect(response.body.error.message).toMatch(/Terms/);
+    expect(reader).not.toHaveBeenCalled();
+  });
+
   it('does not exist at all without a Gemini key', async () => {
     const reader = vi.fn(replying(RESULT_REPLY));
     const config = loadConfig({
@@ -417,10 +461,10 @@ describe('who may ask, and what is kept', () => {
     expect(() => appWith(replying(RESULT_REPLY), { GEMINI_API_KEY: '' })).toThrow(/GEMINI_API_KEY/);
   });
 
-  it('touches no database, and logs nothing of the document or the reply', async () => {
+  it('reads only the Terms record, writes nothing, and logs nothing of the document or the reply', async () => {
     const { app, logs } = appWith(replying(RESULT_REPLY));
     const response = await post(app, Buffer.from(CARD_PNG));
-    expect(response.status).toBe(200); // NO_DATABASE throws on any use
+    expect(response.status).toBe(200); // any other query throws
     const written = logs();
     expect(written).toContain(DOCUMENT_AI_ROUTES.extract); // the request itself is logged…
     for (const secret of ['BCS401', 'ALGORITHMS', 'VISVESVARAYA', INJECTION, 'test-key-not-real']) {

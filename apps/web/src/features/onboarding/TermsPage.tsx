@@ -8,9 +8,14 @@
  * it displayed, then RE-READS `/me` to confirm the server recorded it, and only
  * then moves on. If the POST or the verification fails, it says so and stays
  * put — it never claims an acceptance it could not confirm.
+ *
+ * AN ACCOUNT IS ASKED ONCE PER VERSION. Signed in, the account's own record is
+ * read first. If it already holds this version, a browser that was only here to
+ * be asked goes on to the app, and nothing is recorded again. If that cannot be
+ * found out, the Terms are shown: not knowing is never treated as accepted.
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CURRENT_TERMS, TERMS_ROUTES } from '@gradtools/shared-types';
 import { GradToolsLogo } from '../../brand/GradToolsLogo.js';
@@ -19,6 +24,7 @@ import { Card } from '../../components/ui/card.js';
 import { Callout } from '../../components/ui/feedback.js';
 import { Checkbox } from '../../components/ui/field.js';
 import { PageSkeleton } from '../../components/ui/skeleton.js';
+import { readAccountStatus } from '../../lib/account.js';
 import { authorizedFetch } from '../../lib/api.js';
 import { firstRunStep, markTermsAccepted } from '../../lib/first-run.js';
 import { useAuth } from '../auth/AuthContext.js';
@@ -31,9 +37,33 @@ export function TermsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // While the session is still restoring we wait rather than guess.
-  if (state.status === 'restoring') return <PageSkeleton label="Loading" />;
   const signedIn = adapter !== null && state.status === 'signed_in';
+  /** When this account accepted this version; null = it has not, or we could not tell. */
+  const [acceptedAt, setAcceptedAt] = useState<string | null | 'checking'>('checking');
+
+  useEffect(() => {
+    if (!signedIn) return;
+    let current = true;
+    setAcceptedAt('checking');
+    void readAccountStatus(adapter).then((account) => {
+      if (!current) return;
+      const accepted = account?.terms ?? null;
+      setAcceptedAt(accepted?.acceptedAt ?? null);
+      if (accepted === null) return;
+      const wasAsked = firstRunStep() === 'terms';
+      markTermsAccepted();
+      if (wasAsked) navigate('/', { replace: true });
+    });
+    return () => {
+      current = false;
+    };
+  }, [signedIn, adapter, navigate]);
+
+  // While the session or the account's record is still loading we wait rather than guess.
+  if (state.status === 'restoring' || (signedIn && acceptedAt === 'checking')) {
+    return <PageSkeleton label="Loading" />;
+  }
+  const alreadyAccepted = signedIn && acceptedAt !== null;
 
   const accept = async (): Promise<void> => {
     // Signed out (a new device): record it here and continue to Sign in.
@@ -58,13 +88,8 @@ export function TermsPage() {
         return;
       }
       // Verify the SERVER state rather than trusting the POST alone.
-      const me = await authorizedFetch(adapter, '/api/v1/me');
-      if (me === null || !me.ok) {
-        setError('We couldn’t confirm your acceptance. Please try again.');
-        return;
-      }
-      const body = (await me.json()) as { terms: { version: string } | null };
-      if (body.terms === null || body.terms.version !== CURRENT_TERMS.version) {
+      const account = await readAccountStatus(adapter);
+      if (account === null || account.terms === null) {
         setError('We couldn’t confirm your acceptance. Please try again.');
         return;
       }
@@ -111,46 +136,75 @@ export function TermsPage() {
           </Callout>
         )}
 
-        <div className="mt-5 flex items-start gap-3">
-          <Checkbox
-            id="accept-terms"
-            checked={agreed}
-            onCheckedChange={setAgreed}
-            label="I have read and agree to the Terms & Conditions"
-            disabled={busy}
-          />
-          <label htmlFor="accept-terms" className="text-[13px] leading-relaxed text-ink-2">
-            I have read and agree to the Terms &amp; Conditions.
-          </label>
-        </div>
+        {alreadyAccepted ? (
+          <p className="mt-5 text-[13px] text-ink-2">
+            Your account accepted this version on{' '}
+            {new Date(acceptedAt).toLocaleDateString('en-GB', {
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            })}
+            . You do not need to accept it again.{' '}
+            <Link to="/" className="font-medium text-accent-ink underline-offset-4 hover:underline">
+              Go to GradTools
+            </Link>
+          </p>
+        ) : (
+          <>
+            <div className="mt-5 flex items-start gap-3">
+              <Checkbox
+                id="accept-terms"
+                checked={agreed}
+                onCheckedChange={setAgreed}
+                label="I have read and agree to the Terms & Conditions"
+                disabled={busy}
+              />
+              <label htmlFor="accept-terms" className="text-[13px] leading-relaxed text-ink-2">
+                I have read and agree to the Terms &amp; Conditions.
+              </label>
+            </div>
 
-        <p className="mt-3 text-[12px] text-ink-3">
-          {signedIn
-            ? 'You are signed in, so this is recorded on your account with the version, date and time.'
-            : 'You are signed out, so this is saved in this browser only. Nothing is sent to our server or linked to an account.'}
-        </p>
+            <p className="mt-3 text-[12px] text-ink-3">
+              {signedIn
+                ? 'You are signed in, so this is recorded on your account with the version, date and time.'
+                : 'You are signed out, so this is saved in this browser only. Nothing is sent to our server or linked to an account.'}
+            </p>
+            {adapter !== null && !signedIn && (
+              <p className="mt-2 text-[12px] text-ink-3">
+                Already accepted these Terms with your account?{' '}
+                <Link
+                  to="/sign-in"
+                  className="font-medium text-accent-ink underline-offset-4 hover:underline"
+                >
+                  Sign in
+                </Link>{' '}
+                and we will check, so you are not asked again.
+              </p>
+            )}
 
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row-reverse">
-          <Button
-            variant="primary"
-            className="w-full sm:w-auto"
-            disabled={!agreed}
-            loading={busy}
-            onClick={() => void accept()}
-          >
-            {busy ? 'Recording…' : 'Accept & Continue'}
-          </Button>
-          {signedIn && (
-            <Button
-              variant="ghost"
-              className="w-full sm:w-auto"
-              disabled={busy}
-              onClick={() => void signOut()}
-            >
-              Sign out
-            </Button>
-          )}
-        </div>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row-reverse">
+              <Button
+                variant="primary"
+                className="w-full sm:w-auto"
+                disabled={!agreed}
+                loading={busy}
+                onClick={() => void accept()}
+              >
+                {busy ? 'Recording…' : 'Accept & Continue'}
+              </Button>
+              {signedIn && (
+                <Button
+                  variant="ghost"
+                  className="w-full sm:w-auto"
+                  disabled={busy}
+                  onClick={() => void signOut()}
+                >
+                  Sign out
+                </Button>
+              )}
+            </div>
+          </>
+        )}
       </Card>
     </div>
   );

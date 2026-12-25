@@ -8,6 +8,10 @@
  * The guard runs BEFORE the body is read, so an anonymous upload is refused
  * without being buffered.
  *
+ * SIGNED IN IS NOT ENOUGH. The account must have accepted the current Terms, and
+ * the request must say which AI notice the student agreed to. Both are checked
+ * before the document is read, so a refused one is never held in memory.
+ *
  * NOTHING IS KEPT. The body is the file's bytes (its declared type is ignored;
  * its signature decides). It is sent to the configured AI model inline,
  * the reply is validated and gated, and the review payload goes back to the
@@ -17,8 +21,13 @@
  */
 
 import express, { Router, type Request, type Response } from 'express';
-import { AI_DOCUMENT_MAX_BYTES, DOCUMENT_AI_ROUTES } from '@gradtools/shared-types';
-import { requireSession, type SessionSource } from '../auth/session.js';
+import {
+  AI_CONSENT_HEADER,
+  AI_DOCUMENT_MAX_BYTES,
+  AI_NOTICE_VERSION,
+  DOCUMENT_AI_ROUTES,
+} from '@gradtools/shared-types';
+import { requireSession, sessionOf, type Session, type SessionSource } from '../auth/session.js';
 import type { DocumentReader } from '../documents/gemini.js';
 import { DocumentReadError, readDocument, type ReadFailure } from '../documents/read.js';
 import { ApiError } from '../http/errors.js';
@@ -28,6 +37,8 @@ export interface DocumentRouterDeps {
   readonly verify: SessionSource;
   readonly reader: DocumentReader;
   readonly model: string;
+  /** Whether this account has a recorded acceptance of the current Terms. */
+  readonly termsAccepted: (session: Session) => Promise<boolean>;
 }
 
 const UNAVAILABLE = 'AI reading is temporarily unavailable. You can use Offline mode instead.';
@@ -78,6 +89,21 @@ export function createDocumentRouter(deps: DocumentRouterDeps): Router {
     // baseline, applied before auth so a flood cannot even reach verification.
     createDocumentLimiter(),
     guard,
+    async (req, _res, next) => {
+      if (req.get(AI_CONSENT_HEADER) !== AI_NOTICE_VERSION) {
+        throw new ApiError(
+          'VALIDATION_FAILED',
+          'Agree to the AI reading notice before sending a document.',
+        );
+      }
+      if (!(await deps.termsAccepted(sessionOf(req)))) {
+        throw new ApiError(
+          'VALIDATION_FAILED',
+          'Accept the current Terms before using AI reading.',
+        );
+      }
+      next();
+    },
     express.raw({ type: () => true, limit: AI_DOCUMENT_MAX_BYTES }),
     async (req: Request, res: Response) => {
       res.setHeader('Cache-Control', 'private, no-store');

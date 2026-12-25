@@ -335,7 +335,7 @@ user flow; each step is pass/fail.
 | 5 | Import a timetable (synthetic PDF) offline (AI off) | Parsed on device; nothing leaves the app |
 | 6 | Import a result card (synthetic PDF) offline | Rows parsed; conflicts/marks flagged in review |
 | 7 | Offline parser with the network disabled | Still reads a text-layer PDF; no request attempted |
-| 8 | Turn on "Read with AI"; import a synthetic image | Server extracts, or a fixed "temporarily unavailable / Offline mode" message when the free model is unavailable |
+| 8 | Accept the Terms on the account, turn on "Read with AI", agree to the notice; import a synthetic image | Server extracts, or a fixed "temporarily unavailable / Offline mode" message when the free model is unavailable |
 | 9 | Review → confirm | Nothing saved until confirm; on confirm the record appears |
 | 10 | Reload the dashboard | Saved results/timetable persist |
 | 11 | Open Announcements | Public feed loads; an external "Open the original" link is http(s) only |

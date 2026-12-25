@@ -19,6 +19,7 @@ import { parseScheme, schemePages, type ParsedScheme } from '@gradtools/vtu-cata
 import { coursesForBranch } from '@gradtools/vtu-catalogue/data';
 import { FileText, ImageIcon, RotateCcw, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { FileDropzone } from '../../components/forms/FileDropzone.js';
 import { ImportStepper, type ImportStep } from '../../components/forms/ImportStepper.js';
 import { Badge } from '../../components/ui/badge.js';
@@ -66,11 +67,9 @@ import { cn } from '../../lib/cn.js';
 import { newId } from '../../lib/id.js';
 import { OcrError, startOcr, type OcrSession } from '../../lib/ocr.js';
 import { aiResultToParsedCard, aiTimetableToParsed } from '../../domain/ai-import.js';
-import {
-  DocumentAiError,
-  documentAiAvailable,
-  readWithAi,
-} from '../../repositories/document-ai.js';
+import { DocumentAiError, readWithAi } from '../../repositories/document-ai.js';
+import { apiConfigured } from '../../repositories/reference.js';
+import { readAccountStatus } from '../../lib/account.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { SwitchRow } from '../../components/ui/field.js';
 import { PdfReadError } from '../../lib/pdf-text.js';
@@ -85,6 +84,7 @@ import {
   type FileReading,
   type Recognize,
 } from '../../lib/result-file.js';
+import { AiConsentDialog } from './AiConsentDialog.js';
 import { CalendarReview } from './CalendarReview.js';
 import { ExamReview } from './ExamReview.js';
 import { GradeCardReview } from './GradeCardReview.js';
@@ -268,8 +268,31 @@ export function DocumentImport({
 
   const [files, setFiles] = useState<readonly FileState[]>([]);
   const { adapter, state: authState } = useAuth();
-  const aiAvailable = documentAiAvailable(adapter !== null && authState.status === 'signed_in');
+  /*
+   * AI reading needs a server that has it, an account that has accepted the
+   * current Terms, and the student's agreement. Until the server confirms the
+   * first two it is not offered, and a different account starts from "off".
+   */
+  const account = authState.status === 'signed_in' ? authState.identity.userId : null;
+  const [ai, setAi] = useState<'absent' | 'needs_terms' | 'ready'>('absent');
   const [useAi, setUseAi] = useState(false);
+  const [askingConsent, setAskingConsent] = useState(false);
+  useEffect(() => {
+    let current = true;
+    setAi('absent');
+    setUseAi(false);
+    setAskingConsent(false);
+    if (account !== null && apiConfigured()) {
+      void readAccountStatus(adapter).then((status) => {
+        if (!current || status?.documentAi !== true) return;
+        setAi(status.terms === null ? 'needs_terms' : 'ready');
+      });
+    }
+    return () => {
+      current = false;
+    };
+  }, [account, adapter]);
+  const aiAvailable = ai === 'ready';
   const [saved, setSaved] = useState<readonly number[]>([]);
   /** The one engine, held from the moment it begins to start, so nothing starts a second. */
   const engine = useRef<{ stop: AbortController; ready: Promise<OcrSession> } | null>(null);
@@ -726,10 +749,31 @@ export function DocumentImport({
             title="Read with AI"
             description="Sends each photo you add (a PDF as a picture of its first page) to the GradTools server, which passes it to a third-party AI service to read. Off is Offline mode: GradTools reads it on this device and nothing leaves. Either way, nothing is saved until you confirm it."
             checked={useAi}
-            onCheckedChange={setUseAi}
+            onCheckedChange={(on) => (on ? setAskingConsent(true) : setUseAi(false))}
             disabled={busy}
           />
         </Card>
+      )}
+      {ai === 'needs_terms' && (
+        <Card className="px-5 py-4 text-[13px] text-ink-2">
+          Read with AI is off. To use it, first{' '}
+          <Link
+            to="/terms"
+            className="font-medium text-accent-ink underline-offset-4 hover:underline"
+          >
+            read and accept the current Terms
+          </Link>{' '}
+          with this account. Documents are read on this device until then.
+        </Card>
+      )}
+      {askingConsent && (
+        <AiConsentDialog
+          onAgree={() => {
+            setUseAi(true);
+            setAskingConsent(false);
+          }}
+          onClose={() => setAskingConsent(false)}
+        />
       )}
       <FileDropzone
         busy={busy}

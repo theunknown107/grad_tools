@@ -31,6 +31,8 @@ import {
   SUPPORT_ROUTES,
   OPERATOR_SUPPORT_ROUTES,
   TERMS_ROUTES,
+  AI_CONSENT_HEADER,
+  AI_NOTICE_VERSION,
   DOCUMENT_AI_ROUTES,
   errorResponseSchema,
   ruleSetQuerySchema,
@@ -202,7 +204,7 @@ export function buildOpenApiDocument(): Record<string, unknown> {
     security: bearer,
     responses: {
       '200': jsonResponse(
-        'Identity, profile, `onboarded`, `termsCurrentVersion`, and this account’s acceptance of it (or null).',
+        'Identity, profile, `onboarded`, `termsCurrentVersion`, this account’s acceptance of it (or null), and whether AI document reading is configured (`documentAi`).',
       ),
       ...authedErrors,
     },
@@ -298,6 +300,16 @@ export function buildOpenApiDocument(): Record<string, unknown> {
         },
       },
     },
+    parameters: [
+      {
+        name: AI_CONSENT_HEADER,
+        in: 'header',
+        required: true,
+        description:
+          'The version of the AI notice the student agreed to. The account must also have accepted the current Terms.',
+        schema: { type: 'string', enum: [AI_NOTICE_VERSION] },
+      },
+    ],
     responses: {
       '200': jsonResponse('The extracted, review-ready result.', aiReviewSchema),
       '413': errorRef,

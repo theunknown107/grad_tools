@@ -196,7 +196,8 @@ export function applyPushOutcomes(
       collection: outcome.collection,
       reason: outcome.reason ?? 'This record changed somewhere else.',
       local: byId.get(outcome.id)?.data ?? null,
-      server: outcome.server?.data ?? null,
+      // A deleted record has no content left to compare with.
+      server: outcome.server?.deletedAt === null ? outcome.server.data : null,
     });
   }
 

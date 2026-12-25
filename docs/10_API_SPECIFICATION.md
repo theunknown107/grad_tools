@@ -666,7 +666,7 @@ no surface to attack.**
 |---|---|
 | `GET /api/v1/me` | The signed-in identity and their profile, or `onboarded: false` |
 | `PUT /api/v1/me/profile` | Create or update. `baseRevision` mismatch → **409** with the server's version |
-| `GET /api/v1/me/sync?since=` | Everything changed since a cursor, **tombstones included** |
+| `GET /api/v1/me/sync?since=` | Everything changed since a cursor, **deletions included**, each as an id with `deletedAt` and empty `data` |
 | `POST /api/v1/me/sync` | Push local changes. One outcome per record |
 | `GET /api/v1/me/export` | Everything the cloud holds for this student (M9 §35) |
 | `DELETE /api/v1/me` | Delete the account and all of it (M9 §34) |
@@ -730,6 +730,17 @@ answers identically.
 
 The outcome is `applied`, because it is — the cloud now matches what the device
 asked for, and that is what makes the client stop tracking it.
+
+### Deleting a record that did sync
+
+The row is deleted in the same transaction that writes its line in
+`record_tombstones` (Supabase 0015). A result's subject rows go with it, and each
+gets its own line. The row is locked first, so an edit and a deletion arriving
+together take turns and exactly one of them applies.
+
+A deleted id is never accepted again. A push for it returns `conflict` with
+`deletedAt` set and empty `data`, whatever `baseRevision` it names. Repeating the
+deletion returns `applied` with the original time.
 
 ### One rejected record no longer takes the push with it
 

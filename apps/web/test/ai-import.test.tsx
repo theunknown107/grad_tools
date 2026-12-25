@@ -9,7 +9,13 @@ import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AiResultCard, AiReview, AiTimetable } from '@gradtools/shared-types';
-import { AI_DOCUMENT_MAX_BYTES } from '@gradtools/shared-types';
+import {
+  AI_CONSENT_HEADER,
+  AI_DOCUMENT_MAX_BYTES,
+  AI_NOTICE,
+  AI_NOTICE_VERSION,
+  CURRENT_TERMS,
+} from '@gradtools/shared-types';
 import {
   AI_SOURCE_PREFIX,
   aiResultToParsedCard,
@@ -185,12 +191,26 @@ function review(over: Partial<AiReview>): AiReview {
   };
 }
 
-function serve(reply: AiReview | null) {
+const ACCOUNT = {
+  terms: { version: CURRENT_TERMS.version, acceptedAt: '2026-01-01T00:00:00.000Z' },
+  documentAi: true,
+};
+
+/** Reads the notice, ticks the box and turns AI reading on, as a student would. */
+async function turnOnAi() {
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('switch', { name: /read with ai/i }));
+  await user.click(await screen.findByRole('checkbox', { name: /i agree/i }));
+  await user.click(screen.getByRole('button', { name: 'Turn on Read with AI' }));
+}
+
+function serve(reply: AiReview | null, account: unknown = ACCOUNT) {
   const calls: { url: string; init?: RequestInit | undefined }[] = [];
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       calls.push({ url: String(url), init });
+      if (String(url).endsWith('/api/v1/me')) return Response.json(account);
       if (String(url).endsWith('/api/v1/me/documents/extract') && reply !== null) {
         return new Response(JSON.stringify(reply), { status: 200 });
       }
@@ -251,16 +271,66 @@ describe('reading with AI', () => {
     });
   });
 
+  it('stays off until the notice is agreed to, and says what a page can reveal', async () => {
+    const calls = serve(review({}));
+    renderImport(true);
+    const user = userEvent.setup();
+    const toggle = await screen.findByRole('switch', { name: /read with ai/i });
+    await user.click(toggle);
+
+    const dialog = await screen.findByRole('dialog', { name: /send documents to an AI service/i });
+    for (const paragraph of AI_NOTICE) expect(dialog.textContent).toContain(paragraph);
+    expect(dialog.textContent).toMatch(/OpenRouter.*name, University Seat Number.*marks/s);
+    const agree = screen.getByRole('button', { name: 'Turn on Read with AI' });
+    expect(agree.hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('checkbox').getAttribute('aria-checked')).toBe('false');
+
+    // Ticking and then backing out is not agreement.
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Keep it off' }));
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    await addPhoto();
+    expect(calls.some((call) => call.url.includes('/documents/extract'))).toBe(false);
+
+    // Turning it off withdraws: the next time, the notice is asked again.
+    await turnOnAi();
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    await user.click(toggle);
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    await user.click(toggle);
+    expect((await screen.findByRole('checkbox')).getAttribute('aria-checked')).toBe('false');
+  });
+
+  it.each([
+    ['the server has no AI reader', { ...ACCOUNT, documentAi: false }],
+    ['the server does not say', { terms: ACCOUNT.terms }],
+  ])('is not offered when %s', async (_why, account) => {
+    const calls = serve(null, account);
+    renderImport(true);
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/api/v1/me'))).toBe(true));
+    await screen.findByText(/drag a document here/i);
+    expect(screen.queryByRole('switch', { name: /read with ai/i })).toBeNull();
+  });
+
+  it('points an account without accepted Terms to them, and offers no switch', async () => {
+    serve(null, { ...ACCOUNT, terms: null });
+    renderImport(true);
+    const link = await screen.findByRole('link', { name: /accept the current Terms/i });
+    expect(link.getAttribute('href')).toBe('/terms');
+    expect(screen.queryByRole('switch', { name: /read with ai/i })).toBeNull();
+  });
+
   it('sends the file with the session, lands in review, and saves only on confirm', async () => {
     // One course of the student's own scheme (a mismatched one blocks saving, by design).
     const calls = serve(review({ resultCard: { ...CARD, courses: [CARD.courses[0]!] } }));
     const peek = renderImport(true);
-    await userEvent.setup().click(await screen.findByRole('switch', { name: /read with ai/i }));
+    await turnOnAi();
     await addPhoto();
 
     expect(await screen.findByText(/rows · read by AI/i)).toBeTruthy();
     const sent = calls.find((call) => call.url.endsWith('/api/v1/me/documents/extract'));
     expect(new Headers(sent?.init?.headers).get('Authorization')).toBe('Bearer synthetic-token');
+    expect(new Headers(sent?.init?.headers).get(AI_CONSENT_HEADER)).toBe(AI_NOTICE_VERSION);
     // Reviewed, not saved: nothing is recorded until the student confirms.
     expect(screen.queryByText(/data confirmed and recorded/i)).toBeNull();
 
@@ -285,7 +355,7 @@ describe('reading with AI', () => {
       }),
     );
     const peek = renderImport(true);
-    await userEvent.setup().click(await screen.findByRole('switch', { name: /read with ai/i }));
+    await turnOnAi();
     await addPhoto();
     expect(
       await screen.findByText(/could not recognise this as a VTU result card/i, {
@@ -306,9 +376,11 @@ describe('reading with AI', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) =>
-        String(url).endsWith('/api/v1/me/documents/extract')
-          ? new Response(JSON.stringify({ error: { message: 'busy' } }), { status: 503 })
-          : new Response('{}', { status: 404 }),
+        String(url).endsWith('/api/v1/me')
+          ? Response.json(ACCOUNT)
+          : String(url).endsWith('/api/v1/me/documents/extract')
+            ? new Response(JSON.stringify({ error: { message: 'busy' } }), { status: 503 })
+            : new Response('{}', { status: 404 }),
       ),
     );
     // A digital PDF whose text the deterministic parser reads into a result card.
@@ -327,7 +399,7 @@ describe('reading with AI', () => {
     });
 
     renderImport(true);
-    await userEvent.setup().click(await screen.findByRole('switch', { name: /read with ai/i }));
+    await turnOnAi();
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     const pdf = new File([new TextEncoder().encode('%PDF-1.7')], 'card.pdf', {
       type: 'application/pdf',

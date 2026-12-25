@@ -626,8 +626,9 @@ four courses and zero wrong values.
 
 ## 13.29 AI document reading (Gemini) — Phase 1 prototype
 
-**What leaves the device, and when.** Only when a signed-in student turns on
-"Read with AI" and adds a PDF or photo: that one file goes to the GradTools
+**What leaves the device, and when.** Only when a signed-in student, whose
+account has accepted the current Terms, reads the AI notice, agrees to it, and
+adds a PDF or photo: that one file goes to the GradTools
 API (`POST /api/v1/me/documents/extract`), which sends it to the configured
 Gemini model and returns what the model read. With the switch off — the default
 — nothing leaves the device, exactly as before. Saved HTML pages never go to
@@ -642,6 +643,8 @@ that the model cannot be misled by a document.
 | Boundary | Control |
 |---|---|
 | Who may ask | The existing Supabase session guard (`requireSession`), which runs before the body is read. Mounted only where the student cloud and a Gemini key are configured; there is no anonymous or development bypass |
+| Terms and agreement | Checked before the body is read. The account needs a recorded acceptance of the current Terms, and the request must carry `X-GradTools-AI-Consent` with the version of the notice shown. The app asks each time the option is turned on and remembers nothing. The header proves which notice the app showed, not that a person read it |
+| Whether it is offered | `GET /api/v1/me` returns `documentAi`. No AI key, no accepted Terms, or no answer from the server: no switch |
 | What is sent | The file as inline data (no Files API object), after a signature check (PDF/JPEG/PNG/WebP, ≤ 8MB). The declared content type is ignored |
 | What the model can do | Nothing but answer: a fixed system instruction, one fixed text turn, a response JSON schema. No tools, functions, search, code execution or URL context. Document text is never placed in the instruction |
 | Prompt injection | The instruction tells the model the file is data; more importantly, obeying an injected instruction gains nothing — there is no capability to use and no free-text channel back to the app |
