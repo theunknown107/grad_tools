@@ -15,6 +15,14 @@ export default defineConfig({
     include: ['test/**/*.test.{ts,tsx}'],
     environment: 'jsdom',
     globals: false,
+    // NODE'S OWN `localStorage` OFF. From Node 25 the runtime has a global
+    // `localStorage`, and from 26 reading it without `--localstorage-file`
+    // throws; it shadows jsdom's, so `window.localStorage` was undefined in
+    // every jsdom test on Node 26. The flag leaves jsdom's in place; Node 22
+    // accepts it as a no-op. Set here because Vitest 4 does not pass the root
+    // config's execArgv down to a project.
+    // test/setup.ts fails the run if jsdom's storage is shadowed.
+    execArgv: ['--no-experimental-webstorage'],
     /*
      * userEvent drives real DOM events one at a time; a form with several
      * selects legitimately exceeds the 5s default in jsdom.
