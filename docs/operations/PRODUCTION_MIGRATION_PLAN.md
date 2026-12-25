@@ -10,7 +10,7 @@ Read on 2026-12-25, without changing anything:
 
 - The website is `dpl_xttK6VP7CF1NxDaAjuhiQjYDbM64`, commit `2580fec`. It has no API and keeps records on the device.
 - One old sign-in account and no student rows.
-- Supabase migrations 0010 to 0014 are missing. So is 0015, which exists only on the branch `draft/terms-and-privacy` and has not been applied to staging either.
+- Supabase migrations 0010 to 0014 are missing. So is 0015, which exists only on the branch `draft/terms-and-privacy` and was applied to staging on 2026-12-26.
 - There is no reference schema and no `gradtools_reference` role.
 
 ## Before starting

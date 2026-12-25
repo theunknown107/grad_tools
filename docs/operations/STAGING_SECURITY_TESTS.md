@@ -42,10 +42,23 @@ repeated on staging, again rolled back:
 
 ## Change 0015 and the four privacy changes
 
-Branch `draft/terms-and-privacy`, 2026-12-25. **Not yet tested on a live Preview.** The branch has never
-been pushed, so no Preview runs it, and staging does not have migration 0015.
+Branch `draft/terms-and-privacy`. A Preview runs `6c938fb`, and 0015 was applied to staging on 2026-12-26.
+**Signed-in use of that Preview is not tested yet.**
 
-### On the staging database
+### Applied to staging, 2026-12-26
+
+Before: project `grad-tools-staging`, 0001 to 0014 recorded, 0 rows to erase, checksum equal to the
+rehearsed file. After:
+
+- 0015 is recorded once, with the same checksum. Columns, constraints, policies and indexes equal those of
+  a local database built from the files.
+- The 3 accounts and 3 acceptances are unchanged. There are no markers, because nothing was erased.
+- With made-up students, using the API's own queries, then rolled back: all seven record types were
+  written, pulled, deleted, and left one marker each. Another student could not read, change, delete,
+  attach to or forge any of them.
+- The API's tests pass on a local database with the same structure: 978.
+
+### Rehearsals on the staging database
 
 One statement applied 0015, tested it with made-up accounts, undid it, applied it again, and ended in a
 deliberate error so that PostgreSQL discarded everything. Read afterwards: 3 accounts, 3 Terms
@@ -119,8 +132,8 @@ The real API and PostgreSQL, over HTTP, with made-up accounts. Devices use the w
 
 ### Still needed for a live result
 
-Each needs the owner's approval: push the branch as a Preview, apply 0015 to staging, and let a signed-in
-test account accept the draft Terms. Syncing and AI reading both require that acceptance.
+A person signed in to the Preview. Export and "Terms not accepted" can be checked then. Syncing and AI
+reading also need a test account that has accepted the draft Terms, which needs the owner's approval.
 
 ## Open findings
 
