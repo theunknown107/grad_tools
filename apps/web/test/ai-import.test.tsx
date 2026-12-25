@@ -9,6 +9,7 @@ import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AiResultCard, AiReview, AiTimetable } from '@gradtools/shared-types';
+import { AI_DOCUMENT_MAX_BYTES } from '@gradtools/shared-types';
 import {
   AI_SOURCE_PREFIX,
   aiResultToParsedCard,
@@ -360,5 +361,34 @@ describe('a PDF read with AI', () => {
     await readWithAi(pdf, 'synthetic-token');
     const sent = calls.find((call) => call.url.endsWith('/api/v1/me/documents/extract'));
     expect(sent?.init?.body).toBe(renderedPage);
+  });
+});
+
+describe('a photo larger than the server accepts', () => {
+  const small = new Blob(['smaller'], { type: 'image/jpeg' });
+  const upload = async (bytes: number): Promise<unknown> => {
+    const calls = serve(review({}));
+    await readWithAi(
+      new File([new Uint8Array(bytes)], 'card.jpg', { type: 'image/jpeg' }),
+      'synthetic-token',
+    );
+    return calls.find((call) => call.url.endsWith('/api/v1/me/documents/extract'))?.init?.body;
+  };
+
+  it('is resized on the device; a smaller one is sent as it is', async () => {
+    const drawn: number[] = [];
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => ({ width: 4800, height: 3600, close: () => undefined })),
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: (_image: unknown, ...size: number[]) => drawn.push(...size),
+    } as unknown as null);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => done(small));
+
+    expect(await upload(AI_DOCUMENT_MAX_BYTES + 1)).toBe(small);
+    expect(drawn).toEqual([0, 0, 2400, 1800]);
+    expect(await upload(AI_DOCUMENT_MAX_BYTES)).toBeInstanceOf(File);
+    vi.restoreAllMocks();
   });
 });

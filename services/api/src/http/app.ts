@@ -124,7 +124,16 @@ export function createApp(
     /** A stand-in for the Gemini reader, for tests. The route still needs GEMINI_API_KEY. */
     readonly documentReader?: DocumentReader;
   },
+  /** What the host cannot do. A long-lived server (the default) can do all of it. */
+  host: {
+    /** `false`: nothing holds a `LISTEN`, and the stream route answers 204. */
+    readonly realtime?: boolean;
+    readonly cloudPoolMax?: number;
+    /** Keeps work alive after the response where the host would freeze it (`waitUntil`). */
+    readonly background?: (work: Promise<unknown>) => void;
+  } = {},
 ): Express {
+  const background = host.background ?? ((work: Promise<unknown>): void => void work);
   const app = express();
 
   // Express advertises itself by default; there is no reason to tell an
@@ -341,7 +350,7 @@ export function createApp(
       ? undefined
       : clerkKeys !== undefined
         ? (() => {
-            const cloudSql = createCloudClient({ url: cloudDbUrl });
+            const cloudSql = createCloudClient({ url: cloudDbUrl, max: host.cloudPoolMax });
             return {
               sql: cloudSql,
               verify: clerkAuthenticator,
@@ -361,7 +370,7 @@ export function createApp(
           })()
         : config.SUPABASE_URL !== undefined
           ? (() => {
-              const cloudSql = createCloudClient({ url: cloudDbUrl });
+              const cloudSql = createCloudClient({ url: cloudDbUrl, max: host.cloudPoolMax });
               return {
                 sql: cloudSql,
                 verify: createVerifier(authConfigFor(config.SUPABASE_URL)),
@@ -438,6 +447,7 @@ export function createApp(
       createStudentRouter({
         cloud: student.sql,
         verify: student.verify,
+        realtime: host.realtime,
         ...(deleteStudentAccount === undefined ? {} : { deleteAccount: deleteStudentAccount }),
       }),
     );
@@ -462,9 +472,11 @@ export function createApp(
      * deployment that refused to boot over a doorbell would be trading a real
      * outage for a cosmetic one (§25, §110).
      */
-    void startListening(student.sql).catch(() => {
-      /* Delivery is degraded; the notifications themselves are unaffected. */
-    });
+    if (host.realtime !== false) {
+      void startListening(student.sql).catch(() => {
+        /* Delivery is degraded; the notifications themselves are unaffected. */
+      });
+    }
   }
 
   app.use(createReferenceRouter(sql));
@@ -492,41 +504,45 @@ export function createApp(
     recordFault(ctx) {
       const incidentId = newIncidentId();
       if (!withinBudget()) return incidentId;
-      void recordEventSafe(
-        sql,
-        {
-          eventType: 'API_5XX',
-          severity: 'error',
-          incidentId,
-          subject: ctx.subject,
-          requestId: ctx.requestId,
-          route: ctx.route,
-          httpStatus: ctx.httpStatus,
-          errorCode: 'INTERNAL_ERROR',
-          platform: ctx.platform,
-          appVersion: ctx.appVersion,
-          metadata: { reference: ctx.reference },
-        },
-        logger,
+      background(
+        recordEventSafe(
+          sql,
+          {
+            eventType: 'API_5XX',
+            severity: 'error',
+            incidentId,
+            subject: ctx.subject,
+            requestId: ctx.requestId,
+            route: ctx.route,
+            httpStatus: ctx.httpStatus,
+            errorCode: 'INTERNAL_ERROR',
+            platform: ctx.platform,
+            appVersion: ctx.appVersion,
+            metadata: { reference: ctx.reference },
+          },
+          logger,
+        ),
       );
       return incidentId;
     },
     recordSecurity(ctx) {
       if (!withinBudget()) return;
-      void recordEventSafe(
-        sql,
-        {
-          eventType: 'RATE_LIMIT_TRIGGERED',
-          severity: 'security',
-          subject: ctx.subject,
-          requestId: ctx.requestId,
-          route: ctx.route,
-          httpStatus: ctx.httpStatus,
-          errorCode: 'RATE_LIMITED',
-          platform: ctx.platform,
-          appVersion: ctx.appVersion,
-        },
-        logger,
+      background(
+        recordEventSafe(
+          sql,
+          {
+            eventType: 'RATE_LIMIT_TRIGGERED',
+            severity: 'security',
+            subject: ctx.subject,
+            requestId: ctx.requestId,
+            route: ctx.route,
+            httpStatus: ctx.httpStatus,
+            errorCode: 'RATE_LIMITED',
+            platform: ctx.platform,
+            appVersion: ctx.appVersion,
+          },
+          logger,
+        ),
       );
     },
   };

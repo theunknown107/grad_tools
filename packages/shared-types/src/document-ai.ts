@@ -31,8 +31,8 @@ export const AI_DOCUMENT_MIME_TYPES = [
 ] as const;
 export type AiDocumentMimeType = (typeof AI_DOCUMENT_MIME_TYPES)[number];
 
-/** A result card or a timetable is a few megabytes at most. */
-export const AI_DOCUMENT_MAX_BYTES = 8 * 1024 * 1024;
+/** Under the 4.5 MB a Vercel Function accepts. The app shrinks a larger photo first. */
+export const AI_DOCUMENT_MAX_BYTES = 4 * 1024 * 1024;
 
 export const DOCUMENT_AI_ROUTES = {
   extract: '/api/v1/me/documents/extract',

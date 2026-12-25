@@ -49,7 +49,7 @@ export interface CloudClientOptions {
   /** A non-bypassrls login role's connection string (`authenticator` or a
    *  dedicated role granted `authenticated`). Never `postgres`/`service_role`. */
   readonly url: string;
-  readonly max?: number;
+  readonly max?: number | undefined;
 }
 
 export function createCloudClient(options: CloudClientOptions): Sql {
