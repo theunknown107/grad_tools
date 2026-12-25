@@ -2,13 +2,16 @@
 
 For the person running it. Windows PowerShell, about five minutes, ₹0.
 
+> **Done on 2026-12-25.** 20 migrations applied, seed counts and every check as shown below: 30 tables,
+> 87 indexes, 237 constraints. A second run applied 0. The student tables, their policies and their
+> columns were identical before and after. Running the steps again is safe and changes nothing.
+
 This fills the empty `gradtools_reference` schema in the Supabase project `grad-tools-staging`
 (`rfemmvantfiumeexzags`) with 20 migrations and the seeded VTU reference data. It holds no student
 data. Production (`grad_tools`) is refused by name at every step.
 
 Rehearsed on 2026-12-24 against local PostgreSQL 18 with a role restricted the same way
-(no superuser, no `CREATE` on `public`, `search_path = gradtools_reference, extensions`). The
-expected output below is from that rehearsal. It has **not** been run against staging.
+(no superuser, no `CREATE` on `public`, `search_path = gradtools_reference, extensions`).
 
 ## What runs
 
@@ -22,7 +25,7 @@ expected output below is from that rehearsal. It has **not** been run against st
 | Environment needed | `DATABASE_URL` only                                                                                          |
 | Extension needed   | `pgcrypto`, already installed in staging                                                                     |
 
-The student tables in `public` (11 of them, all empty) are a separate set, already in place, and are not touched.
+The student tables in `public` (11 of them) are a separate set, already in place, and are not touched.
 
 ## 1. Open PowerShell and define the runner
 
@@ -112,25 +115,10 @@ PASS  subjects: 57 rows
 PASS  sources: 9 rows
 ```
 
-The constraint total can differ between PostgreSQL 17 (staging) and 18 (rehearsal). The `PASS` lines must not.
-
 ## 6. Connect the API
 
-The API on Vercel uses the same role through port **6543**. This puts the string on the clipboard with
-that port, without showing it:
-
-```powershell
-Set-Clipboard -Value ((Get-Content -LiteralPath $secret -Raw).Trim() -replace ':5432/', ':6543/')
-```
-
-Paste it into Vercel as `GRADTOOLS_REFERENCE_DB_URL`, **Preview only**, marked Sensitive, then clear the
-clipboard (and its history if you use Win+V):
-
-```powershell
-Set-Clipboard -Value ' '
-```
-
-The other variables, the deployment and the checks are in the
+Run `node services/api/scripts/set-preview-secrets.mjs`. It stores the string in Vercel's Preview scope
+with port **6543**, without showing it. See the
 [cutover runbook](../architecture/MIGRATION_RUNBOOK.md), steps 2 to 4.
 
 ## If something goes wrong

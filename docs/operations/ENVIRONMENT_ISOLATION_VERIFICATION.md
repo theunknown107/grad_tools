@@ -1,7 +1,57 @@
-# Environment isolation: what changed and how it was checked
+# Environment isolation: production and Preview
 
-> A record of 2026-12-24, before the API moved to Vercel. The rules now enforced in code are in the
-> [target architecture](../architecture/TARGET_ARCHITECTURE.md); the Render rows go away with step 5 of the runbook.
+Checked on 2026-12-25. No secret value appears here; project references and web addresses are public.
+
+| | Production | Preview |
+| --- | --- | --- |
+| Website | `dpl_FoR19rjr494stRLwLxPhgjRYxLDh`, unchanged since 2026-11-22 | `dpl_4VFno4NmadwdskYCtN2pcE3EK5RZ`, behind Vercel login |
+| API | None | Same deployment and address, region `bom1`. Answers 503 until its secrets are set |
+| Supabase | `pvlplnasgufkedpozfhp` (`grad_tools`) | `rfemmvantfiumeexzags` (`grad-tools-staging`) |
+| Clerk | None configured | Development instance, `pk_test_` key |
+| Database credentials the API reads | None set | None set yet. Three to add, staging only |
+
+The API refuses to start if a Preview is given the production project or a live Clerk key, and
+the reverse. That rule is in `services/api/src/vercel.ts` and has tests.
+
+## Variables, by name and scope
+
+| Scope | Names |
+| --- | --- |
+| Production only | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` |
+| Preview only | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_CLERK_PUBLISHABLE_KEY`, `VITE_API_URL` (names Render; builds ignore it) |
+| Preview, still to add | `GRADTOOLS_REFERENCE_DB_URL`, `SUPABASE_DB_URL`, `CLERK_SECRET_KEY` |
+| All three scopes | 18 variables from an unused Neon integration. See "Found, not changed" below |
+
+## Checked on the live Preview
+
+| Check | Result |
+| --- | --- |
+| Client scripts (60 files, 8.3 MB) contain the production project, Render, a database string or a secret key | None found |
+| The page may contact | Itself, staging Supabase and the development Clerk instance |
+| `frame-ancestors 'none'` | Present |
+| API without its secrets | 503 on every route. The response names nothing; the private log names the missing variable |
+| Visitor without a Vercel login | Sent to the Vercel login page |
+| Health, reference data, sign-in, 401s, two-account separation | **Not possible until the three secrets are set** |
+
+## Old Previews that still name production
+
+55 Previews, created from 2026-11-26 to 2026-12-18, were built before Preview moved to staging. Six
+across that range were opened (`8vnwr8y23`, `hcu19dl34`, `jfudniltg`, `b1ufpofhd`, `c2w6k51cy`,
+`ha4oe5rn9`), and all six carry the production project's address. The other 49 were built with the same
+setting and were not opened one by one.
+
+What they expose: the production address and its public key, the same two values the public production
+website already shows. They hold no password. Row-level security protects the tables, and every one of
+these Previews is behind the Vercel login. The risk is a tester using one by mistake and writing
+to production. Deleting them needs the owner's approval; none has been deleted.
+
+Every Preview created before 2026-12-24 is in this group. The five created since then are not.
+
+---
+
+# Record of 2026-12-24
+
+The change that moved Preview to staging, before the API moved to Vercel.
 
 2026-12-24. No secret value appears here. Project references and URLs are public.
 
