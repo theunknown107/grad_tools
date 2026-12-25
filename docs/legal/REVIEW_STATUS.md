@@ -75,7 +75,11 @@ Three accounts hold one acceptance each, all of version 1.0.0. None counts for a
 
 **What the evidence supports.** Every version of the code was searched, in every branch. One place in the app sends an acceptance: the button on the Terms page, which works only after the box is ticked. The box starts empty. No sign-in step, database rule, script or test tool writes one to staging. For A and B, equal times mean the acceptance was the account's first request, which fits signing up and then pressing the button.
 
-**What it cannot show.** The record holds an account, a version and a time. It does not show who pressed the button. The hosting plan keeps server logs for one hour, so none cover that time, and Clerk's own event history has not been checked. Only the person who created the accounts can confirm it. Until they do, treat the origin of A and B as unconfirmed. The rows have not been changed.
+**What Clerk's history adds.** Read on 2026-12-25, changing nothing. Accounts A and B were made through the ordinary sign-up page in a desktop browser, with the bot check passed, and not by an administrator or an API call. The acceptances came about 7 and 6 seconds after each first session began. Clerk keeps this history for 7 days, so it does not cover the first account.
+
+**What none of it can show.** Who ticked the box, or whether the Terms were read. The person who created the accounts cannot confirm it either.
+
+**Status of A and B: provenance unverified.** Do not use either 1.0.0 record as evidence of consent. The rows have not been created, changed or deleted by this review. The first test account's origin has not been checked.
 
 ## Browser-local and account acceptance
 

@@ -186,7 +186,8 @@ export function applyPushOutcomes(
       records[outcome.id] = {
         collection: outcome.collection,
         revision: outcome.server.revision,
-        fingerprint: fingerprint(outcome.server.data),
+        // What was SENT: a value the cloud rounds is not an edit made here.
+        fingerprint: fingerprint(byId.get(outcome.id)?.data ?? outcome.server.data),
       };
       continue;
     }
@@ -251,6 +252,19 @@ export function planPull(
     const here = byId.get(record.id);
     const changedHere =
       here !== undefined && meta !== undefined && fingerprint(here.data) !== meta.fingerprint;
+
+    /*
+     * Already agreed. Pulls overlap, so a record can arrive again unchanged;
+     * whatever differs here is a local edit, not a disagreement. The content is
+     * compared too: a restored database can reuse a revision number.
+     */
+    if (
+      here !== undefined &&
+      record.revision === meta?.revision &&
+      fingerprint(record.data) === meta.fingerprint
+    ) {
+      continue;
+    }
 
     if (record.deletedAt !== null) {
       /*

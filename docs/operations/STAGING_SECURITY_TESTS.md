@@ -1,6 +1,6 @@
 # Staging security tests
 
-Two test accounts on the live Preview, with made-up records only. Production is not involved.
+Made-up records only. Production is not involved. Each section says what ran on staging and what ran only on a local database.
 
 ## Change 0014: a record belongs to the same student as its profile
 
@@ -39,6 +39,62 @@ repeated on staging, again rolled back:
 | Read another student's row by its id | Nothing returned, 7 of 7 |
 | Change or delete another student's row by its id | No rows affected, 14 of 14 |
 | Delete one account | All its rows go; the other student's stay |
+
+## Change 0015 and the four privacy changes
+
+Branch `draft/terms-and-privacy`, 2026-12-25. **Not yet tested on a live Preview.** The branch has never
+been pushed, so no Preview runs it, and staging does not have migration 0015.
+
+### On the staging database
+
+One statement applied 0015, tested it with made-up accounts, undid it, applied it again, and ended in a
+deliberate error so that PostgreSQL discarded everything. Read afterwards: 3 accounts, 3 Terms
+acceptances (all 1.0.0), no student rows, no `record_tombstones` table. The same as before.
+
+| Check on staging | Result |
+| --- | --- |
+| Rows 0015 would erase today | 0, in all seven tables |
+| Made-up hidden result with two subjects, and one hidden attendance row | All 4 erased, 4 lines written, the visible row kept |
+| Hiding a row instead of deleting it | Refused |
+| Student deletes their own record | Erased; the line is there for other devices to read |
+| Another student reads or deletes that record, or forges a line for it | Nothing returned, no rows affected, refused |
+| A student removes a deletion line; the public role reads the table | Refused; no permission |
+| Account deleted | Its lines go with it |
+| Undo, then apply again | Both work. Erased rows do not come back |
+| Inactive for 12 months | Real accounts: 0 of 3. A made-up 30-month-old account was found. This used the audit's rules in SQL, not the script itself |
+| Duplicate acceptances | None. The key is (account, version), and the app's role can only read and insert |
+
+### Only on a local database
+
+The real API and PostgreSQL, over HTTP, with made-up accounts. Devices use the web app's own sync rules.
+
+| Check | Result |
+| --- | --- |
+| Deletion reaches a second device, a device offline through several syncs, and never appears on a new one | Pass |
+| Stale device with an offline edit of a deleted record | Not uploaded. The edit stays on that device and the student is told |
+| Device that lost its sync history | Its old copy is refused |
+| Both devices delete the same record offline | Settles, one line |
+| Deletion still being saved while another device syncs | Reaches it at the next sync, after the fix below |
+| AI reading without agreement or without accepted Terms | Refused by the server; the app asks first. Tested with a stand-in database and AI service |
+| Account that accepted the current Terms | Recognised from the server, not asked again |
+| Ten acceptances at once | One row, first time kept |
+| Acceptance of 1.0.0 | Does not count, and is not changed |
+| Inactive-account audit script | Reports, changes nothing |
+
+### Found by these tests, and fixed
+
+1. **Every first sync could report a false conflict.** Dates, times and marks came back in the
+   database's format (`09:00:00` for `09:00`, the text `"8.50"` for 8.5). The device took its own record
+   for someone else's change, and a second device stored marks as text. Older than this branch.
+2. **A change could be missed for good** if it was still being saved while another device synced. Each
+   sync now looks back two minutes further, the longest a request may run.
+3. **0015 could erase a row without leaving a line, or stop,** if a row was hidden while it ran. It now
+   locks the tables first.
+
+### Still needed for a live result
+
+Each needs the owner's approval: push the branch as a Preview, apply 0015 to staging, and let a signed-in
+test account accept the draft Terms. Syncing and AI reading both require that acceptance.
 
 ## Open findings
 

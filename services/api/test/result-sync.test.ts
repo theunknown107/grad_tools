@@ -182,7 +182,7 @@ describeDb('results and their subjects', () => {
 
       const result = pulled.find((record) => record.id === resultId);
       expect(result?.collection).toBe('results');
-      expect(result?.data.sgpaAsserted).toBe('8.50');
+      expect(result?.data.sgpaAsserted).toBe(8.5);
 
       const pulledSubjects = pulled.filter((record) => record.collection === 'resultSubjects');
       expect(pulledSubjects).toHaveLength(3);
