@@ -8,7 +8,7 @@ Supabase project `grad_tools` (`pvlplnasgufkedpozfhp`), Clerk for sign-in.
 
 Read on 2026-12-25, without changing anything:
 
-- The website is `dpl_FoR19rjr494stRLwLxPhgjRYxLDh`. It has no API and keeps records on the device.
+- The website is `dpl_xttK6VP7CF1NxDaAjuhiQjYDbM64`, commit `2580fec`. It has no API and keeps records on the device.
 - One old sign-in account and no student rows.
 - Supabase migrations 0010 to 0014 are missing.
 - There is no reference schema and no `gradtools_reference` role.
@@ -30,10 +30,10 @@ Read on 2026-12-25, without changing anything:
 | 1 | Back up with `tools/database-ops/backup.sh` | It restores into a throwaway database | Nothing changed |
 | 2 | Create the role and schema `gradtools_reference`, as on staging | The role is not a superuser and cannot bypass row security | Drop both; they are empty |
 | 3 | Load the reference data with the same 20 migrations and seed | 20 applied; 1 university, 1 scheme, 56 branches, 57 subjects | Drop that schema; it holds no student data |
-| 4 | Apply Supabase migrations 0010 to 0014 in order | Policies, grants and constraints match staging | `rollback/0014_down.sql`, then `rollback/0012_down.sql`. For the rest, use the backup |
+| 4 | Apply Supabase migrations 0010 to 0014 in order. 0014 has [its own plan](PRODUCTION_0014_PLAN.md) | Policies, grants and constraints match staging | `rollback/0014_down.sql`, then `rollback/0012_down.sql`. For the rest, use the backup |
 | 5 | Create the Clerk production instance ([docs/49](../49_CLERK_CUTOVER.md)) | Sign-up email arrives | Remove the keys |
 | 6 | Add `GRADTOOLS_REFERENCE_DB_URL`, `SUPABASE_DB_URL`, `CLERK_SECRET_KEY` and `VITE_CLERK_PUBLISHABLE_KEY` to the **Production** scope | Names and scope only | Delete them |
-| 7 | Merge to `feat/figma-frontend`. **That push deploys production** | Runbook step 4, on the production address | Promote `dpl_FoR19rjr494stRLwLxPhgjRYxLDh` |
+| 7 | Merge to `feat/figma-frontend`. **That push deploys production** | Runbook step 4, on the production address | Promote `dpl_xttK6VP7CF1NxDaAjuhiQjYDbM64` |
 | 8 | Publish an Android build that names the production address | Sign in and sync on a phone | Publish the previous build |
 
 Steps 4 to 7 belong in one sitting. Rehearse 0012 first with
