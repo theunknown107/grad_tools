@@ -1,5 +1,8 @@
 # Environment isolation: what changed and how it was checked
 
+> A record of 2026-12-24, before the API moved to Vercel. The rules now enforced in code are in the
+> [target architecture](../architecture/TARGET_ARCHITECTURE.md); the Render rows go away with step 5 of the runbook.
+
 2026-12-24. No secret value appears here. Project references and URLs are public.
 
 | Environment       | Supabase project                       | API                                               |

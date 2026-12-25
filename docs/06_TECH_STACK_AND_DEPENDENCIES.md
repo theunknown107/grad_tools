@@ -31,13 +31,17 @@
 | Testing | Vitest + Supertest + Playwright + axe-core + fast-check | Jest + Cypress | Vitest shares Vite's transform pipeline; fast-check adds property-based testing for the rules engine, which is where it genuinely pays |
 | Lint/format | ESLint (typescript-eslint) + Prettier | Biome | Mature plugin ecosystem (a11y, security rules) |
 | Monorepo | pnpm workspaces | npm workspaces; Turborepo | pnpm's strict node_modules prevents phantom dependencies; Turborepo adds caching complexity not yet needed |
-| Frontend hosting | Static host with CDN (Netlify / Vercel / Cloudflare Pages) | Self-hosted nginx | Static SPA, free tier adequate |
-| API hosting | Long-running container host (Railway / Fly.io / Render) | Serverless functions | See §6.2 — decisive |
-| Database hosting | Managed Postgres (Neon / Supabase) | Self-managed | Backups, PITR and patching handled; a solo operator should not run a database |
+| Frontend hosting | Vercel | Self-hosted nginx | Static SPA, free tier adequate |
+| API hosting | One Vercel Function running the Express app | Long-running container host | Decided 2026-12-25; see §6.2 |
+| Database hosting | Supabase PostgreSQL | Self-managed | Backups, PITR and patching handled; a solo operator should not run a database |
 | Object storage | S3-compatible (Cloudflare R2 / Backblaze B2) | Postgres bytea; local disk | PDFs are large and immutable; the DB stores metadata and a key |
 | Observability | `pino` structured logs + Sentry + `/health` endpoints | Full APM stack | See `24` |
 
-## 6.2 Why a long-running API host, not serverless
+## 6.2 Why a long-running API host, not serverless (superseded 2026-12-25)
+
+> **Superseded.** The three workloads below never reached the API: documents are read on the device,
+> there are no embeddings, and nothing is scheduled in the process. The API now runs as a Vercel
+> Function ([target architecture](architecture/TARGET_ARCHITECTURE.md)). Kept for the reasoning.
 
 This follows directly from `DEC-005` and constrains deployment (`25`).
 

@@ -26,6 +26,8 @@ This file adds only what it does not say.
   documents, marks, USNs, tokens or connection strings.
 - **Accessibility and mobile:** real labels and keyboard access; never state by
   colour alone; check 390px width.
+- **Hosting:** Vercel (website and API function), Supabase PostgreSQL, Clerk. This is
+  final; do not propose another host or database.
 - **Student AI reader:** free OpenRouter models only, zero data retention
   required, reply validated and confirmed by the student. Do not swap provider.
 
@@ -37,6 +39,6 @@ code. Report failures and unverified steps as they are.
 
 ## Where things are documented
 
-Hosting and migration: `docs/architecture/`, `docs/migration/`. Security:
+Hosting, cutover and recovery: `docs/architecture/`, `docs/operations/`. Security:
 `docs/security/SECURITY_AND_PRIVACY.md`, `docs/13`. Product evidence and
 priorities: `docs/product/`. Decisions: `docs/32`.

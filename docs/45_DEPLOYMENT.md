@@ -1,5 +1,9 @@
 # Deploying GradTools
 
+> **Hosting decided on 2026-12-25: Vercel, Supabase and Clerk.** See the
+> [target architecture](architecture/TARGET_ARCHITECTURE.md). This page records an
+> earlier container audit; deploy with the [runbook](architecture/MIGRATION_RUNBOOK.md).
+
 Authority: Phase 7B.6 §3, §4, §10–§17, §51–§53, §108–§117 · audited at `11a381a`
 
 ## Status: deployment-ready, not deployed

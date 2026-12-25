@@ -19,6 +19,10 @@
 
 ## 25.2 Topology
 
+> **Hosting decided on 2026-12-25: Vercel, Supabase and Clerk.** See the
+> [target architecture](architecture/TARGET_ARCHITECTURE.md). The topology and host
+> comparison in §25.2 to §25.3 are the 2026-08 planning record and are no longer the plan.
+
 ```
 ┌──────────────────────┐
 │ Static host + CDN    │   apps/web build output

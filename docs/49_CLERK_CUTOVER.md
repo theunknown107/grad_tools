@@ -51,13 +51,13 @@ Secrets / variables:
 |---|---|---|
 | Vercel (web build) | `VITE_CLERK_PUBLISHABLE_KEY` | `pk_live_…` |
 | Android build env | `VITE_CLERK_PUBLISHABLE_KEY` | same `pk_live_…` |
-| Render (API) | `CLERK_PUBLISHABLE_KEY` | same `pk_live_…` |
-| Render (API), secret | `CLERK_SECRET_KEY` | `sk_live_…` — never a `VITE_` variable |
-| Render (API) | `CLERK_AUTHORIZED_PARTIES` | `https://<custom domain>,https://localhost` |
-| Vercel (web build) and Android build env | `VITE_API_URL` | the API's https origin. Without it a production build sends API calls to its own origin, where the SPA rewrite answers with HTML |
-| Render (API) | `SUPABASE_DB_URL` | the RLS data store (`authenticator` role); `/api/v1/me` does not exist without it |
-| Render (API) | `WEB_ORIGIN` | exact CORS origins: the web origin(s) and `https://localhost` |
-| Render (API) | `APP_ENV` | `alpha`: the release environment (docs/25). It switches nothing but the start-up guard, which then refuses a missing or non-https `WEB_ORIGIN`, ZDR off, an empty or non-https `CLERK_AUTHORIZED_PARTIES`, or Clerk development (`sk_test_`/`pk_test_`) keys. Under the image's `NODE_ENV=production` any value other than `alpha`/`staging` (including unset) refuses to start; `production` is not an accepted value (app-env audit, 2026-11-27) |
+| Vercel (API) | `CLERK_PUBLISHABLE_KEY` | same `pk_live_…` |
+| Vercel (API), secret | `CLERK_SECRET_KEY` | `sk_live_…` — never a `VITE_` variable |
+| Vercel (API) | `CLERK_AUTHORIZED_PARTIES` | `https://<custom domain>,https://localhost` |
+| Android build env | `VITE_API_URL` | Android only: the site's https origin. Leave it unset on Vercel, where the API shares the website's origin |
+| Vercel (API) | `SUPABASE_DB_URL` | the RLS data store (`authenticator` role); `/api/v1/me` does not exist without it |
+| Vercel (API) | `WEB_ORIGIN` | exact CORS origins: the web origin(s) and `https://localhost` |
+| Vercel (API) | `APP_ENV` | Set by `services/api/src/vercel.ts`; do not add it. `alpha`: the release environment (docs/25). It switches nothing but the start-up guard, which then refuses a missing or non-https `WEB_ORIGIN`, ZDR off, an empty or non-https `CLERK_AUTHORIZED_PARTIES`, or Clerk development (`sk_test_`/`pk_test_`) keys. Under the image's `NODE_ENV=production` any value other than `alpha`/`staging` (including unset) refuses to start; `production` is not an accepted value (app-env audit, 2026-11-27) |
 
 Clerk dashboard, redirect URLs: `https://<web origin>/sso-callback`, `/account`,
 and `https://grad-tools.vercel.app/native-return` (the Android return; Clerk
@@ -100,7 +100,7 @@ the next sync.
    request (needs 0012), and the old API's cloud writes fail 0012's foreign key.
    Between the two steps, cloud sync errors (local data is unaffected). With
    the keys unset the new API still runs Supabase Auth, on the 0012 schema.
-4. Set the Clerk variables on Render, then Vercel; redeploy API first, then web.
+4. Set the Clerk variables on Vercel and redeploy. The API and the website deploy together.
 5. Live checks (below). On failure: unset the Clerk variables and redeploy.
 6. After a stable period: remove legacy Supabase Auth code and `SUPABASE_URL` /
    `SUPABASE_ADMIN_DB_URL`.

@@ -26,7 +26,7 @@ flowchart LR
 
   refdb[("Reference database<br/>schemes, courses, VTU notices<br/><code>DATABASE_URL</code>")]
   clouddb[("Student cloud database<br/>Supabase Postgres, RLS<br/><code>SUPABASE_DB_URL</code>")]
-  auth["Supabase Auth<br/>sign-in (optional)"]
+  auth["Clerk<br/>sign-in (optional)"]
   vtu["VTU websites<br/>(external; linked to, not fetched at runtime)"]
 
   student --> web
@@ -36,7 +36,7 @@ flowchart LR
   web -- "reference data (public)" --> api
   web -- "sync, export, delete<br/>(only when signed in)" --> api
   web -- "sign-in" --> auth
-  api -- "verifies JWT via JWKS<br/><code>auth/session.ts</code>" --> auth
+  api -- "verifies the session" --> auth
   api --> refdb
   api --> clouddb
   monitor -. "live fetch: not implemented,<br/>blocked until VTU terms are reviewed" .-x vtu
@@ -62,9 +62,9 @@ sequenceDiagram
   W->>L: Save records
   Note over W,L: Without sign-in, nothing leaves the device<br/>except requests for public reference data.
 
-  opt Student signs in (Supabase Auth) and sync runs
+  opt Student signs in (Clerk) and sync runs
     W->>A: POST /api/v1/me/sync with session token
-    A->>A: Verify Supabase JWT, validate payload
+    A->>A: Verify session, validate payload
     A->>C: Upsert rows scoped to this student
     A-->>W: Sync result
   end
@@ -105,7 +105,8 @@ bundled from one-time, supervised retrievals.
 
 The monitor runs as a separate worker process. A notification is committed to
 the inbox before the doorbell rings, so a dropped connection loses nothing: the
-app re-reads the inbox when it reconnects. A notice whose audience cannot be
+app re-reads the inbox when it reconnects. On Vercel there is no doorbell: the stream answers 204
+and the app reads the inbox when it opens or returns to the front. A notice whose audience cannot be
 read is still listed for students to see, but is never pushed to anyone. The app
 reads the stream with `fetch` and an auth header rather than `EventSource`,
 because `EventSource` cannot send one.
@@ -128,9 +129,6 @@ nothing is saved until they confirm.
 
 ## Deployment
 
-Hosting is not fixed by this code. `docs/25_DEPLOYMENT_AND_ENVIRONMENTS.md`
-compares the options; the pieces are a static build of `apps/web`, the API as a
-container from `Dockerfile`, the reference database (`DATABASE_URL`, migrations in
-`services/api/src/db/migrations`) and the student cloud database
-(`SUPABASE_DB_URL`, migrations in `services/api/src/db/supabase`, row-level
-security). Without Supabase configured the app runs signed out and local-only.
+Vercel serves the website and runs the API as one function; Supabase holds both databases; Clerk
+handles sign-in. See [TARGET_ARCHITECTURE.md](TARGET_ARCHITECTURE.md) and the
+[runbook](MIGRATION_RUNBOOK.md). Without an account configured, the app runs signed out and local-only.
