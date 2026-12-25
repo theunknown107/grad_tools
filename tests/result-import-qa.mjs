@@ -22,10 +22,10 @@ import { chromium } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { Buffer } from 'node:buffer';
 import { graded, makePdf, resultPdf } from './lib/documents.mjs';
+import { staticFile } from './lib/static-file.mjs';
 
 const DIST = resolve('apps/web/dist');
 const OUT = resolve(process.env.OUT ?? '.qa/import');
@@ -53,8 +53,7 @@ function serve() {
   return new Promise((ok) => {
     const server = createServer(async (req, res) => {
       const url = (req.url ?? '/').split('?')[0];
-      let file = join(DIST, url);
-      if (!existsSync(file) || extname(file) === '') file = join(DIST, 'index.html');
+      const file = staticFile(DIST, url);
       try {
         const body = await readFile(file);
         res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' });
@@ -63,7 +62,7 @@ function serve() {
         res.writeHead(404).end('not found');
       }
     });
-    server.listen(PORT, () => ok(server));
+    server.listen(PORT, '127.0.0.1', () => ok(server));
   });
 }
 
@@ -84,7 +83,7 @@ const run = async () => {
   };
 
   const openImport = async (page) => {
-    await page.goto(`http://localhost:${PORT}/results`);
+    await page.goto(`http://127.0.0.1:${PORT}/results`);
     await page.waitForTimeout(500);
     const opener = page.getByRole('button', { name: /add academic document/i });
     if (await opener.count()) await opener.first().click();
@@ -206,7 +205,7 @@ const run = async () => {
   );
 
   /* ---- the saved record is an ordinary result ------------------------ */
-  await page.goto(`http://localhost:${PORT}/results`);
+  await page.goto(`http://127.0.0.1:${PORT}/results`);
   await page.waitForTimeout(600);
   await page.getByRole('tab', { name: /semesters/i }).click();
   await page.waitForTimeout(400);
@@ -233,7 +232,7 @@ const run = async () => {
     ['/', 'dashboard'],
     ['/semesters', 'degree'],
   ]) {
-    await page.goto(`http://localhost:${PORT}${path}`);
+    await page.goto(`http://127.0.0.1:${PORT}${path}`);
     await page.waitForTimeout(600);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

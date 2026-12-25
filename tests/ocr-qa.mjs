@@ -34,15 +34,15 @@ import { chromium } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { Buffer } from 'node:buffer';
 import { scannedPdf } from './lib/documents.mjs';
+import { staticFile } from './lib/static-file.mjs';
 
 const DIST = resolve('apps/web/dist');
 const OUT = resolve(process.env.OUT ?? '.qa/ocr');
 const PORT = 4322;
-const ORIGIN = `http://localhost:${PORT}`;
+const ORIGIN = `http://127.0.0.1:${PORT}`;
 
 const VIEWPORTS = [
   { name: '320', width: 320, height: 800 },
@@ -67,8 +67,7 @@ function serve() {
   return new Promise((ok) => {
     const server = createServer(async (req, res) => {
       const url = (req.url ?? '/').split('?')[0];
-      let file = join(DIST, url);
-      if (!existsSync(file) || extname(file) === '') file = join(DIST, 'index.html');
+      const file = staticFile(DIST, url);
       try {
         const body = await readFile(file);
         const headers = { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' };
@@ -84,7 +83,7 @@ function serve() {
         res.writeHead(404).end('not found');
       }
     });
-    server.listen(PORT, () => ok(server));
+    server.listen(PORT, '127.0.0.1', () => ok(server));
   });
 }
 

@@ -1,10 +1,11 @@
 /**
- * Account → Settings → Appearance — the design's Theme, Accent, Interface and Preview
- * cards.
+ * Themes (More → Themes) — the design's Theme, Palette, Interface and Preview
+ * cards, plus the glass level.
  *
- * Light / Dark / System, one of twelve accents (Mono by default), density and
- * reduced motion. Device-local only: never synced, and nothing here can reach
- * an academic figure — the accent recolours interactive states, never grades,
+ * Light / Dark / System, one of eighteen palettes in three groups (Mono by
+ * default; docs/54_THEMES.md), glass (Clear, Regular, Frosted or Solid —
+ * Solid is reduced transparency), density and reduced motion. Device-local only: never synced, and nothing here can reach an
+ * academic figure — the palette recolours interactive states, never grades,
  * credits or GPA.
  */
 
@@ -15,10 +16,12 @@ import { useTheme } from '../../hooks/useTheme.js';
 import { cn } from '../../lib/cn.js';
 import {
   ACCENTS,
-  type Accent,
+  ACCENT_GROUPS,
+  ACCENT_INFO,
+  accentName,
   type Appearance,
-  type ButtonStyle,
   type Density,
+  type Glass,
 } from '../../lib/theme.js';
 import { Badge } from '../../components/ui/badge.js';
 import { Button } from '../../components/ui/button.js';
@@ -27,22 +30,6 @@ import { toast } from '../../components/ui/feedback.js';
 import { Input, Switch } from '../../components/ui/field.js';
 import { SectionTitle } from '../../components/ui/page.js';
 import { Segmented } from '../../components/ui/segmented.js';
-
-/** Swatch colours, the same values the stylesheet uses for each accent. */
-const SWATCH: Record<Accent, { label: string; light: string; dark: string }> = {
-  mono: { label: 'Mono', light: '#1b1a17', dark: '#f4f3f1' },
-  violet: { label: 'Violet', light: '#5b4cc4', dark: '#8f80f0' },
-  matrix: { label: 'Matrix', light: '#2a7147', dark: '#4bbd7f' },
-  crimson: { label: 'Crimson', light: '#8b0015', dark: '#bd1a33' },
-  turquoise: { label: 'Turquoise', light: '#0a7580', dark: '#35c2cf' },
-  ocean: { label: 'Ocean', light: '#2b6cb0', dark: '#5ea1e6' },
-  amber: { label: 'Amber', light: '#8f5d12', dark: '#e0a848' },
-  rose: { label: 'Rose', light: '#be2f65', dark: '#f0709b' },
-  indigo: { label: 'Indigo', light: '#4338ca', dark: '#818cf8' },
-  emerald: { label: 'Emerald', light: '#047857', dark: '#34d399' },
-  solar: { label: 'Solar', light: '#a14a08', dark: '#f0932e' },
-  slate: { label: 'Slate', light: '#475569', dark: '#94a3b8' },
-};
 
 const THEME_OPTIONS: readonly {
   value: Appearance;
@@ -71,24 +58,15 @@ const THEME_OPTIONS: readonly {
 ];
 
 export function AppearanceSettings() {
-  const {
-    preference,
-    resolved,
-    setAppearance,
-    setAccent,
-    setDensity,
-    setReducedMotion,
-    setButtonStyle,
-  } = useTheme();
+  const { preference, resolved, setAppearance, setAccent, setDensity, setReducedMotion, setGlass } =
+    useTheme();
 
   return (
     <div className="flex flex-col gap-4">
       <Card className="p-6" aria-labelledby="appearance-theme">
         <SectionTitle id="appearance-theme">Theme</SectionTitle>
         <p className="mb-4 text-[13px] text-ink-2">
-          Choose how GradTools looks. System follows your device — currently{' '}
-          <span className="font-medium text-ink capitalize">{resolved}</span>. The sun/moon button
-          in the top bar flips between light and dark at any time.
+          System is <span className="font-medium text-ink capitalize">{resolved}</span> now.
         </p>
         {/* Radix supplies the radiogroup pattern: one tab stop, arrow keys move and select. */}
         <RadioGroup.Root
@@ -137,12 +115,8 @@ export function AppearanceSettings() {
       </Card>
 
       <Card className="p-6" aria-labelledby="appearance-accent">
-        <SectionTitle id="appearance-accent">Accent</SectionTitle>
-        <p className="mb-4 text-[13px] text-ink-2">
-          The accent colours interactive states — buttons, links, selection and focus. Mono (black
-          and white) is the default. Surfaces stay neutral in every accent, and no academic figure
-          ever changes colour because of it.
-        </p>
+        <SectionTitle id="appearance-accent">Palette</SectionTitle>
+        {/* One radiogroup across the three groups: one tab stop, arrow keys move through all. */}
         <RadioGroup.Root
           aria-labelledby="appearance-accent"
           value={preference.accent}
@@ -150,35 +124,48 @@ export function AppearanceSettings() {
             const key = ACCENTS.find((entry) => entry === value);
             if (key === undefined) return;
             setAccent(key);
-            toast(`Accent set to ${SWATCH[key].label}`, { tone: 'accent' });
+            toast(`Palette set to ${accentName(key)}`, { tone: 'accent' });
           }}
-          className="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2.5 sm:flex sm:flex-wrap"
+          className="flex flex-col gap-4"
         >
-          {ACCENTS.map((key) => {
-            const swatch = SWATCH[key];
-            const active = preference.accent === key;
-            return (
-              <RadioGroup.Item
-                key={key}
-                value={key}
-                className={cn(
-                  'flex flex-col items-center gap-2 rounded-xl border p-3 transition-[border-color,box-shadow] duration-150 sm:w-[5.25rem]',
-                  active ? 'ring-2 ring-accent/20' : 'border-line hover:border-line-strong',
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className="grid size-8 place-items-center rounded-full ring-1 ring-black/5"
-                  style={{ background: resolved === 'dark' ? swatch.dark : swatch.light }}
-                >
-                  {active && (
-                    <Check className="size-4 text-white mix-blend-difference" strokeWidth={3} />
-                  )}
-                </span>
-                <span className="text-[12px] font-medium">{swatch.label}</span>
-              </RadioGroup.Item>
-            );
-          })}
+          {ACCENT_GROUPS.map((group) => (
+            <div key={group.id} className="flex flex-col gap-2">
+              <span className="text-[12px] font-medium text-ink-3">{group.label}</span>
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2.5 sm:flex sm:flex-wrap">
+                {ACCENTS.filter((key) => ACCENT_INFO[key].group === group.id).map((key) => {
+                  const info = ACCENT_INFO[key];
+                  const active = preference.accent === key;
+                  return (
+                    <RadioGroup.Item
+                      key={key}
+                      value={key}
+                      aria-label={accentName(key)}
+                      className={cn(
+                        'flex min-h-11 flex-col items-center gap-2 rounded-xl border p-3 text-center transition-[border-color,box-shadow] duration-150 sm:w-[5.25rem]',
+                        active
+                          ? 'border-accent bg-accent-weak/40 ring-2 ring-accent/20'
+                          : 'border-line hover:border-line-strong',
+                      )}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="grid size-8 place-items-center rounded-full ring-1 ring-black/5"
+                        style={{ background: resolved === 'dark' ? info.dark : info.light }}
+                      >
+                        {active && (
+                          <Check
+                            className="size-4 text-white mix-blend-difference"
+                            strokeWidth={3}
+                          />
+                        )}
+                      </span>
+                      <span className="text-[12px] leading-tight font-medium">{info.label}</span>
+                    </RadioGroup.Item>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </RadioGroup.Root>
       </Card>
 
@@ -186,12 +173,21 @@ export function AppearanceSettings() {
         <SectionTitle>Interface</SectionTitle>
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="text-[13px] font-medium">Density</div>
-              <div className="text-[12px] text-ink-3">
-                Comfortable spacing, or compact to fit more on screen.
-              </div>
-            </div>
+            <div className="text-[13px] font-medium">Glass</div>
+            <Segmented<Glass | 'solid'>
+              label="Glass"
+              value={preference.reducedTransparency ? 'solid' : preference.glass}
+              onChange={setGlass}
+              options={[
+                { value: 'clear', label: 'Clear' },
+                { value: 'regular', label: 'Regular' },
+                { value: 'frosted', label: 'Frosted' },
+                { value: 'solid', label: 'Solid' },
+              ]}
+            />
+          </div>
+          <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="text-[13px] font-medium">Density</div>
             <Segmented<Density>
               label="Density"
               value={preference.density}
@@ -221,33 +217,11 @@ export function AppearanceSettings() {
               ]}
             />
           </div>
-          <div className="border-t border-line pt-4">
-            <Segmented<ButtonStyle>
-              label="Liquid Glass"
-              value={preference.buttonStyle}
-              onChange={(buttonStyle) => {
-                setButtonStyle(buttonStyle);
-                toast(buttonStyle === 'glass' ? 'Liquid Glass on' : 'Liquid Glass off');
-              }}
-              options={[
-                { value: 'glass', label: 'On' },
-                { value: 'opaque', label: 'Off' },
-              ]}
-            />
-            <div className="mt-1.5 text-[12px] text-ink-3">
-              Liquid Glass gives primary buttons and the search bar a translucent treatment. Off
-              renders them solid; reduced motion always falls back to solid.
-            </div>
-          </div>
           <div className="flex items-center justify-between gap-4 border-t border-line pt-4">
             <div>
               <label htmlFor="reduced-motion" className="text-[13px] font-medium">
                 Reduced motion
               </label>
-              <div className="text-[12px] text-ink-3">
-                Minimise animations and transitions. Your device&apos;s own reduced-motion setting
-                is always honoured too.
-              </div>
             </div>
             <Switch
               id="reduced-motion"
@@ -260,9 +234,6 @@ export function AppearanceSettings() {
 
       <Card className="p-6">
         <SectionTitle>Preview</SectionTitle>
-        <p className="mb-4 text-[13px] text-ink-2">
-          A live sample of the current theme, accent and density.
-        </p>
         <AppearancePreview />
       </Card>
     </div>
@@ -288,7 +259,7 @@ function AppearancePreview() {
           </div>
         </div>
         <div className="gt-metric rounded-lg p-3">
-          <div className="text-[11px] font-medium text-ink-2">Sample figure</div>
+          <div className="text-[12px] font-medium text-ink-2">Sample figure</div>
           <div className="tnum text-2xl font-semibold tracking-[-0.02em]">8.00</div>
         </div>
       </div>

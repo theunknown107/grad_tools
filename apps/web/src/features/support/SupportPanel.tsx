@@ -43,7 +43,7 @@ function CopyField({ label, value }: { readonly label: string; readonly value: s
   };
   return (
     <div>
-      <div className="text-[11px] tracking-wide text-ink-3 uppercase">{label}</div>
+      <div className="text-[12px] text-ink-3">{label}</div>
       <div className="mt-1 flex items-center gap-2">
         <code className="rounded-md bg-sunken px-2 py-1 font-mono text-[13px] font-medium">
           {value}
@@ -63,12 +63,18 @@ function CopyField({ label, value }: { readonly label: string; readonly value: s
 }
 
 /** The Account → Help & Support section. */
-export function SupportPanel({ activeIncidentId }: { readonly activeIncidentId?: string | undefined }) {
+export function SupportPanel({
+  activeIncidentId,
+}: {
+  readonly activeIncidentId?: string | undefined;
+}) {
   const { supportId, reports, submit } = useSupport();
   const [category, setCategory] = useState<SupportCategory | ''>('');
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ incidentId?: string | undefined; queued: boolean } | null>(null);
+  const [done, setDone] = useState<{ incidentId?: string | undefined; queued: boolean } | null>(
+    null,
+  );
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();

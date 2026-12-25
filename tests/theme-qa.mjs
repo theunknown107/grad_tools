@@ -25,8 +25,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { isApiDown } from './lib/console.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
+import { staticFile } from './lib/static-file.mjs';
 
 const DIST = resolve('apps/web/dist');
 const OUT = resolve(process.env.OUT ?? '.qa/theme');
@@ -113,8 +113,7 @@ const TYPES = {
 function serve() {
   const server = createServer(async (req, res) => {
     const url = (req.url ?? '/').split('?')[0];
-    let file = join(DIST, url === '/' ? 'index.html' : url);
-    if (!existsSync(file) || extname(file) === '') file = join(DIST, 'index.html');
+    const file = staticFile(DIST, url === '/' ? 'index.html' : url);
     try {
       const body = await readFile(file);
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
@@ -123,7 +122,7 @@ function serve() {
       res.writeHead(404).end('not found');
     }
   });
-  return new Promise((ok) => server.listen(PORT, () => ok(server)));
+  return new Promise((ok) => server.listen(PORT, '127.0.0.1', () => ok(server)));
 }
 
 const run = async () => {
@@ -170,7 +169,7 @@ const run = async () => {
 
         for (const [path, name] of ROUTES) {
           const label = `${name}@${vp.name}/${appearance}/${accent}`;
-          await page.goto(`http://localhost:${PORT}${path}`);
+          await page.goto(`http://127.0.0.1:${PORT}${path}`);
           await page.waitForTimeout(300);
 
           // The attributes actually reached the document.
@@ -249,9 +248,9 @@ const run = async () => {
   {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();
-    await page.goto(`http://localhost:${PORT}/`);
+    await page.goto(`http://127.0.0.1:${PORT}/`);
     await page.evaluate(() => localStorage.removeItem('gradtools:v1:theme'));
-    await page.goto(`http://localhost:${PORT}/`);
+    await page.goto(`http://127.0.0.1:${PORT}/`);
     await page.waitForTimeout(500);
 
     /* Light is the default for a device with no stored preference (§26). */
@@ -333,14 +332,14 @@ const run = async () => {
       colorScheme: scheme,
     });
     const page = await context.newPage();
-    await page.goto(`http://localhost:${PORT}/`);
+    await page.goto(`http://127.0.0.1:${PORT}/`);
     await page.evaluate(() =>
       localStorage.setItem(
         'gradtools:v1:theme',
         JSON.stringify({ appearance: 'system', accent: 'violet' }),
       ),
     );
-    await page.goto(`http://localhost:${PORT}/`);
+    await page.goto(`http://127.0.0.1:${PORT}/`);
     await page.waitForTimeout(400);
 
     const seen = await page.evaluate(() => ({

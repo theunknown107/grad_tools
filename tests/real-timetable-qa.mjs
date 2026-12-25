@@ -38,7 +38,8 @@ import { chromium } from '@playwright/test';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { extname, join, resolve } from 'node:path';
+import { extname, resolve } from 'node:path';
+import { staticFile } from './lib/static-file.mjs';
 
 const DIST = resolve('apps/web/dist');
 const TRUTH = resolve('.qa/real/truth.json');
@@ -61,8 +62,7 @@ function serve() {
   return new Promise((ok) => {
     const server = createServer(async (req, res) => {
       const url = (req.url ?? '/').split('?')[0];
-      let file = join(DIST, url === '/' ? 'index.html' : url);
-      if (!existsSync(file) || extname(file) === '') file = join(DIST, 'index.html');
+      const file = staticFile(DIST, url === '/' ? 'index.html' : url);
       try {
         const body = await readFile(file);
         res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' });
@@ -71,7 +71,7 @@ function serve() {
         res.writeHead(404).end('not found');
       }
     });
-    server.listen(PORT, () => ok(server));
+    server.listen(PORT, '127.0.0.1', () => ok(server));
   });
 }
 
@@ -114,7 +114,7 @@ const run = async () => {
   const errors = [];
   page.on('pageerror', (event) => errors.push(String(event)));
 
-  const origin = `http://localhost:${PORT}`;
+  const origin = `http://127.0.0.1:${PORT}`;
   let classes = 0;
   let days = 0;
   let activities = [];

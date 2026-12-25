@@ -30,5 +30,15 @@ export default defineConfig({
     // Raises Testing Library's own findBy* wait, which is separate from
     // testTimeout and defaults to 1s — too tight under full-suite load.
     setupFiles: ['./test/setup.ts'],
+    /*
+     * Tests never talk to a real GradTools API. A developer's gitignored
+     * `.env.local` may set VITE_API_URL; without this pin, hooks such as
+     * useColleges() fetch from that server mid-test (and wait on it).
+     */
+    env: { VITE_API_URL: '' },
+    // Node's own `localStorage` off, so jsdom's is the one in use on Node 26.
+    // Vitest 4 does not pass the root config's execArgv to this project; see
+    // the root vitest.config.ts. test/setup.ts fails the run if it is missing.
+    execArgv: ['--no-experimental-webstorage'],
   },
 });

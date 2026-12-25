@@ -1,10 +1,12 @@
 /**
- * The Liquid Glass appearance toggle (opt-in glass surfaces).
+ * The Glass control on the Themes page (Clear / Regular / Frosted / Solid).
  *
- * Renders Appearance settings through the REAL ThemeProvider, so flipping the
- * control drives the shipped `applyTheme` path and the document attribute the
- * stylesheet gates on — the end-to-end wiring, not a mock. Separate from the
- * light/dark control, accessible, persistent, and genuinely reversible.
+ * Renders the settings through the REAL ThemeProvider, so flipping the control
+ * drives the shipped `applyTheme` path and the document attributes the
+ * stylesheet gates on (`data-glass` for the level, `data-transparency` for
+ * Solid) — the end-to-end wiring, not a mock. This replaced the release
+ * candidate's separate Surface-style control when the two theme systems were
+ * merged into production's.
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
@@ -20,48 +22,43 @@ afterEach(() => {
   } catch {
     /* jsdom storage may be unavailable; ignore. */
   }
-  document.documentElement.removeAttribute('data-button-style');
+  const root = document.documentElement;
+  root.removeAttribute('data-glass');
+  root.removeAttribute('data-transparency');
 });
 
-describe('Liquid Glass appearance toggle', () => {
-  it('is a discoverable, accessibly-named control in Appearance settings', () => {
+describe('Glass control', () => {
+  it('is a discoverable, accessibly-named control', () => {
     renderWith(<AppearanceSettings />);
-    expect(screen.getByRole('radiogroup', { name: /liquid glass/i })).toBeTruthy();
-    // Kept separate from light/dark: a Reduced-motion control still sits here too.
-    expect(screen.getByLabelText(/reduced motion/i)).toBeTruthy();
+    expect(screen.getByRole('radiogroup', { name: 'Glass' })).toBeTruthy();
+    for (const name of ['Clear', 'Regular', 'Frosted', 'Solid']) {
+      expect(screen.getByRole('radio', { name })).toBeTruthy();
+    }
   });
 
-  it('turning it OFF then ON flips the document attribute the stylesheet gates on', async () => {
+  it('each choice drives the document attributes the stylesheet gates on', async () => {
     const user = userEvent.setup();
     renderWith(<AppearanceSettings />);
-    // Default is glass: no attribute (glass needs no rule).
-    expect(document.documentElement.hasAttribute('data-button-style')).toBe(false);
+    const root = document.documentElement;
 
-    await user.click(screen.getByRole('radio', { name: 'Off' }));
-    await waitFor(() =>
-      expect(document.documentElement.getAttribute('data-button-style')).toBe('opaque'),
-    );
+    await user.click(screen.getByRole('radio', { name: 'Solid' }));
+    await waitFor(() => expect(root.getAttribute('data-transparency')).toBe('reduced'));
 
-    await user.click(screen.getByRole('radio', { name: 'On' }));
-    await waitFor(() =>
-      expect(document.documentElement.hasAttribute('data-button-style')).toBe(false),
-    );
+    await user.click(screen.getByRole('radio', { name: 'Frosted' }));
+    await waitFor(() => expect(root.getAttribute('data-glass')).toBe('frosted'));
+    expect(root.hasAttribute('data-transparency')).toBe(false);
   });
 
-  it('persists OFF across a remount (reused theme storage)', async () => {
+  it('persists the choice across a remount', async () => {
     const user = userEvent.setup();
     const first = renderWith(<AppearanceSettings />);
-    await user.click(screen.getByRole('radio', { name: 'Off' }));
+    await user.click(screen.getByRole('radio', { name: 'Solid' }));
     await waitFor(() =>
-      expect(document.documentElement.getAttribute('data-button-style')).toBe('opaque'),
+      expect(document.documentElement.getAttribute('data-transparency')).toBe('reduced'),
     );
     first.unmount();
 
     renderWith(<AppearanceSettings />);
-    // The restored preference re-applies opaque, and the control shows Off checked.
-    await waitFor(() =>
-      expect(document.documentElement.getAttribute('data-button-style')).toBe('opaque'),
-    );
-    expect(screen.getByRole('radio', { name: 'Off', checked: true })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Solid', checked: true })).toBeTruthy();
   });
 });

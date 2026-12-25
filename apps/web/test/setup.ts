@@ -5,6 +5,9 @@
  */
 
 import { configure } from '@testing-library/dom';
+import { beforeEach } from 'vitest';
+import { CURRENT_TERMS } from '@gradtools/shared-types';
+import { FIRST_RUN_DONE_KEY, TERMS_ACCEPTED_KEY } from '../src/lib/first-run.js';
 
 /*
  * Testing Library's async queries have their OWN timeout, separate from
@@ -22,6 +25,17 @@ import { configure } from '@testing-library/dom';
  * enough that a genuinely missing element fails the run rather than hanging it.
  */
 configure({ asyncUtilTimeout: 5_000 });
+
+/*
+ * jsdom's Web Storage must be the one in use. On Node 26 the runtime's own
+ * `localStorage` shadowed it (see vitest.config.ts) and only one test file
+ * noticed: code that reads storage defensively just behaved as if nothing was
+ * ever saved. Failing here makes that impossible to miss. (Files that opt into
+ * the node environment, such as pdf-text.test.ts, have no window to check.)
+ */
+if (typeof window !== 'undefined' && !(window.localStorage instanceof window.Storage)) {
+  throw new Error('window.localStorage is not jsdom Storage; Node web storage is shadowing it');
+}
 
 /* -------------------------------------------------------------------------- */
 /* Browser APIs jsdom does not implement                                      */
@@ -109,3 +123,18 @@ if (elementProto !== null && !('hasPointerCapture' in elementProto)) {
 if (!('PointerEvent' in globalThis)) {
   globalThis.PointerEvent = globalThis.MouseEvent as unknown as typeof PointerEvent;
 }
+
+/* -------------------------------------------------------------------------- */
+/* An onboarded device                                                        */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * A new device sees Terms, then Sign in, before the app (`OnboardingGate`).
+ * Every test that is not ABOUT that first run starts on a device that has
+ * already done it; `test/first-run.test.tsx` covers the first run itself.
+ */
+beforeEach(() => {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(TERMS_ACCEPTED_KEY, CURRENT_TERMS.version);
+  window.localStorage.setItem(FIRST_RUN_DONE_KEY, '1');
+});
