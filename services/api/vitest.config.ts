@@ -22,6 +22,6 @@ export default defineConfig({
     globalSetup: ['./test/global-setup.ts'],
     // One worker, so files genuinely serialise against the shared database.
     // fileParallelism alone did not prevent two files migrating at once.
-    poolOptions: { forks: { singleFork: true }, threads: { singleThread: true } },
+    maxWorkers: 1,
   },
 });

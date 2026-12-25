@@ -1,3 +1,5 @@
+/// <reference types="node" />
+
 /**
  * Purity guard for the academic-rules package.
  *
