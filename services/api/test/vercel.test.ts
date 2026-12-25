@@ -64,6 +64,28 @@ describe('the environment a Vercel deployment runs with', () => {
     expect(() => vercelEnvironment({ ...preview, CLERK_SECRET_KEY: 'sk_live_x' })).toThrow(/Clerk/);
   });
 
+  it('starts without sign-in when only the public Clerk key is present', () => {
+    const env = vercelEnvironment({ ...preview, VITE_CLERK_PUBLISHABLE_KEY: 'pk_test_x' });
+    expect(loadConfig(env).CLERK_PUBLISHABLE_KEY).toBeUndefined();
+    expect(() =>
+      vercelEnvironment({ ...preview, VITE_CLERK_PUBLISHABLE_KEY: 'pk_live_x' }),
+    ).toThrow(/Clerk/);
+  });
+
+  it('trusts the public address in Production only', () => {
+    const address = { VERCEL_PROJECT_PRODUCTION_URL: 'grad-tools.vercel.app' };
+    expect(vercelEnvironment({ ...preview, ...address }).WEB_ORIGIN).not.toContain(
+      'https://grad-tools.vercel.app',
+    );
+    expect(
+      vercelEnvironment({
+        VERCEL_ENV: 'production',
+        GRADTOOLS_REFERENCE_DB_URL: db(PRODUCTION),
+        ...address,
+      }).WEB_ORIGIN,
+    ).toBe('https://localhost,https://grad-tools.vercel.app');
+  });
+
   it('never repeats a connection string in its refusal', () => {
     let message = '';
     try {
@@ -78,14 +100,13 @@ describe('the environment a Vercel deployment runs with', () => {
   it('passes the deployed-environment checks, trusting the deployment and the app', () => {
     const env = vercelEnvironment({
       ...preview,
-      WEB_ORIGIN: 'https://localhost',
-      CLERK_AUTHORIZED_PARTIES: 'https://localhost',
       CLERK_SECRET_KEY: 'sk_test_x',
-      CLERK_PUBLISHABLE_KEY: 'pk_test_x',
+      VITE_CLERK_PUBLISHABLE_KEY: 'pk_test_x',
     });
     const config = loadConfig(env);
     assertSafeExposure(config, env);
     expect(config.APP_ENV).toBe('staging');
+    expect(config.CLERK_PUBLISHABLE_KEY).toBe('pk_test_x');
     expect(config.allowedOrigins).toEqual([
       'https://localhost',
       'https://grad-tools-abc.vercel.app',
