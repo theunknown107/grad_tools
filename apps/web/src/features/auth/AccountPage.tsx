@@ -458,10 +458,21 @@ export function AccountPage() {
                   <div>
                     <h2 className="text-[15px] font-semibold">Local-first by design</h2>
                     <p className="mt-1 max-w-xl text-[13px] text-ink-2">
-                      Your academic records, marks cards and timetable are stored in this browser.
-                      Documents are read locally, and nothing is uploaded unless you sign in and
-                      choose to sync. Clearing your browser data removes the local copy, and
-                      GradTools never asks for a university password.
+                      Your academic records and timetable are stored in this browser and are
+                      uploaded only if you sign in and choose to sync. Documents are read on this
+                      device unless you turn on Read with AI. Clearing your browser data removes the
+                      local copy, and GradTools never asks for a university password.
+                    </p>
+                    <p className="mt-3 max-w-xl text-[13px] text-ink-2">
+                      Other users cannot read your synced records, but the people who administer the
+                      GradTools database can technically access them. The{' '}
+                      <Link
+                        to="/privacy"
+                        className="font-medium text-accent-ink underline-offset-4 hover:underline"
+                      >
+                        Privacy Policy
+                      </Link>{' '}
+                      has the details.
                     </p>
                     {/*
                       SAID PLAINLY, BECAUSE IT IS NOT OBVIOUS.
@@ -485,9 +496,10 @@ export function AccountPage() {
                   <Card className="p-6">
                     <SectionTitle>Your data</SectionTitle>
                     <p className="text-[13px] text-ink-2">
-                      Everything GradTools&rsquo; servers hold for you, as a JSON file. It contains
-                      your records and nobody else&rsquo;s. Per-class attendance stays on this
-                      device; the backup above covers it.
+                      Your profile and synced records from GradTools&rsquo; servers, as a JSON file.
+                      It does not include support reports, notices, your Terms acceptance or your
+                      sign-in details. Per-class attendance stays on this device; the backup above
+                      covers it.
                     </p>
                     <div className="mt-4 flex flex-wrap gap-2">
                       <Button
@@ -551,9 +563,9 @@ export function AccountPage() {
                 <Card className="p-6">
                   <SectionTitle>Your data</SectionTitle>
                   <p className="text-[13px] text-ink-2">
-                    Without an account, nothing leaves this device. Clearing your browser&rsquo;s
-                    site data removes it, so save a backup file above, or sign in to keep a synced
-                    copy.
+                    Without an account, your academic records stay on this device. Clearing your
+                    browser&rsquo;s site data removes them, so save a backup file above, or sign in
+                    to keep a synced copy.
                   </p>
                 </Card>
               )}

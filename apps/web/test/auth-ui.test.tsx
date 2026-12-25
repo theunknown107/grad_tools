@@ -164,9 +164,9 @@ describe('the sign-in screen', () => {
    * SIGNING IN IS NOT CONSENT TO UPLOAD, and the screen says so before the
    * student acts (M9 §51, §52).
    */
-  it('says plainly that nothing is uploaded by signing in', async () => {
+  it('says plainly that no academic record is uploaded by signing in', async () => {
     renderAuth(<SignInPage />, fakeAdapter());
-    const explainer = await screen.findByText(/uploads nothing by itself/i);
+    const explainer = await screen.findByText(/does not upload your academic records/i);
     expect(explainer.textContent).toContain('You choose');
   });
 
@@ -556,7 +556,7 @@ describe('the account screen', () => {
   it('offers an export of the student’s own data', async () => {
     renderAuth(<AccountPage />, fakeAdapter(identity), DATA);
     expect(await screen.findByRole('button', { name: 'Download my data' })).toBeTruthy();
-    expect(screen.getByText(/nobody else/i)).toBeTruthy();
+    expect(screen.getByText(/does not include support reports/i)).toBeTruthy();
   });
 
   /* An expired session is explained, not silently treated as a sign-out. */

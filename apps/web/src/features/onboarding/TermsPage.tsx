@@ -11,7 +11,7 @@
  */
 
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { CURRENT_TERMS, TERMS_ROUTES } from '@gradtools/shared-types';
 import { GradToolsLogo } from '../../brand/GradToolsLogo.js';
 import { Button } from '../../components/ui/button.js';
@@ -22,6 +22,7 @@ import { PageSkeleton } from '../../components/ui/skeleton.js';
 import { authorizedFetch } from '../../lib/api.js';
 import { firstRunStep, markTermsAccepted } from '../../lib/first-run.js';
 import { useAuth } from '../auth/AuthContext.js';
+import { LegalSections, LegalVersion } from './LegalText.js';
 
 export function TermsPage() {
   const { adapter, state, signOut } = useAuth();
@@ -83,28 +84,25 @@ export function TermsPage() {
         <h1 className="mt-5 font-display text-[26px] leading-tight font-semibold tracking-[-0.02em]">
           {CURRENT_TERMS.title}
         </h1>
-        <p className="mt-1.5 text-[12px] text-ink-3">
-          Version {CURRENT_TERMS.version} · Effective {CURRENT_TERMS.effectiveDate}
-        </p>
+        <LegalVersion document={CURRENT_TERMS} />
         <p className="mt-4 text-sm text-ink-2">{CURRENT_TERMS.intro}</p>
+        <p className="mt-2 text-sm text-ink-2">
+          Read the{' '}
+          <Link
+            to="/privacy"
+            className="font-medium text-accent-ink underline-offset-4 hover:underline"
+          >
+            Privacy Policy
+          </Link>{' '}
+          to see what is stored, where, and which companies process it.
+        </p>
 
         <div
           tabIndex={0}
           aria-label="Terms and Conditions"
           className="scroll-quiet mt-6 max-h-[48vh] overflow-y-auto rounded-xl border border-line gt-surface p-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
-          {CURRENT_TERMS.sections.map((section) => (
-            <section key={section.n} className="mb-5 last:mb-0">
-              <h2 className="text-[14px] font-semibold text-ink">
-                {section.n}. {section.heading}
-              </h2>
-              {section.body.map((paragraph, i) => (
-                <p key={i} className="mt-1.5 text-[13px] leading-relaxed text-ink-2">
-                  {paragraph}
-                </p>
-              ))}
-            </section>
-          ))}
+          <LegalSections document={CURRENT_TERMS} />
         </div>
 
         {error !== null && (
@@ -125,6 +123,12 @@ export function TermsPage() {
             I have read and agree to the Terms &amp; Conditions.
           </label>
         </div>
+
+        <p className="mt-3 text-[12px] text-ink-3">
+          {signedIn
+            ? 'You are signed in, so this is recorded on your account with the version, date and time.'
+            : 'You are signed out, so this is saved in this browser only. Nothing is sent to our server or linked to an account.'}
+        </p>
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row-reverse">
           <Button

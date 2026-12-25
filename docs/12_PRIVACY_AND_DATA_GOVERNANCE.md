@@ -1,6 +1,7 @@
 # 12 — Privacy and Data Governance
 
 **Status:** Phase 1 draft
+**Public policy:** `packages/shared-types/src/privacy.ts` (draft, not in force). It was written from the current code; where this older internal document disagrees with it, for example on Sentry, email delivery, automatic inactive-account deletion or backups, the policy is the accurate one.
 **Audience:** includes non-engineers — a college representative or a privacy reviewer should be able to read this document alone and understand exactly what GradTools holds.
 
 ---
