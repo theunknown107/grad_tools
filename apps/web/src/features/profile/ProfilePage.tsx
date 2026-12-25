@@ -122,7 +122,7 @@ export function ProfilePage() {
       <Dialog open={editing} onOpenChange={setEditing}>
         <DialogContent
           title="Edit profile"
-          description="Optional, and stored only on this device. Every field can be left blank."
+          description="Optional. Saved on this device, and to your account if you sync. Every field can be left blank."
         >
           <IdentityForm profile={profile ?? null} save={save} onDone={() => setEditing(false)} />
         </DialogContent>

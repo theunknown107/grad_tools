@@ -67,6 +67,7 @@ const StatementPage = page(() => import('./features/results/StatementPage.js'), 
 const SemestersPage = page(() => import('./features/semesters/SemestersPage.js'), 'SemestersPage');
 const SetupPage = page(() => import('./features/onboarding/SetupPage.js'), 'SetupPage');
 const TermsPage = page(() => import('./features/onboarding/TermsPage.js'), 'TermsPage');
+const PrivacyPage = page(() => import('./features/onboarding/PrivacyPage.js'), 'PrivacyPage');
 const GetResultPage = page(
   () => import('./features/vtu-results/GetResultPage.js'),
   'GetResultPage',
@@ -131,6 +132,14 @@ export function App() {
         element={
           <Auth>
             <TermsPage />
+          </Auth>
+        }
+      />
+      <Route
+        path="/privacy"
+        element={
+          <Auth>
+            <PrivacyPage />
           </Auth>
         }
       />

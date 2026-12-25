@@ -67,9 +67,13 @@ export function AuthFrame({
         <div className="mt-6">{children}</div>
       </Card>
       <p className="px-2 text-center text-[12px] text-ink-3">
-        By continuing you agree to the{' '}
+        Please read the{' '}
         <Link to="/terms" className="font-medium text-ink-2 underline-offset-4 hover:underline">
           GradTools Terms
+        </Link>{' '}
+        and{' '}
+        <Link to="/privacy" className="font-medium text-ink-2 underline-offset-4 hover:underline">
+          Privacy Policy
         </Link>
         .
       </p>

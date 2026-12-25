@@ -138,8 +138,7 @@ export function SemestersPage() {
         description={
           [profile?.branch ? `${branchCode(profile.branch)} — ${profile.branch}` : null, scheme]
             .filter((part) => part !== undefined && part !== null && part !== '')
-            .join(' · ') ||
-          'Eight semesters, from the ones behind you to the ones ahead. Everything here stays on this device.'
+            .join(' · ') || 'Eight semesters, from the ones behind you to the ones ahead.'
         }
       />
 

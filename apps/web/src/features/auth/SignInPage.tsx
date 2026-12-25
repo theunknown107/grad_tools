@@ -44,8 +44,7 @@ export function SignInPage() {
         lead="GradTools works fully without one. Your data is on this device."
       >
         <Callout>
-          Accounts are not available in this build. Everything you enter stays on this device, and
-          nothing is sent anywhere.
+          Accounts are not available in this build. Everything you enter stays on this device.
         </Callout>
         <Button asChild variant="primary" className="mt-4 w-full">
           <Link to="/" onClick={markFirstRunDone}>
@@ -213,8 +212,8 @@ export function SignInPage() {
       </form>
       {!recovering && step === 'form' && (
         <p className="mt-4 text-[12px] text-ink-3">
-          Signing in uploads nothing by itself. You choose what happens to the records already on
-          this device.
+          Signing in does not upload your academic records. You choose what happens to the records
+          already on this device.
         </p>
       )}
       {/*

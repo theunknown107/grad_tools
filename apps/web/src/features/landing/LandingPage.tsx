@@ -53,7 +53,7 @@ const CAPABILITIES: readonly { icon: LucideIcon; title: string; body: string }[]
   {
     icon: FilePlus2,
     title: 'Documents, read on your device',
-    body: 'Result cards, calendars, schemes and timetables are parsed locally and saved only after you confirm.',
+    body: 'Result cards, calendars, schemes and timetables are read on your device unless you turn on AI reading, and saved only after you confirm.',
   },
   {
     icon: Megaphone,
@@ -88,6 +88,8 @@ const FOOTER: readonly { title: string; links: readonly { to: string; label: str
       { to: '/account', label: 'Your account' },
       { to: '/profile', label: 'Profile' },
       { to: '/sign-in', label: 'Sign in' },
+      { to: '/terms', label: 'Terms' },
+      { to: '/privacy', label: 'Privacy Policy' },
     ],
   },
 ];
@@ -193,7 +195,8 @@ export function LandingPage() {
                 </Button>
               </div>
               <p className="mt-4 text-[12px] text-ink-3">
-                Works without an account. Your data stays on your device until you choose otherwise.
+                Works without an account. Your academic records stay on your device until you choose
+                to sync.
               </p>
             </div>
 
@@ -383,7 +386,8 @@ export function LandingPage() {
             </nav>
           </div>
           <div className="border-t border-line px-4 py-4 text-center text-[12px] text-ink-3">
-            Experimental version · data stays on your device
+            Experimental version · academic records stay on your device unless you sync or use AI
+            reading
           </div>
         </footer>
         <Toaster />
