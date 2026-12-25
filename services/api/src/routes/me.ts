@@ -227,17 +227,23 @@ export function createStudentRouter(deps: StudentRouterDeps): Router {
         ? new Date(rawSince).toISOString()
         : null;
 
-    const result = await withUser(deps.cloud, session, async (tx) => ({
-      profile: await readProfile(tx),
-      records: await pullChanges(tx, since),
-    }));
+    const { cursor, ...result } = await withUser(deps.cloud, session, async (tx) => {
+      const [clock] = await tx<{ at: Date }[]>`SELECT now() - interval '2 minutes' AS at`;
+      return {
+        cursor: (clock as { at: Date }).at.toISOString(),
+        profile: await readProfile(tx),
+        records: await pullChanges(tx, since),
+      };
+    });
 
     res.json({
       ...result,
-      // The cursor the client should send next time. Taken from the server's
-      // clock, never the device's — a device with a fast clock would otherwise
-      // skip records written in the gap.
-      syncedAt: new Date().toISOString(),
+      // The cursor the client should send next time. The DATABASE's clock, which
+      // also stamps the rows, minus the longest a request may run (vercel.json
+      // `maxDuration`): a change is stamped when its transaction starts, so one
+      // still being saved during this pull would otherwise be skipped for good.
+      // The overlap sends some records twice; the client ignores repeats.
+      syncedAt: cursor,
     } satisfies { profile: CloudProfile | null; records: SyncRecord[]; syncedAt: string });
   });
 

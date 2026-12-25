@@ -25,6 +25,11 @@
 -- ATOMIC: one multi-statement query = one implicit transaction (postgres.js).
 -- =============================================================================
 
+-- Nobody writes while this runs: a row hidden between the line being written and
+-- the row being deleted would be erased without a line, or stop the migration.
+LOCK TABLE semester_records, semester_subjects, semester_results, result_subjects,
+  attendance_records, timetable_slots, backlog_records IN ACCESS EXCLUSIVE MODE;
+
 CREATE TABLE record_tombstones (
   auth_user_id text NOT NULL DEFAULT (auth.jwt() ->> 'sub') REFERENCES accounts (id) ON DELETE CASCADE,
   collection   text NOT NULL CHECK (collection IN (

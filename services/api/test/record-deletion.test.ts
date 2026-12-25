@@ -309,15 +309,38 @@ describeDb('deleting a synced record', () => {
       };
       const [kept, hidden] = [await make(false), await make(true)];
 
-      await run('0015_deletion_erases_content.sql');
+      /* The older API is still hiding a record as the migration starts. */
+      const late = await make(false);
+      const other = postgres(url.href, { max: 1 }) as unknown as Sql;
+      let migration: Promise<unknown> = Promise.resolve();
+      await other.begin(async (tx) => {
+        await tx`UPDATE semester_results SET deleted_at = now() WHERE id = ${late as string}::uuid`;
+        migration = run('0015_deletion_erases_content.sql');
+        migration.catch(() => undefined); // reported below
+        await new Promise((ok) => setTimeout(ok, 500));
+      });
+      await other.end();
+      await migration;
       expect((await own`SELECT id::text FROM semester_results`).map((r) => r.id)).toEqual([kept]);
       expect(await own`SELECT 1 FROM result_subjects`).toHaveLength(1);
       const lines = await own`SELECT collection, record_id::text FROM record_tombstones ORDER BY 1`;
-      expect(lines.map((r) => r.collection)).toEqual(['resultSubjects', 'results']);
-      expect(lines[1]?.record_id).toBe(hidden);
+      expect(lines.map((r) => r.collection)).toEqual([
+        'resultSubjects',
+        'resultSubjects',
+        'results',
+        'results',
+      ]);
+      expect(
+        lines
+          .slice(2)
+          .map((r) => r.record_id)
+          .sort(),
+      ).toEqual([hidden, late].sort());
 
       await run('rollback/0015_down.sql');
       await own`UPDATE semester_results SET deleted_at = now()`; // the old way works again
+      await run('0015_deletion_erases_content.sql'); // and it can be applied again
+      expect(await own`SELECT 1 FROM semester_results`).toHaveLength(0);
     } finally {
       await own.end();
       await admin.unsafe(`DROP DATABASE IF EXISTS ${name}`);

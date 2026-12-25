@@ -224,6 +224,28 @@ describe('what a pull applies', () => {
    * local edit without telling them — the exact failure that makes an
    * attendance count go backwards.
    */
+  it('keeps a local edit when the cloud repeats what was already agreed', () => {
+    const agreed = attendance('a1', 10);
+    const again: RemoteRecord = { ...agreed, revision: 2, deletedAt: null };
+    expect(planPull([again], [attendance('a1', 11)], booked(agreed, 2))).toEqual({
+      upserts: [],
+      deletions: [],
+      conflicts: [],
+    });
+  });
+
+  it('takes the cloud’s rounding of a value without calling it an edit', () => {
+    const typed = attendance('a1', 10.04);
+    const server = { revision: 1, deletedAt: null, data: { ...typed.data, attended: 10 } };
+    const { bookkeeping } = applyPushOutcomes(
+      EMPTY_BOOKKEEPING,
+      [{ id: 'a1', collection: 'attendance', status: 'applied', reason: null, server }],
+      [typed],
+    );
+    const plan = planPull([{ ...typed, ...server }], [typed], bookkeeping);
+    expect([plan.upserts.length, plan.conflicts.length]).toEqual([1, 0]);
+  });
+
   it('refuses to overwrite a local edit, and asks instead', () => {
     const synced = attendance('r1', 12);
     const editedHere = attendance('r1', 14);

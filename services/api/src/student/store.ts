@@ -305,11 +305,34 @@ export async function pullChanges(
   return records;
 }
 
+const NUMERIC_COLUMNS: ReadonlySet<string> = new Set([
+  'sgpa_asserted',
+  'internal',
+  'external',
+  'total',
+  'grade_point',
+  'credits',
+]);
+const TIME_COLUMNS: ReadonlySet<string> = new Set(['start_time', 'end_time']);
+
+/**
+ * A value in the form the device sent it. The driver hands back `"8.50"` for
+ * 8.5, `09:00:00` for 09:00 and a Date for a plain day; sent as they are, a
+ * device sees its own record as changed elsewhere, and a second one stores
+ * marks as text.
+ */
+function toWire(column: string, value: unknown): unknown {
+  if (value === null || value === undefined) return null;
+  if (NUMERIC_COLUMNS.has(column)) return Number(value);
+  if (TIME_COLUMNS.has(column)) return String(value).slice(0, 5);
+  return value instanceof Date ? value.toISOString().slice(0, 10) : value;
+}
+
 /** A stored row as it travels: the allowlisted columns, and never a deleted one. */
 function toRecord(collection: CollectionName, row: Record<string, unknown>): SyncRecord {
   const data: Record<string, unknown> = {};
   for (const column of COLLECTION_TABLES[collection].columns) {
-    data[toField(column)] = row[column] ?? null;
+    data[toField(column)] = toWire(column, row[column]);
   }
   return {
     id: String(row.id),
