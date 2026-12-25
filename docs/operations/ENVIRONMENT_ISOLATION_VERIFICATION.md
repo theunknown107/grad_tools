@@ -4,11 +4,11 @@ Checked on 2026-12-25. No secret value appears here; project references and web 
 
 | | Production | Preview |
 | --- | --- | --- |
-| Website | `dpl_FoR19rjr494stRLwLxPhgjRYxLDh`, unchanged since 2026-11-22 | `dpl_4VFno4NmadwdskYCtN2pcE3EK5RZ`, behind Vercel login |
-| API | None | Same deployment and address, region `bom1`. Answers 503 until its secrets are set |
+| Website | `dpl_xttK6VP7CF1NxDaAjuhiQjYDbM64`, redeployed 2026-12-25 by the owner. Same files as the 2026-11-22 build | `dpl_4VFno4NmadwdskYCtN2pcE3EK5RZ`, behind Vercel login |
+| API | None | Same deployment and address, region `bom1`. Live, database connected |
 | Supabase | `pvlplnasgufkedpozfhp` (`grad_tools`) | `rfemmvantfiumeexzags` (`grad-tools-staging`) |
 | Clerk | None configured | Development instance, `pk_test_` key |
-| Database credentials the API reads | None set | None set yet. Three to add, staging only |
+| Database credentials the API reads | None set | Three set, Preview scope only |
 
 The API refuses to start if a Preview is given the production project or a live Clerk key, and
 the reverse. That rule is in `services/api/src/vercel.ts` and has tests.
@@ -73,7 +73,7 @@ Project `grad-tools`, 24 environment variables. Two changed, both scoped to Prev
 is a development-instance key.
 
 A listing of all 24 entries (id, name, scope, type, last-changed time) taken before and after differs
-in those two lines only. Production was not redeployed: its live deployment is still
+in those two lines only. Production was not redeployed by this change: its live deployment was then
 `dpl_FoR19rjr494stRLwLxPhgjRYxLDh`, commit `1e0ff20`, of 2026-11-22.
 
 Rebuilt Preview: `dpl_2opYizUd6iZjDqpBEh9LdsDd1ZvH`, commit `3c6b0d9`, READY, no production target.
