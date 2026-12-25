@@ -1,5 +1,10 @@
 # Staging deployment and the Android app
 
+> **Hosting decided on 2026-12-25: Vercel, Supabase and Clerk.** See the
+> [target architecture](architecture/TARGET_ARCHITECTURE.md). For staging, follow the
+> [runbook](architecture/MIGRATION_RUNBOOK.md); the container steps below are for running the API elsewhere.
+> The Supabase and Android sections are current.
+
 Authority: docs/13 §13.4a · docs/25 §25.4 · docs/45 · DEC-051 · OQ-064 · OQ-065
 
 ## Status
@@ -83,7 +88,7 @@ pnpm --filter @gradtools/web dev        # http://localhost:5173
 
 Templates: `services/api/.env.example`, `apps/web/.env.example`, and the root `.env.example` (an index of both).
 
-## Staging on a Render-style host
+## Staging on a container host (not the current plan)
 
 This section only describes the setup; nothing here has been created. The same shape works on any host that serves static files and runs an OCI container.
 

@@ -61,7 +61,7 @@ function Invoke-StagingReference([scriptblock]$Command) {
 ```powershell
 node --version                      # v22 or newer
 pnpm --version                      # 10.26.1
-git branch --show-current           # feat/aws-amplify-migration
+git branch --show-current           # feat/vercel-functions
 pnpm install --frozen-lockfile
 (Get-ChildItem services\api\src\db\migrations\*.sql).Count      # 20
 node "$ops\reference-db-check.mjs" D:\gradtools-amplify $secret
@@ -114,34 +114,24 @@ PASS  sources: 9 rows
 
 The constraint total can differ between PostgreSQL 17 (staging) and 18 (rehearsal). The `PASS` lines must not.
 
-## 6. Connect the staging API
+## 6. Connect the API
 
-The Render service `gradtools-api-isolated-staging` still holds the address of a deleted database.
+The API on Vercel uses the same role through port **6543**. This puts the string on the clipboard with
+that port, without showing it:
 
-1. Copy the string without showing it:
+```powershell
+Set-Clipboard -Value ((Get-Content -LiteralPath $secret -Raw).Trim() -replace ':5432/', ':6543/')
+```
 
-   ```powershell
-   Set-Clipboard -Value (Get-Content -LiteralPath $secret -Raw).Trim()
-   ```
+Paste it into Vercel as `GRADTOOLS_REFERENCE_DB_URL`, **Preview only**, marked Sensitive, then clear the
+clipboard (and its history if you use Win+V):
 
-2. Open <https://dashboard.render.com/web/srv-db53qk8473hc739pdiog/env>. Check the name at the top is
-   `gradtools-api-isolated-staging`. Replace **`DATABASE_URL` only**, then save.
-3. Clear the clipboard, and its history if you use Win+V:
+```powershell
+Set-Clipboard -Value ' '
+```
 
-   ```powershell
-   Set-Clipboard -Value ' '
-   ```
-
-## 7. Health
-
-Use a browser. Render answers scripts with a bot check, so `curl` returns 429 even when the service
-is well. The first request wakes the service and takes about a minute.
-
-| Open                                                                              | Expect                                 |
-| --------------------------------------------------------------------------------- | -------------------------------------- |
-| <https://gradtools-api-isolated-staging.onrender.com/health>                       | `{"status":"ok"}` (true already)       |
-| <https://gradtools-api-isolated-staging.onrender.com/health/ready>                 | ready; until step 6 it reports the database as unavailable |
-| <https://gradtools-api-isolated-staging.onrender.com/api/v1/schemes/vtu-2022>      | the 2022 scheme                        |
+The other variables, the deployment and the checks are in the
+[cutover runbook](../architecture/MIGRATION_RUNBOOK.md), steps 2 to 4.
 
 ## If something goes wrong
 
@@ -163,4 +153,4 @@ DROP SCHEMA gradtools_reference CASCADE;
 CREATE SCHEMA gradtools_reference AUTHORIZATION gradtools_reference;
 ```
 
-When everything passes, delete `staging-ref.secret`; Render then holds the only copy.
+When everything passes, delete `staging-ref.secret`; Vercel then holds the only copy.

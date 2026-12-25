@@ -1,7 +1,7 @@
 # Security and privacy
 
 The threat model is `docs/13`; data governance is `docs/12`. This page is the
-short version, plus what a move to Amplify must not lose.
+short version, plus what any hosting change must not lose.
 
 ## Where a student's data is
 
