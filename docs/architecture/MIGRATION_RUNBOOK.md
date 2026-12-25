@@ -6,42 +6,53 @@ owner's hands or explicit approval.
 ## Status on 2026-12-25
 
 - [x] API builds and runs as one Vercel function
-- [x] First Preview deployment is up. Its API answers 503 until step 2 is done, by design
-- [ ] Staging reference data (step 1)
+- [x] Staging reference data (step 1): 20 migrations and the VTU data, verified
+- [x] Preview is up (`dpl_4VFno4NmadwdskYCtN2pcE3EK5RZ`). Its API answers 503 until step 2 is done, by design
 - [ ] Preview variables and checks (steps 2 to 4)
 - [ ] Render removed (step 5)
 - [ ] Production (step 6)
 
 ## 1. Staging reference data
 
-Follow [STAGING_MIGRATION_COMMANDS.md](../operations/STAGING_MIGRATION_COMMANDS.md).
+Done on 2026-12-25. The record is in
+[STAGING_MIGRATION_COMMANDS.md](../operations/STAGING_MIGRATION_COMMANDS.md).
 
 ## 2. Preview variables (**owner**)
 
-Vercel → grad-tools → Settings → Environment Variables. Tick **Preview only** for each, and mark the
-secrets as Sensitive. Do not change anything in the Production scope.
+Three secrets are needed. In your own terminal, from the repository root:
 
-| Variable | Secret | Value |
-| --- | --- | --- |
-| `GRADTOOLS_REFERENCE_DB_URL` | yes | The staging string for `gradtools_reference`, with port **6543** instead of 5432 |
-| `SUPABASE_DB_URL` | yes | The staging string for `gradtools_runtime`, port **6543** |
-| `CLERK_SECRET_KEY` | yes | From Clerk's **development** instance (`sk_test_…`) |
-| `CLERK_PUBLISHABLE_KEY` | no | The same value as `VITE_CLERK_PUBLISHABLE_KEY` |
-| `WEB_ORIGIN` | no | `https://localhost` (the Android app; the Preview's own address is added by the code) |
-| `CLERK_AUTHORIZED_PARTIES` | no | `https://localhost` |
-| `OPENROUTER_API_KEY` | yes | Optional. Without it, AI reading is off |
-| `OPERATOR_TOKEN` | yes | Optional. Without it, the operator routes do not exist |
+```bash
+node services/api/scripts/set-preview-secrets.mjs --check   # reads only
+node services/api/scripts/set-preview-secrets.mjs
+```
 
-Then **delete `VITE_API_URL` from the Preview scope.** It still names Render; without it the website
-calls its own address. Android builds must set it when they are built, to the full address of the site.
+It writes to the Preview scope only, shows no secret, and refuses production values.
+
+| Variable | Where the value comes from |
+| --- | --- |
+| `GRADTOOLS_REFERENCE_DB_URL` | Read from `~/gradtools-ops/staging-ref.secret`, moved to port 6543 |
+| `SUPABASE_DB_URL` | A new password for the staging role `gradtools_runtime`. The script prints one SQL line to run in the **grad-tools-staging** SQL editor, then checks that it works. The old Render staging service loses its login |
+| `CLERK_SECRET_KEY` | You type it at a hidden prompt. Clerk dashboard → GradTools → **Development** → API keys, `sk_test_…` |
+
+By hand instead: Vercel → grad-tools → Settings → Environment Variables, **Preview only**, Sensitive.
+
+Optional: `OPENROUTER_API_KEY` (without it, AI reading is off) and `OPERATOR_TOKEN` (without it, the
+operator routes do not exist).
+
+Nothing else is needed. The code works out its own web addresses and allows the Android app, and it
+uses the website's public Clerk key. Vercel builds ignore `VITE_API_URL`, so the old Render value in
+Preview has no effect and can be deleted at any time. Android builds must set it, to the full
+address of the site.
 
 ## 3. Deploy a Preview
 
 Push the branch, or from the repository root:
 
 ```bash
-vercel build && vercel deploy --prebuilt
+vercel deploy --yes --archive=tgz
 ```
+
+This builds on Vercel with the Preview variables. New variables only apply to a new deployment.
 
 Never add `--prod`.
 
@@ -64,7 +75,7 @@ If it answers 503, the function's log in Vercel names the variable that is wrong
 
 ## 5. Remove Render (**owner**, only after step 4 passes)
 
-Used today: `gradtools-api-isolated-staging`, reached only through the Preview `VITE_API_URL`, and
+No current build uses Render. What is left: `gradtools-api-isolated-staging`, which only old Previews name, and
 `gradtools-api-staging`, already suspended. Both databases they used on Render are gone.
 
 1. Suspend `gradtools-api-isolated-staging` and use the Preview for a week.
@@ -75,18 +86,7 @@ Used today: `gradtools-api-isolated-staging`, reached only through the Preview `
 
 ## 6. Production (**owner**, needs separate approval)
 
-Production has no API today, and its database is behind. Read on 2026-12-25: one old sign-in account,
-no student rows, Supabase migrations 0010 to 0013 missing, no reference schema and no
-`gradtools_reference` role.
-
-1. Take a backup with `tools/database-ops/backup.sh` and check that it opens.
-2. Apply Supabase migrations 0010 to 0013, as in [docs/49](../49_CLERK_CUTOVER.md).
-3. Create the reference role and schema, then migrate and seed them as for staging.
-4. Create the Clerk production instance. It needs a domain the owner controls;
-   `*.vercel.app` is not accepted.
-5. Add the variables from step 2 to the **Production** scope, with production values.
-6. Merge to `feat/figma-frontend`. That push deploys production.
-7. Repeat step 4, then publish an Android build that names the production address.
+See the [production migration plan](../operations/PRODUCTION_MIGRATION_PLAN.md). Not started.
 
 ## Rollback
 
