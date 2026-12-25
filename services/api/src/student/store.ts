@@ -271,7 +271,7 @@ async function profileConflict(sql: Sql): Promise<ProfileOutcome> {
 /* -------------------------------------------------------------------------- */
 
 /**
- * Everything that changed since a cursor, tombstones included.
+ * Everything that changed since a cursor, deletions included (without content).
  *
  * `since === null` means "everything", which is what a new device needs.
  */
@@ -291,26 +291,92 @@ export async function pullChanges(
       ORDER BY updated_at, id
     `;
 
-    for (const row of rows) {
-      const data: Record<string, unknown> = {};
-      for (const column of spec.columns) {
-        data[toField(column)] = row[column] ?? null;
-      }
-      records.push({
-        id: String(row.id),
-        collection: collection as SyncRecord['collection'],
-        revision: Number(row.revision),
-        updatedAt: new Date(row.updated_at as string).toISOString(),
-        deletedAt:
-          row.deleted_at === null || row.deleted_at === undefined
-            ? null
-            : new Date(row.deleted_at as string).toISOString(),
-        data,
-      });
-    }
+    for (const row of rows) records.push(toRecord(collection as CollectionName, row));
   }
 
+  const gone = await sql<TombstoneRow[]>`
+    SELECT collection, record_id::text, revision, deleted_at FROM record_tombstones
+    WHERE (${since}::timestamptz IS NULL OR deleted_at > ${since}::timestamptz)
+      AND (${only ?? null}::text IS NULL OR collection = ${only ?? null}::text)
+    ORDER BY deleted_at, record_id
+  `;
+  for (const row of gone) records.push(toTombstone(row));
+
   return records;
+}
+
+/** A stored row as it travels: the allowlisted columns, and never a deleted one. */
+function toRecord(collection: CollectionName, row: Record<string, unknown>): SyncRecord {
+  const data: Record<string, unknown> = {};
+  for (const column of COLLECTION_TABLES[collection].columns) {
+    data[toField(column)] = row[column] ?? null;
+  }
+  return {
+    id: String(row.id),
+    collection,
+    revision: Number(row.revision),
+    updatedAt: new Date(row.updated_at as string).toISOString(),
+    deletedAt: null,
+    data,
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Deletion (supabase/0015)                                                   */
+/* -------------------------------------------------------------------------- */
+
+interface TombstoneRow {
+  readonly collection: SyncRecord['collection'];
+  readonly record_id: string;
+  readonly revision: number;
+  readonly deleted_at: Date | string;
+}
+
+/** What is left of a deleted record: that it is gone, and since when. No content. */
+function toTombstone(row: TombstoneRow): SyncRecord {
+  const at = new Date(row.deleted_at).toISOString();
+  return {
+    id: row.record_id,
+    collection: row.collection,
+    revision: Number(row.revision),
+    updatedAt: at,
+    deletedAt: at,
+    data: {},
+  };
+}
+
+async function readTombstone(
+  sql: Sql,
+  collection: CollectionName,
+  id: string,
+): Promise<SyncRecord | null> {
+  const [row] = await sql<TombstoneRow[]>`
+    SELECT collection, record_id::text, revision, deleted_at FROM record_tombstones
+    WHERE collection = ${collection} AND record_id = ${id}::uuid
+  `;
+  return row === undefined ? null : toTombstone(row);
+}
+
+/**
+ * Erases one record the caller already holds a row lock on.
+ *
+ * A result's subject rows go with it by foreign key, so each gets its own line
+ * first: another device tracks them separately. The lock is what makes that
+ * list complete, because adding a subject needs a share lock on the same row.
+ */
+async function erase(sql: Sql, collection: CollectionName, id: string): Promise<void> {
+  const { table } = COLLECTION_TABLES[collection];
+  if (collection === 'results') {
+    await sql`
+      INSERT INTO record_tombstones (collection, record_id, revision)
+      SELECT 'resultSubjects', id, revision + 1 FROM result_subjects WHERE result_id = ${id}::uuid
+    `;
+  }
+  await sql`
+    INSERT INTO record_tombstones (collection, record_id, revision)
+    SELECT ${collection}, id, revision + 1 FROM ${sql(table)} WHERE id = ${id}::uuid
+  `;
+  await sql`DELETE FROM ${sql(table)} WHERE id = ${id}::uuid`;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -349,9 +415,35 @@ export async function pushRecord(
     };
   }
 
+  const collection = input.collection as CollectionName;
+
+  /*
+   * LOCKED, so two devices touching one record take turns: whoever comes second
+   * sees what the first one did, instead of a revision that is about to change.
+   */
   const [current] = await sql<{ revision: number }[]>`
-    SELECT revision FROM ${sql(spec.table)} WHERE id = ${input.id}::uuid
+    SELECT revision FROM ${sql(spec.table)} WHERE id = ${input.id}::uuid FOR UPDATE
   `;
+
+  /*
+   * DELETED IS FINAL. Asking again is answered the same way, so a retry is
+   * safe. Anything else is an old copy, and storing it would bring back what
+   * the student deleted, whatever revision the device names.
+   */
+  if (current === undefined) {
+    const gone = await readTombstone(sql, collection, input.id);
+    if (gone !== null) {
+      return {
+        id: input.id,
+        collection,
+        status: input.deleted ? 'applied' : 'conflict',
+        server: gone,
+        reason: input.deleted
+          ? null
+          : 'This was deleted from your account, so it was not uploaded again. Delete it here too, or add it again as a new record.',
+      };
+    }
+  }
 
   /*
    * Three ways this can be a conflict, and all three are reported rather than
@@ -449,12 +541,11 @@ export async function pushRecord(
         for (const [column, value] of entries) row[column] = value;
         await tx`INSERT INTO ${tx(spec.table)} ${tx(row as Record<string, never>)}`;
       } else if (input.deleted) {
-        await tx`UPDATE ${tx(spec.table)} SET deleted_at = now() WHERE id = ${input.id}::uuid`;
+        await erase(tx, collection, input.id);
       } else {
         for (const [column, value] of entries) {
           await tx`UPDATE ${tx(spec.table)} SET ${tx(column)} = ${value as never} WHERE id = ${input.id}::uuid`;
         }
-        await tx`UPDATE ${tx(spec.table)} SET deleted_at = NULL WHERE id = ${input.id}::uuid`;
       }
     });
   } catch (error) {
@@ -476,7 +567,9 @@ export async function pushRecord(
     id: input.id,
     collection: input.collection as SyncOutcome['collection'],
     status: 'applied',
-    server: await readOne(sql, input.collection as CollectionName, input.id),
+    server: input.deleted
+      ? await readTombstone(sql, collection, input.id)
+      : await readOne(sql, collection, input.id),
     reason: null,
   };
 }
@@ -491,22 +584,7 @@ async function readOne(
   const [row] = await sql<Record<string, unknown>[]>`
     SELECT * FROM ${sql(spec.table)} WHERE id = ${id}::uuid
   `;
-  if (row === undefined) return null;
-
-  const data: Record<string, unknown> = {};
-  for (const column of spec.columns) data[toField(column)] = row[column] ?? null;
-
-  return {
-    id: String(row.id),
-    collection,
-    revision: Number(row.revision),
-    updatedAt: new Date(row.updated_at as string).toISOString(),
-    deletedAt:
-      row.deleted_at === null || row.deleted_at === undefined
-        ? null
-        : new Date(row.deleted_at as string).toISOString(),
-    data,
-  };
+  return row === undefined ? null : toRecord(collection, row);
 }
 
 /**

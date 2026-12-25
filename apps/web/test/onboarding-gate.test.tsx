@@ -22,7 +22,7 @@ import { CURRENT_TERMS } from '@gradtools/shared-types';
 import { AuthProvider } from '../src/features/auth/AuthContext.js';
 import { OnboardingGate } from '../src/features/onboarding/OnboardingGate.js';
 import { TermsPage } from '../src/features/onboarding/TermsPage.js';
-import { fakeAdapter, stubTermsAccept } from './helpers/auth-harness.js';
+import { fakeAdapter, stubMe, stubTermsAccept } from './helpers/auth-harness.js';
 import type { AuthAdapter } from '../src/repositories/cloud/supabase.js';
 
 afterEach(() => {
@@ -133,6 +133,77 @@ describe('TermsPage', () => {
     await user.click(screen.getByRole('button', { name: /accept & continue/i }));
     expect(await screen.findByText(/couldn’t confirm your acceptance/i)).toBeTruthy();
     expect(screen.queryByText('ONBOARDING')).toBeNull();
+  });
+
+  /** A browser that has never been used with this account: no local entry at all. */
+  function newBrowser(signedIn = true) {
+    window.localStorage.clear();
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <AuthProvider adapter={fakeAdapter(signedIn)}>
+          <Routes>
+            <Route path="/terms" element={<TermsPage />} />
+            <Route path="/sign-in" element={<div>SIGN IN</div>} />
+            <Route
+              path="/"
+              element={
+                <OnboardingGate>
+                  <div>APP HOME</div>
+                </OnboardingGate>
+              }
+            />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+  }
+  const posts = (mock: ReturnType<typeof stubMe>) =>
+    mock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'POST');
+
+  it('does not ask an account again in a new browser, and records nothing new', async () => {
+    const mock = stubMe({ termsAccepted: true });
+    newBrowser();
+    expect(await screen.findByText('APP HOME')).toBeTruthy();
+    expect(posts(mock)).toHaveLength(0);
+    expect(window.localStorage.getItem('gradtools:v1:terms-accepted')).toBe(CURRENT_TERMS.version);
+  });
+
+  it.each([
+    ['has not accepted this version', { termsAccepted: false }],
+    ['cannot be checked', { ok: false }],
+  ])('asks when the account %s, and accepts nothing by itself', async (_why, me) => {
+    const mock = stubMe(me);
+    newBrowser();
+    const box = await screen.findByRole('checkbox');
+    expect(box.getAttribute('aria-checked')).toBe('false');
+    expect(posts(mock)).toHaveLength(0);
+    expect(window.localStorage.getItem('gradtools:v1:terms-accepted')).toBeNull();
+  });
+
+  it('does not treat an acceptance of another version as this one', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({ terms: { version: '1.0.0', acceptedAt: '2026-01-01T00:00:00.000Z' } }),
+      ),
+    );
+    newBrowser();
+    expect(await screen.findByRole('checkbox')).toBeTruthy();
+    expect(window.localStorage.getItem('gradtools:v1:terms-accepted')).toBeNull();
+  });
+
+  it('still lets a signed-in student read Terms they have accepted', async () => {
+    stubMe({ termsAccepted: true });
+    renderTerms();
+    expect(await screen.findByText(/accepted this version on 1 January 2026/i)).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
+  it('offers sign-in to someone who has already accepted, without accepting for them', async () => {
+    newBrowser(false);
+    await userEvent.click(await screen.findByRole('link', { name: 'Sign in' }));
+    expect(await screen.findByText('SIGN IN')).toBeTruthy();
+    expect(window.localStorage.getItem('gradtools:v1:terms-accepted')).toBeNull();
   });
 
   it('lets a signed-out visitor on a new device accept on the device, then go on to sign in', async () => {

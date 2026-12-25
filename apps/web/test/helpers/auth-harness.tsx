@@ -102,6 +102,7 @@ export interface MeState {
   readonly onboarded?: boolean;
   readonly profile?: Record<string, unknown> | null;
   readonly ok?: boolean;
+  readonly documentAi?: boolean;
 }
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -128,6 +129,7 @@ function meBody(state: MeState) {
     terms: state.termsAccepted
       ? { version: CURRENT_TERMS.version, acceptedAt: '2026-01-01T00:00:00.000Z' }
       : null,
+    documentAi: state.documentAi ?? false,
   };
 }
 
@@ -147,7 +149,8 @@ export function stubMe(state: MeState = {}): ReturnType<typeof vi.fn> {
 
 /**
  * Stubs the Terms acceptance flow: `POST …/terms-acceptance` returns `postStatus`,
- * and the follow-up `GET /me` verification returns `meAfter`. Returns a mutable
+ * and the follow-up `GET /me` verification returns `meAfter`. Before the POST,
+ * `/me` says nothing was accepted, as it would for a real account. Returns a mutable
  * list of calls (`{url, method, body}`) for assertions (POST version, verify read).
  */
 export function stubTermsAccept(
@@ -155,17 +158,19 @@ export function stubTermsAccept(
   meAfter: MeState,
 ): { url: string; method: string; body: unknown }[] {
   const calls: { url: string; method: string; body: unknown }[] = [];
+  let posted = false;
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? 'GET';
     calls.push({ url, method, body: init?.body });
     if (url.includes('terms-acceptance')) {
+      posted = true;
       return jsonResponse(
         { version: CURRENT_TERMS.version, acceptedAt: new Date().toISOString() },
         postStatus,
       );
     }
-    if (url.includes('/api/v1/me')) return jsonResponse(meBody(meAfter));
+    if (url.includes('/api/v1/me')) return jsonResponse(meBody(posted ? meAfter : {}));
     return jsonResponse({});
   });
   vi.stubGlobal('fetch', fetchMock);

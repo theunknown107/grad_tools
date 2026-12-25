@@ -10,7 +10,7 @@ Read on 2026-12-25, without changing anything:
 
 - The website is `dpl_xttK6VP7CF1NxDaAjuhiQjYDbM64`, commit `2580fec`. It has no API and keeps records on the device.
 - One old sign-in account and no student rows.
-- Supabase migrations 0010 to 0014 are missing.
+- Supabase migrations 0010 to 0014 are missing. So is 0015, which exists only on the branch `draft/terms-and-privacy` and has not been applied to staging either.
 - There is no reference schema and no `gradtools_reference` role.
 
 ## Before starting
@@ -30,7 +30,7 @@ Read on 2026-12-25, without changing anything:
 | 1 | Back up with `tools/database-ops/backup.sh` | It restores into a throwaway database | Nothing changed |
 | 2 | Create the role and schema `gradtools_reference`, as on staging | The role is not a superuser and cannot bypass row security | Drop both; they are empty |
 | 3 | Load the reference data with the same 20 migrations and seed | 20 applied; 1 university, 1 scheme, 56 branches, 57 subjects | Drop that schema; it holds no student data |
-| 4 | Apply Supabase migrations 0010 to 0014 in order. 0014 has [its own plan](PRODUCTION_0014_PLAN.md) | Policies, grants and constraints match staging | `rollback/0014_down.sql`, then `rollback/0012_down.sql`. For the rest, use the backup |
+| 4 | Apply Supabase migrations 0010 to 0014 in order. 0014 has [its own plan](PRODUCTION_0014_PLAN.md). Then 0015, after counting rows with `deleted_at` set: it erases them for good | Policies, grants and constraints match staging | `rollback/0015_down.sql`, `rollback/0014_down.sql`, then `rollback/0012_down.sql`, in that order. For the rest, use the backup |
 | 5 | Create the Clerk production instance ([docs/49](../49_CLERK_CUTOVER.md)) | Sign-up email arrives | Remove the keys |
 | 6 | Add `GRADTOOLS_REFERENCE_DB_URL`, `SUPABASE_DB_URL`, `CLERK_SECRET_KEY` and `VITE_CLERK_PUBLISHABLE_KEY` to the **Production** scope | Names and scope only | Delete them |
 | 7 | Merge to `feat/figma-frontend`. **That push deploys production** | Runbook step 4, on the production address | Promote `dpl_xttK6VP7CF1NxDaAjuhiQjYDbM64` |

@@ -3,20 +3,23 @@
  *
  * WHAT LEAVES THE DEVICE: the one file the student chose — a PDF as a picture
  * of its first page, rendered here — sent to the GradTools API, which sends it
- * to the configured AI model and returns what it read. Only when the student
- * turns AI reading on, only when signed in, and never an AI key — the browser
+ * to the configured AI model and returns what it read. Only after the student
+ * agrees to the AI notice, only from an account that has accepted the current
+ * Terms (the server checks both), and never an AI key — the browser
  * never holds one. The reply is validated here too, with the same strict
  * schema the server uses; nothing is saved until the student confirms it.
  */
 
 import {
+  AI_CONSENT_HEADER,
   AI_DOCUMENT_MAX_BYTES,
+  AI_NOTICE_VERSION,
   aiReviewSchema,
   DOCUMENT_AI_ROUTES,
   type AiReview,
 } from '@gradtools/shared-types';
 import { renderPdfPage } from '../lib/pdf-text.js';
-import { apiBaseUrl, apiConfigured } from './reference.js';
+import { apiBaseUrl } from './reference.js';
 
 /**
  * The free AI models read images, not PDFs, so a PDF is rendered on the device
@@ -64,10 +67,7 @@ export class DocumentAiError extends Error {
   }
 }
 
-export function documentAiAvailable(signedIn: boolean): boolean {
-  return signedIn && apiConfigured();
-}
-
+/** CALL ONLY AFTER `AiConsentDialog` was agreed to: this tells the server it was. */
 export async function readWithAi(
   file: File,
   token: string,
@@ -78,7 +78,11 @@ export async function readWithAi(
   try {
     response = await fetch(`${apiBaseUrl()}${DOCUMENT_AI_ROUTES.extract}`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/octet-stream' },
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/octet-stream',
+        [AI_CONSENT_HEADER]: AI_NOTICE_VERSION,
+      },
       body: upload,
       ...(signal === undefined ? {} : { signal }),
     });

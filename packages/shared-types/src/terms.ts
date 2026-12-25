@@ -24,6 +24,9 @@ export interface TermsSection {
   readonly legalReview?: boolean;
 }
 
+/** The name shown to the public. A project name, not a company or a legal entity. */
+export const PRODUCT_NAME = 'GradTools — Independent Student Project';
+
 /**
  * Who runs GradTools and where to reach them. NEVER GUESS THESE: only the
  * operator can supply them, and the address must be one they accept being public.
@@ -42,7 +45,7 @@ export interface Terms {
 }
 
 export const CURRENT_TERMS: Terms = {
-  version: '2.0.0-draft.1',
+  version: '2.0.0-draft.2',
   effectiveDate: null,
   title: 'GradTools Terms & Conditions',
   intro:
@@ -55,7 +58,7 @@ export const CURRENT_TERMS: Terms = {
         'By ticking the acceptance box and continuing, you confirm that you have read and agree to these Terms. If you do not agree, do not continue.',
         'If you accept while signed out, the version you accepted is saved in that browser only. Nothing is sent to our server, no account is created, and the entry is not linked to an account you make later.',
         'If you accept while signed in, our server records your account ID, the version, and the date and time. Syncing requires that record. It is kept until you delete your account.',
-        'Each browser, device and web address keeps its own local entry, so you may be shown these Terms again even though your account has already accepted them. Accepting the same version again does not create a second server record or change the original date.',
+        'Each browser, device and web address keeps its own local entry. When you sign in somewhere new, we check whether your account has already accepted this version and, if it has, do not ask again. We never accept these Terms for you. If we cannot check, we show them; accepting the same version again does not create a second server record or change the original date.',
       ],
       legalReview: true,
     },
@@ -92,7 +95,8 @@ export const CURRENT_TERMS: Terms = {
       heading: 'Importing and reading documents',
       body: [
         'GradTools reads the result cards, calendars, schemes and timetables you import on your own device, unless you turn on Read with AI.',
-        'Read with AI is off by default and appears only when you are signed in and the feature is available. When it is on, each photo you add, or a picture of the first page of a PDF, is sent to our server and passed to a third-party AI service. Leave it off if you do not want a document to leave your device.',
+        'Read with AI is off by default. It is offered only when you are signed in, your account has accepted the current Terms and the feature is available. Accepting these Terms does not turn it on: each time, you are shown what is sent and to whom, and asked to agree.',
+        'When it is on, each photo you add, or a picture of the first page of a PDF, is sent to our server and passed to a third-party AI service. Leave it off if you do not want a document to leave your device.',
         'Import only documents you are entitled to use. Do not import another person’s records without their permission.',
       ],
     },
@@ -119,6 +123,7 @@ export const CURRENT_TERMS: Terms = {
       body: [
         'The Privacy Policy explains what is stored, where, for how long, who can access it and which companies process it. Please read it alongside these Terms.',
         'Other GradTools users cannot read your synced records. The people who administer the GradTools database can technically access them, as can the hosting provider to the extent its own terms allow.',
+        'Deleting a synced record erases its content from our database. A short entry without that content stays, so that an old copy on another device cannot bring the record back.',
         'You can delete your account and its synced data in the app. The copy on your device stays until you remove it.',
       ],
       legalReview: true,
@@ -185,7 +190,7 @@ export const CURRENT_TERMS: Terms = {
       body: [
         'We may update these Terms. When we do, the version changes and you will be asked to accept the new version. This does not reset your profile.',
         '[Governing law and how disputes are handled: to be completed after legal review.]',
-        `GradTools is operated by ${OPERATOR_NAME}. Contact: ${CONTACT_ADDRESS}.`,
+        `${PRODUCT_NAME} is operated by ${OPERATOR_NAME}. Contact: ${CONTACT_ADDRESS}.`,
       ],
       legalReview: true,
     },

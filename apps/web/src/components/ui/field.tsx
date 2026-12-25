@@ -375,7 +375,7 @@ export function Checkbox({
       {...(id === undefined ? {} : { id })}
       {...(disabled === true ? { disabled: true } : {})}
       className={cn(
-        'grid size-4.5 shrink-0 place-items-center rounded-[5px] border border-line-strong bg-panel transition-colors',
+        'grid size-4.5 shrink-0 place-items-center rounded-[5px] bg-panel ring-1 ring-inset ring-ink-3 transition-colors',
         'data-[state=checked]:bg-accent data-[state=checked]:text-on-accent',
         'disabled:opacity-50',
       )}

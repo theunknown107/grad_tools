@@ -33,7 +33,9 @@ import {
   createAccountDeleter,
   createCloudClient,
   createSupabaseIdentityDeleter,
+  withUser,
 } from '../db/cloud.js';
+import { readAcceptance } from '../account/terms-store.js';
 import { startListening } from '../monitor/realtime.js';
 import { authConfigFor, createVerifier, type SessionSource } from '../auth/session.js';
 import {
@@ -50,7 +52,7 @@ import {
 } from '../routes/support.js';
 import { newIncidentId } from '../support/id.js';
 import { forgetSupportSubject, recordEventSafe } from '../support/store.js';
-import { SUPPORT_ROUTES } from '@gradtools/shared-types';
+import { CURRENT_TERMS, SUPPORT_ROUTES } from '@gradtools/shared-types';
 import { createErrorHandler, notFoundHandler, type IncidentRecorder } from './errors.js';
 
 /**
@@ -418,17 +420,24 @@ export function createApp(
     // which cannot prove $0) yields null, and the route stays absent.
     const aiKeyConfigured =
       config.OPENROUTER_API_KEY !== undefined || config.GEMINI_API_KEY !== undefined;
-    if (aiKeyConfigured) {
-      const reader = cloud?.documentReader ?? buildDocumentReader(config, logger);
-      if (reader !== null) {
-        app.use(
-          createDocumentRouter({
-            verify: student.verify,
-            reader,
-            model: config.DOCUMENT_AI_PRIMARY_MODEL,
-          }),
-        );
-      }
+    const documentReader = aiKeyConfigured
+      ? (cloud?.documentReader ?? buildDocumentReader(config, logger))
+      : null;
+    if (documentReader !== null) {
+      app.use(
+        createDocumentRouter({
+          verify: student.verify,
+          reader: documentReader,
+          model: config.DOCUMENT_AI_PRIMARY_MODEL,
+          termsAccepted: (session) =>
+            withUser(
+              student.sql,
+              session,
+              async (tx) => (await readAcceptance(tx, CURRENT_TERMS.version)) !== null,
+              { provision: false },
+            ),
+        }),
+      );
     }
     /*
      * Support data lives in the reference database, outside the cloud's cascade.
@@ -448,6 +457,7 @@ export function createApp(
         cloud: student.sql,
         verify: student.verify,
         realtime: host.realtime,
+        documentAi: documentReader !== null,
         ...(deleteStudentAccount === undefined ? {} : { deleteAccount: deleteStudentAccount }),
       }),
     );

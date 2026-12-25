@@ -857,7 +857,9 @@ Every synced row carries three extra columns:
 |---|---|
 | `revision` | Bumped by a database trigger on every write. A client sends the revision it read; a mismatch is a **conflict**, not an overwrite |
 | `updated_at` | The pull cursor. Set by the database, never by a device |
-| `deleted_at` | A **tombstone**. A row that simply vanished is indistinguishable from one the other device has not seen yet, and would be resurrected on the next pull |
+| `deleted_at` | Unused since Supabase 0015, and a constraint keeps it null. Deleting a record deletes the row |
+
+**A deletion leaves one line in `record_tombstones`:** owner, collection, record id, revision, time. No content. A record that simply vanished is indistinguishable from one the other device has not seen yet, and would be uploaded again. Any push for a deleted id is refused, whatever revision it names; asking again to delete it is answered the same way.
 
 **Timestamps alone cannot detect conflicts.** Two devices with skewed clocks
 produce a confident, wrong winner — and for an attendance counter that means a

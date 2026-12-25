@@ -73,6 +73,8 @@ export interface StudentRouterDeps {
   readonly deleteAccount?: (userId: string) => Promise<boolean>;
   /** `false` where nothing can ring the doorbell (a serverless host). */
   readonly realtime?: boolean | undefined;
+  /** Whether this deployment can read documents with AI, so the app offers it only then. */
+  readonly documentAi?: boolean;
 }
 
 export function createStudentRouter(deps: StudentRouterDeps): Router {
@@ -134,6 +136,7 @@ export function createStudentRouter(deps: StudentRouterDeps): Router {
        */
       termsCurrentVersion: CURRENT_TERMS.version,
       terms,
+      documentAi: deps.documentAi === true,
     });
   });
 
@@ -212,7 +215,7 @@ export function createStudentRouter(deps: StudentRouterDeps): Router {
   /**
    * Pull everything that changed since a cursor.
    *
-   * Tombstones are INCLUDED. A deletion is a change like any other, and a pull
+   * Deletions are INCLUDED, without content. A deletion is a change like any other, and a pull
    * that omitted them would resurrect deleted records on the next push
    * (M9 §68).
    */

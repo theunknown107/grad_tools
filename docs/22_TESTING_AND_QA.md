@@ -742,7 +742,7 @@ supplying the `auth` schema and roles the platform provides. The connection is
 | A reads / updates their own profile | Allowed; revision bumped by the database |
 | A reads their own semesters | Sees exactly one — theirs |
 | A updates B's semester by naming its id | `conflict`; B's row untouched at revision 1 |
-| A deletes B's semester | B's row untouched, `deleted_at` still null |
+| A deletes B's semester | B's row untouched |
 | A enumerates B's records | B's ids absent |
 | A exports | B's ids and name absent from the payload |
 | A reassigns their own row to B | Refused — `WITH CHECK` |

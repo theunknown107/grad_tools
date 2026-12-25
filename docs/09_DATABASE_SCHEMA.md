@@ -1061,7 +1061,8 @@ Every one carries:
 |---|---|
 | `auth_user_id` | `NOT NULL DEFAULT auth.uid() REFERENCES auth.users ON DELETE CASCADE` |
 | `profile_id` | The structural parent |
-| `revision`, `updated_at`, `deleted_at` | Sync metadata (§8.17) |
+| `revision`, `updated_at` | Sync metadata (§8.17) |
+| `deleted_at` | Always null (0015). Deletions are lines in `record_tombstones` |
 
 **Ownership is denormalised on purpose.** A policy that has to join to find the
 owner is a policy somebody can write subtly wrong, and it costs a lookup per

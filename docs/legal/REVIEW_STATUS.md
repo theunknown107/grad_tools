@@ -4,8 +4,8 @@
 
 | Document | Draft | Source |
 |---|---|---|
-| Terms & Conditions | 2.0.0-draft.1 (replaces 1.0.0) | `packages/shared-types/src/terms.ts` |
-| Privacy Policy | 1.0.0-draft.1 (first) | `packages/shared-types/src/privacy.ts` |
+| Terms & Conditions | 2.0.0-draft.2 (replaces 1.0.0) | `packages/shared-types/src/terms.ts` |
+| Privacy Policy | 1.0.0-draft.2 (first) | `packages/shared-types/src/privacy.ts` |
 
 Redrafting a clause is not legal review. Every item in the first table stays open until a qualified lawyer signs it off here.
 
@@ -31,8 +31,10 @@ Clause 1 is now flagged too, because it states the effect of signed-out acceptan
 
 ## Only the operator can supply
 
+The public name is set: **GradTools — Independent Student Project** (`PRODUCT_NAME`). It is a project name, not a company.
+
 - [ ] Legal name of the operator (`OPERATOR_NAME`)
-- [ ] A public contact address (`CONTACT_ADDRESS`)
+- [ ] A public contact address (`CONTACT_ADDRESS`), from a dedicated GradTools mailbox
 - [ ] Publication dates (`effectiveDate`) and final version numbers without `-draft`
 
 ## Statements corrected, with the evidence
@@ -47,13 +49,33 @@ Clause 1 is now flagged too, because it states the effect of signed-out acceptan
 | My Degree: everything here stays on this device | Semesters and results sync |
 | The export is everything the servers hold | It omits support records, notices, Terms acceptance and Clerk data (`routes/me.ts`) |
 
-## Gaps in the product, not only in the wording
+## Product gaps found, and where each stands
 
-1. A deleted synced record keeps its content in the database, marked `deleted_at`, until the account is deleted. Decide on a purge period.
-2. AI reading checks for a session but not for accepted Terms (`routes/documents.ts`).
-3. The first-run screen checks only the browser entry, so a signed-in user who has already accepted is asked again. See below.
-4. Nothing deletes inactive accounts, although `docs/12` planned to.
-5. The Privacy Policy version a user saw is not recorded.
+Changed on the branch `draft/terms-and-privacy` only. Nothing is merged, deployed or applied to a database.
+
+| Gap | Now | Still to decide |
+|---|---|---|
+| A deleted synced record kept its content | Fixed. The row is erased and a line without content stays (migration 0015) | Is keeping that line until account deletion acceptable? Applying 0015 erases rows already hidden, for good |
+| AI reading checked only for a session | Fixed. The server requires accepted Terms and agreement to the AI notice, each time it is turned on | Is the notice adequate? Should each agreement be recorded? It is not kept today. Is a parent needed for under-18s? |
+| A signed-in user who had accepted was asked again | Fixed. The account's record is checked first | None |
+| Nothing deletes inactive accounts | Unchanged. A read-only audit and a [proposal](RETENTION_PROPOSAL.md) exist | The whole policy |
+| The Privacy Policy version a user saw is not recorded | Unchanged | Is a record needed, or is the notice enough? |
+
+An old copy still on another device is not erased by a deletion. That device removes it at its next sync, or keeps it and says so if it was edited there. It cannot be uploaded again.
+
+## The acceptances already on staging
+
+Three accounts hold one acceptance each, all of version 1.0.0. None counts for a later version: acceptance is matched on the exact version, so each account will be asked again.
+
+| Account | Account entry created (UTC) | Accepted (UTC) |
+|---|---|---|
+| First test account | 2026-10-10 14:50:07 | 14:50:24, 17 seconds later |
+| Account A | 2026-12-25 10:49:18 | The same moment |
+| Account B | 2026-12-25 10:51:01 | The same moment |
+
+**What the evidence supports.** Every version of the code was searched, in every branch. One place in the app sends an acceptance: the button on the Terms page, which works only after the box is ticked. The box starts empty. No sign-in step, database rule, script or test tool writes one to staging. For A and B, equal times mean the acceptance was the account's first request, which fits signing up and then pressing the button.
+
+**What it cannot show.** The record holds an account, a version and a time. It does not show who pressed the button. The hosting plan keeps server logs for one hour, so none cover that time, and Clerk's own event history has not been checked. Only the person who created the accounts can confirm it. Until they do, treat the origin of A and B as unconfirmed. The rows have not been changed.
 
 ## Browser-local and account acceptance
 
@@ -66,4 +88,10 @@ Clause 1 is now flagged too, because it states the effect of signed-out acceptan
 | Used for | Skipping the first-run Terms screen | Allowing sync |
 | Repeated | Overwrites the same entry | Keeps the original row; primary key is (account, version) |
 
-A Preview has its own web address, so each one starts without a browser entry. That is why an account can have a server record while a Preview still shows the Terms.
+A Preview has its own web address, so each one starts without a browser entry. The Terms page now offers sign-in first, and after sign-in it checks the account:
+
+- the account has accepted this exact version: go on to the app; nothing is recorded again
+- it has not, or accepted another version: show the Terms, box empty
+- the check fails: show the Terms; not knowing is never treated as accepted
+
+Terms and Privacy Policy have separate version numbers. Changing the policy does not ask anyone to accept the Terms again.

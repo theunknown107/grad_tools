@@ -165,6 +165,20 @@ describe('what a push’s answer does', () => {
     expect(result.conflicts[0]?.reason).toBe('Classes attended cannot be more than classes held.');
   });
 
+  it('shows a refused old copy as deleted, and keeps the local one', () => {
+    const outcome: PushOutcome = {
+      id: 'r1',
+      collection: 'attendance',
+      status: 'conflict',
+      server: { revision: 5, data: {}, deletedAt: '2026-08-02T00:00:00.000Z' },
+      reason: 'This was deleted from your account.',
+    };
+    const result = applyPushOutcomes(booked(record, 3), [outcome], [record]);
+    expect(result.conflicts[0]).toMatchObject({ local: record.data, server: null });
+    // Still tracked, so deleting it here later is sent and accepted.
+    expect(result.bookkeeping.records.r1).toBeDefined();
+  });
+
   it('stops tracking a record whose deletion the server accepted', () => {
     const outcome: PushOutcome = {
       id: 'r1',

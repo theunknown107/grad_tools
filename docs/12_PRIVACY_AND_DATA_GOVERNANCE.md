@@ -201,7 +201,8 @@ Concrete decisions where less was chosen over more:
 | Data | Retention | Trigger |
 |---|---|---|
 | Student academic and personal data | Until deletion requested | User action |
-| Inactive account (no sign-in for 24 months) | Warning email, then deletion 30 days later | Automated |
+| Inactive account | **Kept. Nothing deletes one.** A policy is [proposed](legal/RETENTION_PROPOSAL.md), not approved | None |
+| Deletion entries (`record_tombstones`: owner, collection, record id, revision, time; no content) | Until the account is deleted | Account deletion |
 | Login tokens | 24 h | Nightly purge |
 | Sessions | 30 days after expiry | Nightly purge |
 | Server logs | 30 days | Rotation |
