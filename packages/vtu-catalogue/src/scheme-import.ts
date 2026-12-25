@@ -521,12 +521,7 @@ function isPlaceholderSegment(segment: string): boolean {
 function canonicalCode(cell: string): string {
   const placeholder = PLACEHOLDER_CODE.exec(cell);
   if (placeholder === null) return cell;
-  const [, generation, segment, tail] = placeholder as unknown as [
-    string,
-    string,
-    string,
-    string,
-  ];
+  const [, generation, segment, tail] = placeholder as unknown as [string, string, string, string];
   if (!isPlaceholderSegment(segment)) return cell;
   /*
    * THE TAIL IS LEFT EXACTLY AS PRINTED. Only the discipline segment is

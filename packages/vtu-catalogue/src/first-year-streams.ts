@@ -104,7 +104,8 @@ const ROW_NUMBER = /^[1-9]$/;
 const ABBREVIATION = /\(([A-Z]{2,4})\)\s*$/;
 
 /** "(7) Computer Science and Business System (CB)". */
-const PROGRAMME_ENTRY = /\(\d{1,2}\)\s*([^()]+?)\s*\(([A-Z]{2,3})\)/g;
+/* The name is trimmed where it is read: `\s*` beside `[^()]` backtracks badly. */
+const PROGRAMME_ENTRY = /\(\d{1,2}\)([^()]+)\(([A-Z]{2,3})\)/g;
 
 /**
  * Every stream the document declares, with the programmes it contains.
@@ -337,7 +338,7 @@ export function optionCellsOf(pages: readonly SchemePage[]): OptionCell[] {
  * requires the trailing `x`. `stem` is the discipline letters before the
  * marker, and it is empty for `1BXXX105x` where the discipline varies too.
  */
-const SLOT_SHAPE = /^(1?B)([A-Z]*?)(X*)(L?)(\d{3})([A-Za-z]?)$/;
+const SLOT_SHAPE = /^1?B([A-Z]*)\d{3}([A-Za-z]?)$/;
 
 interface Slot {
   readonly code: string;
@@ -351,10 +352,18 @@ interface Slot {
 function slotOf(code: string): { stem: string; number: string } | null {
   const match = SLOT_SHAPE.exec(code);
   if (match === null) return null;
-  const stem = match[2] ?? '';
-  const marker = match[3] ?? '';
-  const number = match[5] ?? '';
-  const tail = match[6] ?? '';
+  const letters = match[1] ?? '';
+  const tail = match[2] ?? '';
+
+  /* From the right: one optional `L`, then the marker's `X`s. The rest is the stem.
+     Split by hand, since adjacent regex quantifiers over `X` backtrack badly. */
+  let end = letters.endsWith('L') ? letters.length - 1 : letters.length;
+  const markerEnd = end;
+  while (letters[end - 1] === 'X') end -= 1;
+  const stem = letters.slice(0, end);
+  const marker = letters.slice(end, markerEnd);
+  const number = /\d{3}/.exec(code)?.[0] ?? '';
+
   /* A slot carries a marker somewhere: inside the code, or as its tail. */
   if (marker === '' && !/^x$/i.test(tail)) return null;
   return { stem, number };
@@ -429,7 +438,9 @@ export function resolveFirstYearForStream(
     const forThisSlot = candidates.filter(
       (row) =>
         /\d{3}/.exec(row.code)?.[0] === slot.number &&
-        (slot.stem === '' || row.code.startsWith(`1B${slot.stem}`) || row.code.startsWith(`B${slot.stem}`)),
+        (slot.stem === '' ||
+          row.code.startsWith(`1B${slot.stem}`) ||
+          row.code.startsWith(`B${slot.stem}`)),
     );
     const naming = forThisSlot.filter((row) =>
       row.cells.some((cell) => namesStream(cell.text, membership.abbreviation)),

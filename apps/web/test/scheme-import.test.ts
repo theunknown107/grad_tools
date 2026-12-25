@@ -1261,12 +1261,7 @@ describe('a row that prints two codes, each with the code it supersedes', () => 
    */
 
   /** The row as the document sets it: the cell WRAPS after the slash. */
-  const kannadaRow = (
-    heading: string,
-    head: string,
-    tail: string,
-    title: string,
-  ): SchemePage[] => [
+  const kannadaRow = (heading: string, head: string, tail: string, title: string): SchemePage[] => [
     {
       page: 1,
       items: [
@@ -1325,10 +1320,7 @@ describe('a row that prints two codes, each with the code it supersedes', () => 
      */
     const parsed = physics();
 
-    expect(parsed.courses.map((course) => course.code).sort()).toEqual([
-      '1BKBK109',
-      '1BKSK109',
-    ]);
+    expect(parsed.courses.map((course) => course.code).sort()).toEqual(['1BKBK109', '1BKSK109']);
   });
 
   it('charges the semester once, not once per code', () => {
@@ -1393,7 +1385,11 @@ describe('a row that prints two codes, each with the code it supersedes', () => 
      */
     expect(physics().courses.every((course) => course.semester === 1)).toBe(true);
     expect(chemistry().courses.every((course) => course.semester === 2)).toBe(true);
-    expect(chemistry().courses.map((c) => c.code).sort()).toEqual(['1BKBK209', '1BKSK209']);
+    expect(
+      chemistry()
+        .courses.map((c) => c.code)
+        .sort(),
+    ).toEqual(['1BKBK209', '1BKSK209']);
   });
 
   it('refuses a half-written pair rather than reading one side of it', () => {
