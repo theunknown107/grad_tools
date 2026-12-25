@@ -43,7 +43,18 @@ repeated on staging, again rolled back:
 ## Change 0015 and the four privacy changes
 
 Branch `draft/terms-and-privacy`. A Preview runs `6c938fb`, and 0015 was applied to staging on 2026-12-26.
-**Signed-in use of that Preview is not tested yet.**
+Signed-in reads are tested on it; anything that needs the draft Terms accepted is not.
+
+### Live Preview, 2026-12-26
+
+Test account A, signed in by the owner. Terms not accepted. Staging was identical afterwards.
+
+- The database is reachable. Signed-out requests and altered or damaged tokens get 401.
+- Asking for account B's data as A returns only A's.
+- The server asks for 2.0.0-draft.2 and reports it as not accepted; A's 1.0.0 record does not count.
+- The export downloads with all seven record types and no records, because A has none. Sync download works.
+- Sync upload is refused for the missing profile, so its Terms check was not reached.
+- **AI consent could not be tested.** This Preview has no AI key, so the AI route does not exist (404).
 
 ### Applied to staging, 2026-12-26
 
@@ -132,8 +143,8 @@ The real API and PostgreSQL, over HTTP, with made-up accounts. Devices use the w
 
 ### Still needed for a live result
 
-A person signed in to the Preview. Export and "Terms not accepted" can be checked then. Syncing and AI
-reading also need a test account that has accepted the draft Terms, which needs the owner's approval.
+A test account that has accepted the draft Terms, which needs the owner's approval: sync, deletion across
+devices, stale devices and an export with records. AI consent also needs an AI key on Preview.
 
 ## Open findings
 
