@@ -51,6 +51,9 @@ One statement applied 0015, tested it with made-up accounts, undid it, applied i
 deliberate error so that PostgreSQL discarded everything. Read afterwards: 3 accounts, 3 Terms
 acceptances (all 1.0.0), no student rows, no `record_tombstones` table. The same as before.
 
+0015 has since gained one line, which locks `accounts` first. Staging accepted all eight locks in a
+transaction that was rolled back. The full rehearsal was not repeated.
+
 | Check on staging | Result |
 | --- | --- |
 | Rows 0015 would erase today | 0, in all seven tables |
@@ -89,7 +92,16 @@ The real API and PostgreSQL, over HTTP, with made-up accounts. Devices use the w
 2. **A change could be missed for good** if it was still being saved while another device synced. Each
    sync now looks back two minutes further, the longest a request may run.
 3. **0015 could erase a row without leaving a line, or stop,** if a row was hidden while it ran. It now
-   locks the tables first.
+   locks the tables first, starting with `accounts`, the one every request writes first.
+4. **Some edits could never sync.** An edit was saved one field at a time, so going from 5 of 10 classes
+   to 12 of 14 was refused halfway. The same held for moving a class to a later time and for turning a
+   subject slot into an activity. Older than this branch.
+5. **A subject could be deleted from the cloud by a device that never showed it**, if it arrived before
+   its result. Older than this branch.
+6. **An edit made while a sync was running could be overwritten.** Local records are now read again
+   before anything pulled is written. Older than this branch.
+7. **A changed subject moved to the end of its result, and one conflict could be listed twice.** Both
+   older than this branch.
 
 ### Still needed for a live result
 

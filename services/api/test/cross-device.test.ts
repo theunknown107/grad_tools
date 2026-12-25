@@ -48,18 +48,19 @@ describeDb('one account on several devices', () => {
     admin = postgres(ADMIN_URL as string, { max: 2 }) as unknown as Sql;
     cloud = postgres(CLOUD_URL as string, { max: 6, prepare: false }) as unknown as Sql;
     sql = postgres(DATABASE_URL as string, { max: 1 }) as unknown as Sql;
-    app = createApp(
-      loadConfig({ DATABASE_URL, NODE_ENV: 'test', APP_ENV: 'test' }),
-      sql,
-      createLogger('silent', false),
-      { sql: cloud, verify: async () => session },
-    );
   });
   afterAll(async () => {
     await admin`DELETE FROM accounts WHERE id = ${USER}`;
     await Promise.all([admin.end(), cloud.end(), sql.end()]);
   });
   beforeEach(async () => {
+    // A new app each time: the request limit is counted per app.
+    app = createApp(
+      loadConfig({ DATABASE_URL, NODE_ENV: 'test', APP_ENV: 'test' }),
+      sql,
+      createLogger('silent', false),
+      { sql: cloud, verify: async () => session },
+    );
     await admin`DELETE FROM accounts WHERE id = ${USER}`;
   });
 
@@ -287,6 +288,27 @@ describeDb('one account on several devices', () => {
     expect(await laptop.sync()).toEqual([]);
     expect(phone.local).toEqual(sent);
     expect(laptop.local).toEqual(sent);
+  });
+
+  /* Each is valid before and after, and was refused when seen half done. */
+  it.each([
+    [
+      'attendance',
+      { semester: 3, subjectCode: 'BCS301', subjectTitle: 'Synthetic', attended: 5, conducted: 10 },
+      { attended: 12, conducted: 14 },
+    ],
+    ['timetable', slot('ROOM-1'), { startTime: '14:00', endTime: '15:00' }],
+    ['timetable', slot('ROOM-1'), { subjectCode: null, activity: 'Library' }],
+  ])('carries an edit of two linked %s fields', async (collection, before, change) => {
+    await onboard();
+    const [phone, laptop] = [new Device(), new Device()];
+    const id = phone.add(collection, before);
+    await phone.sync();
+    phone.edit(id, change);
+    expect(await phone.sync()).toEqual([]);
+    await laptop.sync();
+    expect(laptop.local.get(id)?.data).toEqual({ ...before, ...change });
+    expect(phone.bookkeeping.records[id]?.revision).toBe(2);
   });
 
   /* -- Terms ------------------------------------------------------------- */
