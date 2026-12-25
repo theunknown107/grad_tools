@@ -565,10 +565,11 @@ export async function pushRecord(
         await tx`INSERT INTO ${tx(spec.table)} ${tx(row as Record<string, never>)}`;
       } else if (input.deleted) {
         await erase(tx, collection, input.id);
-      } else {
-        for (const [column, value] of entries) {
-          await tx`UPDATE ${tx(spec.table)} SET ${tx(column)} = ${value as never} WHERE id = ${input.id}::uuid`;
-        }
+      } else if (entries.length > 0) {
+        // ONE statement: a check across two columns (attended within conducted)
+        // would refuse a valid edit seen half done.
+        const change = Object.fromEntries(entries) as Record<string, never>;
+        await tx`UPDATE ${tx(spec.table)} SET ${tx(change)} WHERE id = ${input.id}::uuid`;
       }
     });
   } catch (error) {

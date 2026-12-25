@@ -29,7 +29,7 @@ import { vtu2022RuleSet } from '@gradtools/academic-rules';
 import { authorizedFetch } from '../../lib/api.js';
 import { useRepositories } from '../../repositories/context.js';
 import { useAuth } from './AuthContext.js';
-import { IDLE_SYNC, type SyncState } from '../../domain/auth.js';
+import { IDLE_SYNC, type SyncConflict, type SyncState } from '../../domain/auth.js';
 import {
   EMPTY_BOOKKEEPING,
   afterPull,
@@ -225,17 +225,17 @@ async function collectLocal(
 /**
  * Writes a pulled subject row back into the result that owns it.
  *
- * A subject whose result this device has not pulled YET is skipped rather than
- * dropped: the result arrives in the same pull, and the next sync carries the
- * subject. Inventing a parent to hang it on would create a result the student
- * never entered.
+ * A subject whose result is not here returns false, and the caller must not
+ * record it as synced: tracked but absent reads as deleted here, and the next
+ * push would erase it everywhere. The next pull offers it again. Inventing a
+ * parent to hang it on would create a result the student never entered.
  */
 async function applySubjectToResult(
   repositories: RepositoryBundle,
   subjectId: string,
   data: Record<string, unknown>,
   remove: boolean,
-): Promise<void> {
+): Promise<boolean> {
   const resultId = data.resultId;
   const results = await repositories.results.list();
   const parent = results.find((candidate) =>
@@ -245,11 +245,14 @@ async function applySubjectToResult(
         ) === true
       : candidate.id === resultId,
   );
-  if (parent === undefined) return;
+  if (parent === undefined) return false;
 
   const existing =
     (parent as unknown as { subjects?: readonly LocalResultSubject[] }).subjects ?? [];
   const without = existing.filter((subject) => subject.id !== subjectId);
+  // Back where the student had it: the position is synced, so a row that moved
+  // to the end would be sent again as an edit.
+  const at = Number(data.ordinal ?? without.length);
 
   /*
    * A pulled row is normalised through the same reader as stored rows, so a
@@ -259,9 +262,14 @@ async function applySubjectToResult(
    */
   const subjects = remove
     ? without
-    : [...without, normalizeResultSubject({ ...data, id: subjectId })];
+    : [
+        ...without.slice(0, at),
+        normalizeResultSubject({ ...data, id: subjectId }),
+        ...without.slice(at),
+      ];
 
   await repositories.results.upsert({ ...parent, subjects } as never);
+  return true;
 }
 
 /**
@@ -457,8 +465,8 @@ export function useSync(): SyncApi {
       const local = await collectLocal(repositories, version);
 
       let bookkeeping = stored;
-      /* A profile conflict is re-derived by every sync, so an old one is dropped. */
-      let conflicts = state.conflicts.filter((conflict) => conflict.collection !== 'profile');
+      /* Every sync finds its conflicts again, so old ones are dropped. */
+      let conflicts: SyncConflict[] = [];
 
       /* ---- the profile (OQ-062) ----------------------------------------
        * The server refuses a push from an account with no cloud profile, so
@@ -586,7 +594,8 @@ export function useSync(): SyncApi {
         }
       }
 
-      const plan = planPull(body.records, local, bookkeeping);
+      // Read again: the student may have edited a record since the push.
+      const plan = planPull(body.records, await collectLocal(repositories, version), bookkeeping);
 
       /*
        * Results are written BEFORE their subjects, so a subject arriving in the
@@ -594,14 +603,17 @@ export function useSync(): SyncApi {
        */
       const parentsFirst = [...plan.upserts].sort(
         (a, b) =>
-          Number(a.collection === 'resultSubjects') - Number(b.collection === 'resultSubjects'),
+          Number(a.collection === 'resultSubjects') - Number(b.collection === 'resultSubjects') ||
+          Number(a.data.ordinal ?? 0) - Number(b.data.ordinal ?? 0),
       );
 
       const observed: ObservedAggregate[] = [];
+      const unattached = new Set<string>();
 
       for (const record of parentsFirst) {
         if (record.collection === 'resultSubjects') {
-          await applySubjectToResult(repositories, record.id, record.data, false);
+          if (!(await applySubjectToResult(repositories, record.id, record.data, false)))
+            unattached.add(record.id);
           continue;
         }
         if (record.collection === 'attendance' && ledgerAuthoritative(version)) {
@@ -660,8 +672,11 @@ export function useSync(): SyncApi {
         await recordObservations(repositories, observed);
       }
 
-      bookkeeping = afterPull(bookkeeping, plan, body.syncedAt);
-      conflicts = [...conflicts, ...plan.conflicts];
+      const upserts = plan.upserts.filter((record) => !unattached.has(record.id));
+      bookkeeping = afterPull(bookkeeping, { ...plan, upserts }, body.syncedAt);
+      // The push may already have reported the same record.
+      const reported = new Set(conflicts.map((conflict) => conflict.id));
+      conflicts = [...conflicts, ...plan.conflicts.filter(({ id }) => !reported.has(id))];
       await writeValue(scope, 'syncState', bookkeeping);
 
       setState({
@@ -679,7 +694,7 @@ export function useSync(): SyncApi {
         error: navigator.onLine ? 'Could not sync. Your records are safe on this device.' : null,
       }));
     }
-  }, [authorized, offline, repositories, scope, state.conflicts]);
+  }, [authorized, offline, repositories, scope]);
 
   /**
    * Settles a profile conflict with the same PUT + baseRevision a sync uses.

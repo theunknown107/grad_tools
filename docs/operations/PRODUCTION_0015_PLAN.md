@@ -59,8 +59,9 @@ Supabase's free plan has no backups to fall back on.
 
    Add up all eight numbers and write the total down. If it is not what the owner approved, **stop**.
 2. In one transaction, run `SET LOCAL lock_timeout = '5s';` and then
-   `0015_deletion_erases_content.sql`. It locks the seven tables, so syncing waits for a moment. If
-   the lock is not free within 5 seconds nothing changes; try again later.
+   `0015_deletion_erases_content.sql`. It locks `accounts` and the seven tables, so syncing waits for a
+   moment. If a lock is not free within 5 seconds, or PostgreSQL reports a deadlock, nothing changes;
+   try again later.
 3. Check. Expect the total from step 1, then `7`, then `0` from every line of the count above:
 
    ```sql

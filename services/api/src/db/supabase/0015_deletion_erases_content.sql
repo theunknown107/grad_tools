@@ -27,6 +27,8 @@
 
 -- Nobody writes while this runs: a row hidden between the line being written and
 -- the row being deleted would be erased without a line, or stop the migration.
+-- `accounts` first, as every request does, so the two cannot wait on each other.
+LOCK TABLE accounts IN SHARE ROW EXCLUSIVE MODE;
 LOCK TABLE semester_records, semester_subjects, semester_results, result_subjects,
   attendance_records, timetable_slots, backlog_records IN ACCESS EXCLUSIVE MODE;
 

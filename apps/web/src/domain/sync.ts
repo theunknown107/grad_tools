@@ -258,11 +258,7 @@ export function planPull(
      * whatever differs here is a local edit, not a disagreement. The content is
      * compared too: a restored database can reuse a revision number.
      */
-    if (
-      here !== undefined &&
-      record.revision === meta?.revision &&
-      fingerprint(record.data) === meta.fingerprint
-    ) {
+    if (record.revision === meta?.revision && fingerprint(record.data) === meta.fingerprint) {
       continue;
     }
 

@@ -415,3 +415,52 @@ describe('a record carrying fields the cloud never stores (OQ-060)', () => {
     expect(stored?.kind).toBe('course');
   });
 });
+
+describe('what a pull may do to this device', () => {
+  it('keeps a pulled subject in its place, and sends nothing back', async () => {
+    const server = cloud();
+    await twoDevices();
+    const sent = server.pushed.length;
+    server.write('s1', 'resultSubjects', { gradeLetter: 'A+' });
+    await sync();
+    await sync();
+    const result = await localResult();
+    expect(result?.subjects.map((s) => [s.id, s.gradeLetter])).toEqual([
+      ['s1', 'A+'],
+      ['s2', 'O'],
+    ]);
+    expect(server.pushed).toHaveLength(sent);
+  });
+
+  it('never deletes a subject because its result has not arrived', async () => {
+    const server = cloud();
+    server.write('orphan', 'resultSubjects', { resultId: 'elsewhere', subjectCode: 'BCS303' });
+    await sync();
+    await sync();
+    expect(server.pushed.filter((record) => record.deleted)).toEqual([]);
+  });
+
+  it('asks, rather than overwrite an edit made while the sync is running', async () => {
+    const server = cloud();
+    await sync();
+    server.write('result-1', 'results', { sgpaAsserted: 6 });
+    const inner = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      if (input.includes('/me/sync') && init?.method !== 'POST')
+        await writeValue(SCOPE, 'results', [
+          { ...(await localResult()), sgpaAsserted: 9 },
+        ] as never);
+      return inner(input, init);
+    });
+    expect((await sync()).conflicts.map((conflict) => conflict.id)).toEqual(['result-1']);
+    expect((await localResult())?.sgpaAsserted).toBe(9);
+  });
+
+  it('reports one conflict once', async () => {
+    const server = cloud();
+    await sync();
+    await writeValue(SCOPE, 'results', [{ ...(await localResult()), sgpaAsserted: 7 }] as never);
+    server.write('result-1', 'results', { sgpaAsserted: 6 });
+    expect((await sync()).conflicts.map((conflict) => conflict.id)).toEqual(['result-1']);
+  });
+});
