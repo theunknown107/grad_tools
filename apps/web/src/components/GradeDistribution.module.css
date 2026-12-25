@@ -66,14 +66,16 @@
   inline-size: 100%;
   min-block-size: 0;
   /* `strokeDasharray="3 3"` on a horizontal grid, at quarters of the plot. */
-  --gt-gridline: repeating-linear-gradient(
-    to right,
-    var(--border) 0 3px,
-    transparent 3px 6px
-  );
-  background-image: var(--gt-gridline), var(--gt-gridline), var(--gt-gridline),
-    var(--gt-gridline), var(--gt-gridline);
-  background-position: 0 0, 0 25%, 0 50%, 0 75%, 0 100%;
+  --gt-gridline: repeating-linear-gradient(to right, var(--border) 0 3px, transparent 3px 6px);
+  background-image:
+    var(--gt-gridline), var(--gt-gridline), var(--gt-gridline), var(--gt-gridline),
+    var(--gt-gridline);
+  background-position:
+    0 0,
+    0 25%,
+    0 50%,
+    0 75%,
+    0 100%;
   background-size: 100% 1px;
   background-repeat: no-repeat;
 }

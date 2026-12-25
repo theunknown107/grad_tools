@@ -1,0 +1,36 @@
+name: Academic rule correction
+description: A grade, SGPA/CGPA, attendance or eligibility calculation does not match VTU's rules.
+labels: [academic-rules]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Corrections are accepted only with an official VTU source. Use made-up
+        marks in examples, never your own record.
+  - type: input
+    id: scheme
+    attributes:
+      label: Scheme
+      placeholder: e.g. 2022 scheme, 2025 scheme
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: What GradTools does now
+      description: Inputs you used (made-up values) and the result shown.
+    validations:
+      required: true
+  - type: textarea
+    id: correct
+    attributes:
+      label: What the rule says it should be
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Official source
+      description: Link to the VTU regulation or circular, with the clause or page number.
+    validations:
+      required: true
