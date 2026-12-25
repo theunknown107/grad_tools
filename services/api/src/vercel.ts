@@ -79,19 +79,39 @@ export function vercelEnvironment(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   ) {
     problems.push(`SUPABASE_URL is not the ${target} Supabase project.`);
   }
-  if (target === 'preview' && env.CLERK_SECRET_KEY?.startsWith('sk_live_') === true) {
+  if (
+    target === 'preview' &&
+    [env.CLERK_SECRET_KEY, env.CLERK_PUBLISHABLE_KEY, env.VITE_CLERK_PUBLISHABLE_KEY].some(
+      (key) => key !== undefined && /^[sp]k_live_/.test(key),
+    )
+  ) {
     problems.push('Preview must use a Clerk development instance, not live keys.');
   }
   if (problems.length > 0) throw new Error(`Refusing to start:\n  ${problems.join('\n  ')}`);
 
-  /* This deployment's own addresses, which for a Preview are not known in advance. */
-  const own = [env.VERCEL_URL, env.VERCEL_BRANCH_URL]
-    .filter((host): host is string => host !== undefined && host !== '')
-    .map((host) => `https://${host}`);
+  /*
+   * The Android app's origin and this deployment's own addresses, which for a
+   * Preview are not known in advance. Production also answers on its public address.
+   */
+  const own = [
+    'https://localhost',
+    ...[
+      env.VERCEL_URL,
+      env.VERCEL_BRANCH_URL,
+      target === 'production' ? env.VERCEL_PROJECT_PRODUCTION_URL : undefined,
+    ]
+      .filter((host): host is string => host !== undefined && host !== '')
+      .map((host) => `https://${host}`),
+  ];
   const withOwn = (list: string | undefined): string =>
     [...new Set([...(list ?? '').split(',').map((entry) => entry.trim()), ...own])]
       .filter((entry) => entry !== '')
       .join(',');
+
+  /* The API and the website must use one Clerk instance, so the website's public key is the default. */
+  const publishable =
+    env.CLERK_PUBLISHABLE_KEY ??
+    (env.CLERK_SECRET_KEY ? env.VITE_CLERK_PUBLISHABLE_KEY : undefined);
 
   return {
     ...env,
@@ -100,6 +120,7 @@ export function vercelEnvironment(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
     DATABASE_URL: reference,
     WEB_ORIGIN: withOwn(env.WEB_ORIGIN),
     CLERK_AUTHORIZED_PARTIES: withOwn(env.CLERK_AUTHORIZED_PARTIES),
+    ...(publishable === undefined ? {} : { CLERK_PUBLISHABLE_KEY: publishable }),
   };
 }
 

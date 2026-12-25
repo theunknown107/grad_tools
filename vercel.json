@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "pnpm --filter @gradtools/api bundle:vercel && pnpm --filter @gradtools/web build",
+  "buildCommand": "pnpm --filter @gradtools/api bundle:vercel && VITE_API_URL= pnpm --filter @gradtools/web build",
   "build": { "env": { "NODEJS_HELPERS": "0" } },
   "regions": ["bom1"],
   "functions": { "api/index.mjs": { "maxDuration": 120 } },
