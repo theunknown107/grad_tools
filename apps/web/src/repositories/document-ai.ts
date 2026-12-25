@@ -9,7 +9,12 @@
  * schema the server uses; nothing is saved until the student confirms it.
  */
 
-import { aiReviewSchema, DOCUMENT_AI_ROUTES, type AiReview } from '@gradtools/shared-types';
+import {
+  AI_DOCUMENT_MAX_BYTES,
+  aiReviewSchema,
+  DOCUMENT_AI_ROUTES,
+  type AiReview,
+} from '@gradtools/shared-types';
 import { renderPdfPage } from '../lib/pdf-text.js';
 import { apiBaseUrl, apiConfigured } from './reference.js';
 
@@ -31,6 +36,27 @@ async function asImage(file: File): Promise<Blob> {
   });
 }
 
+/** The longest side a shrunk photo keeps: about 200 dpi for an A4 page. */
+const SHRUNK_SIDE = 2400;
+
+/** The server accepts 4 MB and a phone photo is often larger, so a larger one is resized. */
+async function withinLimit(image: Blob): Promise<Blob> {
+  if (image.size <= AI_DOCUMENT_MAX_BYTES) return image;
+  const failed = new DocumentAiError('This photo could not be prepared for AI reading.');
+  const bitmap = await createImageBitmap(image, { imageOrientation: 'from-image' }).catch(() => {
+    throw failed;
+  });
+  const scale = Math.min(1, SHRUNK_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => (blob === null ? reject(failed) : resolve(blob)), 'image/jpeg', 0.85);
+  });
+}
+
 export class DocumentAiError extends Error {
   constructor(message: string) {
     super(message);
@@ -47,7 +73,7 @@ export async function readWithAi(
   token: string,
   signal?: AbortSignal,
 ): Promise<AiReview> {
-  const upload = await asImage(file);
+  const upload = await withinLimit(await asImage(file));
   let response: Response;
   try {
     response = await fetch(`${apiBaseUrl()}${DOCUMENT_AI_ROUTES.extract}`, {

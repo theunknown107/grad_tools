@@ -192,6 +192,14 @@ export function useSourceNotifications(): SourceNotificationsState {
             headers: { ...headers, Accept: 'text/event-stream' },
             signal: abort.signal,
           });
+          /*
+           * 204: this server has no doorbell (it runs as a function), so do not
+           * ring again. Read the list now; becoming visible again does the same.
+           */
+          if (response.status === 204) {
+            setReloadToken((value) => value + 1);
+            return;
+          }
           if (!response.ok || response.body === null) throw new Error(String(response.status));
 
           attempt = 0;

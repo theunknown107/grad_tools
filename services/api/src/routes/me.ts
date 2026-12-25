@@ -71,6 +71,8 @@ export interface StudentRouterDeps {
    * delete" stay distinguishable (docs/25 §25.15).
    */
   readonly deleteAccount?: (userId: string) => Promise<boolean>;
+  /** `false` where nothing can ring the doorbell (a serverless host). */
+  readonly realtime?: boolean | undefined;
 }
 
 export function createStudentRouter(deps: StudentRouterDeps): Router {
@@ -402,6 +404,14 @@ export function createStudentRouter(deps: StudentRouterDeps): Router {
    * authority, and the client reads it on connect (§22, §26, §74).
    */
   router.get(STUDENT_ROUTES.meNotificationsStream, guard, (req: Request, res: Response) => {
+    /*
+     * 204 is how SSE tells a client not to reconnect. Holding a function open
+     * for every student would use up the free plan to deliver nothing.
+     */
+    if (deps.realtime === false) {
+      res.status(204).end();
+      return;
+    }
     const session = sessionOf(req);
 
     const send = (event: string, data: unknown): void => {

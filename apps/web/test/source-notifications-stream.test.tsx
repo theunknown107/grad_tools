@@ -121,6 +121,26 @@ describe('a notification arriving while the page is open', () => {
     expect(result.current.unread).toBe(1);
   });
 
+  /* The API as a function has no doorbell: read the list, and do not ring again. */
+  it('reads the list and stops asking when the server answers 204', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        String(url).endsWith('/stream')
+          ? new Response(null, { status: 204 })
+          : new Response(JSON.stringify({ notifications: [WAITING], unread: 1 }), { status: 200 }),
+      ),
+    );
+    const { result } = renderHook(() => useSourceNotifications(), { wrapper: wrapper(true) });
+    await waitFor(() => {
+      expect(result.current.items).toHaveLength(1);
+    });
+    /* The first retry would come after two seconds. */
+    await new Promise((resolve) => setTimeout(resolve, 2_300));
+    expect(fetchCalls().filter(([url]) => String(url).endsWith('/stream'))).toHaveLength(1);
+    expect(result.current.connected).toBe(false);
+  });
+
   /*
    * §22, §26, §74. The stream replays nothing, so whatever was missed comes
    * from the authoritative list — read when the stream comes up, not from the
