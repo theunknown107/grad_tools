@@ -1,0 +1,46 @@
+# Weekly encrypted backup of the production database.
+#
+# For a PRIVATE repository: it refuses to run anywhere else, because artifacts of
+# a public repository can be downloaded by anyone, encrypted or not.
+name: backup
+on:
+  schedule:
+    - cron: '47 2 * * 0' # Sundays 02:47 UTC (08:17 IST)
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: backup, cancel-in-progress: false }
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    container: postgres:17-bookworm
+    timeout-minutes: 20
+    steps:
+      - name: Refuse a public repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apt-get -qq update && apt-get -qq install -y --no-install-recommends ca-certificates curl gnupg >/dev/null
+          curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY" |
+            grep -Eq '"private": *true' || { echo '::error::This repository is not private.'; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Back up, restore, compare, encrypt
+        env:
+          PGHOST: ${{ vars.BACKUP_PGHOST }}
+          PGPORT: '5432' # session pooler: pg_dump needs one connection throughout
+          PGUSER: ${{ vars.BACKUP_PGUSER }}
+          PGPASSWORD: ${{ secrets.BACKUP_PGPASSWORD }}
+          PGDATABASE: postgres
+          PGSSLMODE: require
+          BACKUP_PUBLIC_KEY: backup-public-key.asc
+          BACKUP_SCHEMAS: ${{ vars.BACKUP_SCHEMAS || 'public' }}
+        run: |
+          mkdir /tmp/out && chown -R postgres /tmp/out .
+          # PostgreSQL refuses to run as root; the image ships gosu for this.
+          PATH="/usr/lib/postgresql/17/bin:$PATH" gosu postgres env HOME=/tmp bash ./backup.sh production /tmp/out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gradtools-production-${{ github.run_id }}
+          path: /tmp/out/
+          if-no-files-found: error
+          retention-days: 90
