@@ -80,14 +80,23 @@ describe('a build without accounts', () => {
     markFirstRunDone();
     renderWith(<App />, { route: '/account?section=support' });
     expect(await screen.findByText(/Do not email passwords, your USN, marksheets/)).toBeTruthy();
-    /* The placeholder is shown as one, and cannot be written to. */
-    expect(screen.getByText(/support email: to be supplied/)).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /write an email/i })).toBeNull();
+    expect(screen.getByText('support.gradtools@gmail.com')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /write an email/i }).getAttribute('href')).toBe(
+      reportMailto('support.gradtools@gmail.com'),
+    );
+    expect(screen.getByRole('button', { name: /copy address/i })).toBeTruthy();
     expect(screen.queryByText('Loading…')).toBeNull();
     cleanup();
     renderWith(<App />, { route: '/account?section=data' });
     expect(await screen.findByRole('button', { name: /save backup file/i })).toBeTruthy();
     expect(screen.queryByText(/sign in/i)).toBeNull();
+  });
+
+  it('offers no buttons while the address is a placeholder', () => {
+    renderWith(<EmailReport address="[support email: to be supplied]" />);
+    expect(screen.getByText(/has not been set up yet/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /write an email/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /copy address/i })).toBeNull();
   });
 
   it('writes to a real address, with nothing about the student in the draft', () => {

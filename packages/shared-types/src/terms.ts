@@ -36,7 +36,7 @@ export const CONTACT_ADDRESS = '[contact address: to be supplied before release]
 export const POSTAL_ADDRESS =
   '[postal address: to be supplied before release, if the law requires one]';
 /** The dedicated GradTools mailbox for problem reports. Never a personal address. */
-export const SUPPORT_EMAIL = '[GradTools support email: to be supplied before release]';
+export const SUPPORT_EMAIL = 'support.gradtools@gmail.com';
 
 /** A versioned legal document: the Terms, and the Privacy Policy. */
 export interface Terms {

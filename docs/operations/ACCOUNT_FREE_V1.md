@@ -10,7 +10,7 @@ Synthetic data only.
 | The Vercel production project still has Supabase sign-in keys. A production build of this line would have offered sign-up against the production database. | Accounts are off unless `VITE_ACCOUNTS=on`. The keys are ignored and the page's security policy does not allow the sign-in hosts. |
 | After the Terms, a new student was sent to a sign-in page that said accounts were not available. | The app opens. |
 | Settings, the landing page, setup and profile offered sign-in, sync and AI reading. | That wording and those links appear only in a build with accounts. |
-| Help & Support needed a signed-in user, so reports never went anywhere and the list stayed on "Loading…". | Reports go by email to a support address, with a copy button. The address is still a placeholder, so the button is off. |
+| Help & Support needed a signed-in user, so reports never went anywhere and the list stayed on "Loading…". | Reports go by email to a support address, with a copy button. The address is support.gradtools@gmail.com. |
 | Marking a class with no current semester set was refused, with no way to set one. | The message has a "Set semester" button. |
 | Records saved under an earlier account would have disappeared without a word. | The dashboard says they are still on the device. This version cannot open them. |
 | A semester page with no result had no main heading for screen readers. | It has one. |
@@ -37,8 +37,8 @@ is in [legal/V1_NETWORK_AUDIT.md](../legal/V1_NETWORK_AUDIT.md).
 
 ## Still open before launch
 
-1. **Support address.** Create the GradTools mailbox and set `SUPPORT_EMAIL` in
-   `packages/shared-types/src/terms.ts`.
+1. **Support mailbox.** support.gradtools@gmail.com is set in the app. Still to do: turn on 2-Step
+   Verification and send a test email. See [SERVICE_ACCOUNTS.md](SERVICE_ACCOUNTS.md).
 2. **Terms and Privacy Policy.** Operator details, legal review and publication:
    [legal/V1_REVIEW_CHECKLIST.md](../legal/V1_REVIEW_CHECKLIST.md).
 3. **Notices.** The list is the copy built into the app, captured on 22 November 2026. The page says so

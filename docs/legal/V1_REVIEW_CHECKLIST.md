@@ -22,7 +22,7 @@ Do not guess any of these. Each one shows as a bracketed blank in the documents.
 - [ ] Whether any entity is registered. The drafts say only "independent student project"
 - [ ] Postal address, if one is required (`POSTAL_ADDRESS`)
 - [ ] Contact address for legal and privacy requests (`CONTACT_ADDRESS`)
-- [ ] Dedicated GradTools support mailbox (`SUPPORT_EMAIL`), not a personal address
+- [x] Dedicated GradTools support mailbox (`SUPPORT_EMAIL`): support.gradtools@gmail.com
 - [ ] The mailbox provider, and who can read the mailbox
 - [ ] The operator's own age, if under 18
 
