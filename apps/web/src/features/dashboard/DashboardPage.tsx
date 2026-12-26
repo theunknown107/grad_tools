@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { useSchemeRules } from '../../hooks/useSchemeRules.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { anyAccountHoldsRecords } from '../../repositories/local/store.js';
+import { accountsEnabled } from '../../lib/accounts.js';
 import { calculateAttendance } from '@gradtools/academic-rules';
 import {
   Activity,
@@ -101,7 +102,9 @@ function nameFor(code: string, subjects: readonly SemesterSubject[]): string | n
 
 function standingSentence(stats: AcademicStatistics, signedOut: boolean): string {
   if (!stats.hasAnyResult && signedOut)
-    return 'You are signed out, so your account’s results are not shown.';
+    return accountsEnabled()
+      ? 'You are signed out, so your account’s results are not shown.'
+      : 'Results saved under an earlier account are not shown.';
   if (!stats.hasAnyResult) {
     return 'No results are saved yet. Add a result card and your figures appear here.';
   }
@@ -128,7 +131,8 @@ function standingSentence(stats: AcademicStatistics, signedOut: boolean): string
  */
 function useSignedOutWithRecords(): boolean | null {
   const { state, adapter } = useAuth();
-  const signedOut = adapter !== null && state.status === 'signed_out';
+  /* Without accounts nobody can sign back in, so the records still need saying. */
+  const signedOut = (adapter !== null || !accountsEnabled()) && state.status === 'signed_out';
   const [found, setFound] = useState<boolean | null>(null);
   useEffect(() => {
     if (!signedOut) return;
@@ -216,7 +220,13 @@ export function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      {signedOut && (
+      {signedOut && !accountsEnabled() && (
+        <Callout title="Records from an earlier account are on this device.">
+          This version of GradTools has no accounts, so it cannot open them. They have not been
+          changed or removed. Anything you add now is saved separately on this device.
+        </Callout>
+      )}
+      {signedOut && accountsEnabled() && (
         <Callout
           title="You’re signed out."
           action={

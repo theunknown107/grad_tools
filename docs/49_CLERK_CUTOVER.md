@@ -49,6 +49,7 @@ Secrets / variables:
 
 | Where | Variable | Value |
 |---|---|---|
+| Vercel (web build) and Android build env | `VITE_ACCOUNTS` | `on` (without it the key below is ignored) |
 | Vercel (web build) | `VITE_CLERK_PUBLISHABLE_KEY` | `pk_live_…` |
 | Android build env | `VITE_CLERK_PUBLISHABLE_KEY` | same `pk_live_…` |
 | Vercel (API) | `CLERK_PUBLISHABLE_KEY` | same `pk_live_…` |

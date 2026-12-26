@@ -167,7 +167,9 @@ export function TermsPage() {
             <p className="mt-3 text-[12px] text-ink-3">
               {signedIn
                 ? 'You are signed in, so this is recorded on your account with the version, date and time.'
-                : 'You are signed out, so this is saved in this browser only. Nothing is sent to our server or linked to an account.'}
+                : adapter === null
+                  ? 'This is saved in this browser only. Nothing is sent to our server.'
+                  : 'You are signed out, so this is saved in this browser only. Nothing is sent to our server or linked to an account.'}
             </p>
             {adapter !== null && !signedIn && (
               <p className="mt-2 text-[12px] text-ink-3">

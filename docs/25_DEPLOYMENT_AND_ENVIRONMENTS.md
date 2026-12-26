@@ -430,6 +430,7 @@ the API at all (§13.4a); the library reads are the public surface.
 
 | Variable | Secret? | Effect |
 |---|---|---|
+| `VITE_ACCOUNTS` | Public | `on` gives the build accounts. Anything else is the account-free V1, which ignores the sign-in keys (docs/32) |
 | `VITE_SUPABASE_URL` | Public | Browser: which project to authenticate against |
 | `VITE_SUPABASE_ANON_KEY` | Public | Browser: the publishable key. Reaches only RLS-protected tables, only as whoever is signed in |
 | `SUPABASE_URL` | Public | API: the issuer a token must carry, and where the JWKS lives |

@@ -10,6 +10,7 @@ directory is part of `pnpm verify`.
 | File                   | What it does                                                                                                                                                                             |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `app-qa.mjs`           | `pnpm qa:app` — the current UI: seeded student, 20 routes × 9 widths × light and dark; axe, overflow, console errors                                                                     |
+| `account-free-qa.mjs`  | The account-free V1 on a new phone and desktop, with sign-in keys present and the API answering 503. The build command is in the file                                                    |
 | `visual-qa.mjs`        | Sweeps the production build with **no data**. The right test for empty states, and the wrong one for everything else                                                                     |
 | `visual-qa-seeded.mjs` | Seeds a synthetic student, pins the clock, then sweeps 12 routes × 9 widths. See below                                                                                                   |
 | `document-corpus/`     | 68 synthetic result documents, their expected values, and one scorer for any reader. `run-app.mjs` runs the built app over them. See `docs/research/DOCUMENT_PROCESSING_GROUND_TRUTH.md` |

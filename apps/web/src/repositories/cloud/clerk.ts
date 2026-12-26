@@ -17,11 +17,13 @@ import type { useClerk } from '@clerk/react';
 import { isClerkAPIResponseError } from '@clerk/react/errors';
 import type { Identity } from '../../domain/auth.js';
 import { toast } from '../../components/ui/feedback.js';
+import { accountsEnabled } from '../../lib/accounts.js';
 import type { AuthAdapter } from './supabase.js';
 
 type Clerk = ReturnType<typeof useClerk>;
 
 export function clerkPublishableKey(): string | null {
+  if (!accountsEnabled()) return null;
   const key = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as string | undefined;
   return key === undefined || key === '' ? null : key;
 }

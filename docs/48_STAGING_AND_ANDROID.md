@@ -43,6 +43,7 @@ Authority: docs/13 §13.4a · docs/25 §25.4 · docs/45 · DEC-051 · OQ-064 · 
 | Variable | Required | Value |
 | --- | --- | --- |
 | `VITE_API_URL` | **yes**, for staging and Android | The API's `https://` origin, with no trailing slash. When unset, a production build calls its own origin and never falls back to localhost |
+| `VITE_ACCOUNTS` | for accounts | `on`. Without it the build has no accounts and ignores the two keys below (docs/32) |
 | `VITE_SUPABASE_URL` | for accounts | `https://<staging-ref>.supabase.co` |
 | `VITE_SUPABASE_ANON_KEY` | for accounts | The **publishable** key |
 

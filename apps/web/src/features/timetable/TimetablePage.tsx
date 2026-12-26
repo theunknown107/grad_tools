@@ -20,7 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Badge } from '../../components/ui/badge.js';
 import { Button, IconButton } from '../../components/ui/button.js';
 import { Card, CardHeader, CardRows } from '../../components/ui/card.js';
@@ -181,6 +181,7 @@ export function TimetablePage() {
    * writes one ledger row per class per date and re-derives the figures.
    */
   const marking = useMarkClass();
+  const navigate = useNavigate();
 
   const byDay = useMemo(() => {
     const map = new Map<Weekday, TimetableSlot[]>();
@@ -226,7 +227,13 @@ export function TimetablePage() {
     };
     void marking.set(klass, next).then((result) => {
       if (!result.ok) {
-        toast(result.reason, { tone: 'warning' });
+        const { fix } = result;
+        toast(result.reason, {
+          tone: 'warning',
+          ...(fix === undefined
+            ? {}
+            : { action: { label: fix.label, onClick: () => void navigate(fix.to) } }),
+        });
         return;
       }
       if (next === 'unmarked') return;

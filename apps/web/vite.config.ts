@@ -34,10 +34,12 @@ function contentSecurityPolicyTag(env: Record<string, string>): Plugin {
       order: 'post',
       handler(html) {
         const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)];
+        /* Same rule as src/lib/accounts.ts: no accounts, no sign-in hosts. */
+        const accounts = env.VITE_ACCOUNTS === 'on';
         const policy = contentSecurityPolicy({
           apiUrl: env.VITE_API_URL,
-          supabaseUrl: env.VITE_SUPABASE_URL,
-          clerkPublishableKey: env.VITE_CLERK_PUBLISHABLE_KEY,
+          supabaseUrl: accounts ? env.VITE_SUPABASE_URL : undefined,
+          clerkPublishableKey: accounts ? env.VITE_CLERK_PUBLISHABLE_KEY : undefined,
           inlineScriptHashes: inline.map(([, body]) =>
             createHash('sha256')
               .update(body ?? '')

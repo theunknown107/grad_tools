@@ -27,6 +27,7 @@ import {
   UserCircle,
   type LucideIcon,
 } from 'lucide-react';
+import { accountsEnabled } from '../../lib/accounts.js';
 
 export type NavGroup = 'Overview' | 'Academics' | 'Account';
 
@@ -150,8 +151,8 @@ export const DESTINATIONS: readonly Destination[] = [
   },
   {
     to: '/account',
-    label: 'Account',
-    short: 'Account',
+    label: accountsEnabled() ? 'Account' : 'Settings',
+    short: accountsEnabled() ? 'Account' : 'Settings',
     icon: Settings2,
     group: 'Account',
     description: 'Settings: academic details, data and privacy',
@@ -182,4 +183,9 @@ export const MOBILE_TABS: readonly Destination[] = [
 export function isActive(to: string, pathname: string): boolean {
   if (to === '/') return pathname === '/';
   return pathname === to || pathname.startsWith(`${to}/`);
+}
+
+/** The heading a group is shown under: nothing says "Account" in a build without them. */
+export function groupLabel(group: NavGroup): string {
+  return group === 'Account' && !accountsEnabled() ? 'Settings' : group;
 }

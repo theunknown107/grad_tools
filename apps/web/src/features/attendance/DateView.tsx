@@ -14,6 +14,7 @@
 import { CalendarPlus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../../components/ui/button.js';
+import { accountsEnabled } from '../../lib/accounts.js';
 import { Calendar } from '../../components/ui/calendar.js';
 import { Card } from '../../components/ui/card.js';
 import { Callout, toast } from '../../components/ui/feedback.js';
@@ -172,8 +173,9 @@ export function DateView({
 
         {changed.length > 0 && (
           <Callout>
-            This date&rsquo;s schedule has been changed on this device. Date-specific changes stay
-            here — they are not synced to your other devices.
+            This date&rsquo;s schedule has been changed on this device.
+            {accountsEnabled() &&
+              ' Date-specific changes stay here — they are not synced to your other devices.'}
           </Callout>
         )}
 

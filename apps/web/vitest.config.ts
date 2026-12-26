@@ -34,8 +34,9 @@ export default defineConfig({
      * Tests never talk to a real GradTools API. A developer's gitignored
      * `.env.local` may set VITE_API_URL; without this pin, hooks such as
      * useColleges() fetch from that server mid-test (and wait on it).
+     * Accounts are on, so the V2 screens stay tested; account-free.test.tsx turns them off.
      */
-    env: { VITE_API_URL: '' },
+    env: { VITE_API_URL: '', VITE_ACCOUNTS: 'on' },
     // Node's own `localStorage` off, so jsdom's is the one in use on Node 26.
     // Vitest 4 does not pass the root config's execArgv to this project; see
     // the root vitest.config.ts. test/setup.ts fails the run if it is missing.

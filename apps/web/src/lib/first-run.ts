@@ -1,11 +1,13 @@
 /**
- * The first run on a device: Terms, then Sign in / Sign up, once.
+ * The first run on a device: Terms, then Sign in / Sign up, once. A build without
+ * accounts asks for the Terms only.
  *
  * Both answers live on the DEVICE (a new device asks again). They never lock a
  * student out: if storage cannot be read at all, there is no first-run step,
  * and "Keep using GradTools without an account" always finishes it.
  */
 import { CURRENT_TERMS } from '@gradtools/shared-types';
+import { accountsEnabled } from './accounts.js';
 
 export const TERMS_ACCEPTED_KEY = 'gradtools:v1:terms-accepted';
 export const FIRST_RUN_DONE_KEY = 'gradtools:v1:first-run-done';
@@ -40,6 +42,6 @@ export function firstRunStep(): 'terms' | 'sign-in' | null {
   const done = read(FIRST_RUN_DONE_KEY);
   if (terms === undefined || done === undefined) return null;
   if (terms !== CURRENT_TERMS.version) return 'terms';
-  if (done !== '1') return 'sign-in';
+  if (done !== '1' && accountsEnabled()) return 'sign-in';
   return null;
 }

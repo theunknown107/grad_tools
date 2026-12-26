@@ -23,6 +23,7 @@ import { Link } from 'react-router-dom';
 import { ThemeToggle } from '../../components/navigation/ThemeToggle.js';
 import { Badge } from '../../components/ui/badge.js';
 import { Button } from '../../components/ui/button.js';
+import { accountsEnabled } from '../../lib/accounts.js';
 import { Card } from '../../components/ui/card.js';
 import { Toaster } from '../../components/ui/feedback.js';
 import { GradToolsLogo } from '../../brand/GradToolsLogo.js';
@@ -53,7 +54,7 @@ const CAPABILITIES: readonly { icon: LucideIcon; title: string; body: string }[]
   {
     icon: FilePlus2,
     title: 'Documents, read on your device',
-    body: 'Result cards, calendars, schemes and timetables are read on your device unless you turn on AI reading, and saved only after you confirm.',
+    body: `Result cards, calendars, schemes and timetables are read on your device${accountsEnabled() ? ' unless you turn on AI reading' : ''}, and saved only after you confirm.`,
   },
   {
     icon: Megaphone,
@@ -83,11 +84,11 @@ const FOOTER: readonly { title: string; links: readonly { to: string; label: str
     ],
   },
   {
-    title: 'Account',
+    title: accountsEnabled() ? 'Account' : 'More',
     links: [
-      { to: '/account', label: 'Your account' },
+      { to: '/account', label: accountsEnabled() ? 'Your account' : 'Settings' },
       { to: '/profile', label: 'Profile' },
-      { to: '/sign-in', label: 'Sign in' },
+      ...(accountsEnabled() ? [{ to: '/sign-in', label: 'Sign in' }] : []),
       { to: '/terms', label: 'Terms' },
       { to: '/privacy', label: 'Privacy Policy' },
     ],
@@ -195,8 +196,9 @@ export function LandingPage() {
                 </Button>
               </div>
               <p className="mt-4 text-[12px] text-ink-3">
-                Works without an account. Your academic records stay on your device until you choose
-                to sync.
+                {accountsEnabled()
+                  ? 'Works without an account. Your academic records stay on your device until you choose to sync.'
+                  : 'No account needed. Your academic records stay on your device.'}
               </p>
             </div>
 
@@ -332,7 +334,8 @@ export function LandingPage() {
                 </h2>
                 <p className="mt-2 text-sm text-ink-2">
                   No account, no setup. Add a result and GradTools does the arithmetic — and shows
-                  you the clause behind it. Sign in only if you want your records on another device.
+                  you the clause behind it.
+                  {accountsEnabled() && ' Sign in only if you want your records on another device.'}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -386,8 +389,8 @@ export function LandingPage() {
             </nav>
           </div>
           <div className="border-t border-line px-4 py-4 text-center text-[12px] text-ink-3">
-            Experimental version · academic records stay on your device unless you sync or use AI
-            reading
+            Experimental version · academic records stay on your device
+            {accountsEnabled() && ' unless you sync or use AI reading'}
           </div>
         </footer>
         <Toaster />

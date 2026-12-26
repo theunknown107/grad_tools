@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Upload } from 'lucide-react';
 import { Button } from '../../components/ui/button.js';
+import { accountsEnabled } from '../../lib/accounts.js';
 import { Card } from '../../components/ui/card.js';
 import { ConfirmDialog } from '../../components/ui/dialog.js';
 import { Callout, toast } from '../../components/ui/feedback.js';
@@ -107,8 +108,8 @@ export function LocalBackupCard({
       <SectionTitle>Backup on this device</SectionTitle>
       <p className="text-[13px] text-ink-2">
         Saves what GradTools holds on this device as a file you keep, including per-class attendance
-        and date-specific timetable changes, which do not sync. The file is not encrypted: anyone
-        who has it can read your records.
+        and date-specific timetable changes{accountsEnabled() && ', which do not sync'}. The file is
+        not encrypted: anyone who has it can read your records.
       </p>
       {scope !== null && (
         <p className="mt-2 text-[12px] text-ink-3">

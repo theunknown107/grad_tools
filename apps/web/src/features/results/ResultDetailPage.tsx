@@ -72,6 +72,7 @@ export function ResultDetailPage() {
     return (
       <div className="flex flex-col gap-6">
         <BackLink to="/results">Back to results</BackLink>
+        <h1 className="sr-only">Semester result</h1>
         <EmptyState
           icon={<ClipboardList />}
           title={

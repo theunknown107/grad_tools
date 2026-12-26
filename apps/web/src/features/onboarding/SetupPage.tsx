@@ -17,6 +17,7 @@ import { DEFAULT_SCHEME_ID } from '../../hooks/useSchemeRules.js';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/button.js';
+import { accountsEnabled } from '../../lib/accounts.js';
 import { Card } from '../../components/ui/card.js';
 import { Callout } from '../../components/ui/feedback.js';
 import { Field, Input } from '../../components/ui/field.js';
@@ -105,8 +106,8 @@ function Setup({
         title={STEPS[step] ?? ''}
       />
       <p className="text-[13px] text-ink-2">
-        Everything here is optional. It is saved on this device, and to your account if you sync.
-        Skip anything you like.
+        Everything here is optional. It is saved on this device
+        {accountsEnabled() && ', and to your account if you sync'}. Skip anything you like.
       </p>
 
       {step === 0 && (

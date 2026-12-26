@@ -45,6 +45,7 @@
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Identity } from '../../domain/auth.js';
+import { accountsEnabled } from '../../lib/accounts.js';
 
 /**
  * Browser-safe configuration.
@@ -58,6 +59,7 @@ export interface CloudConfig {
 }
 
 export function cloudConfig(): CloudConfig | null {
+  if (!accountsEnabled()) return null;
   const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
   const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
   if (url === undefined || anonKey === undefined || url === '' || anonKey === '') return null;

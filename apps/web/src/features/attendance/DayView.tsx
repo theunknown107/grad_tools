@@ -23,6 +23,7 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Badge, type Tone } from '../../components/ui/badge.js';
 import { IconButton } from '../../components/ui/button.js';
 import { Card, CardHeader, CardRows } from '../../components/ui/card.js';
@@ -164,6 +165,7 @@ function ClassRow({
   readonly onRemoveForDate?: (entry: EffectiveClass) => void;
 }) {
   const { stateOf, set } = useMarkClass();
+  const navigate = useNavigate();
   const state = stateOf(date, entry.classId);
   const named = timetableEntry(
     entry,
@@ -189,7 +191,13 @@ function ClassRow({
       next,
     );
     if (!result.ok) {
-      toast(result.reason, { tone: 'warning' });
+      const { fix } = result;
+      toast(result.reason, {
+        tone: 'warning',
+        ...(fix === undefined
+          ? {}
+          : { action: { label: fix.label, onClick: () => void navigate(fix.to) } }),
+      });
       return;
     }
     toast(

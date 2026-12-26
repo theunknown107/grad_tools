@@ -4,6 +4,9 @@
 production to the same shape as the staging Preview: website and API in one Vercel deployment,
 Supabase project `grad_tools` (`pvlplnasgufkedpozfhp`), Clerk for sign-in.
 
+**This is the V2 plan.** V1 launches without accounts (docs/32, 2026-12-26) and needs none of these
+steps. When V2 starts, the web build also needs `VITE_ACCOUNTS=on`.
+
 ## Where production is today
 
 Read on 2026-12-25, without changing anything:

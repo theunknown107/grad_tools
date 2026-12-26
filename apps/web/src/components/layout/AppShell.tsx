@@ -32,7 +32,7 @@ import { Avatar, initialsOf } from '../ui/page.js';
 import { Segmented } from '../ui/segmented.js';
 import { BottomSheet } from '../ui/sheet.js';
 import { TooltipProvider } from '../ui/tooltip.js';
-import { DESTINATIONS, MOBILE_TABS, NAV_GROUPS, isActive } from './nav.js';
+import { DESTINATIONS, MOBILE_TABS, NAV_GROUPS, groupLabel, isActive } from './nav.js';
 import { useKeyboardOpen, useRevealFocusedField } from '../../lib/viewport.js';
 import { useAndroidBack } from '../../lib/android-back.js';
 import { QuickMarkSheet } from '../../features/attendance/QuickMarkSheet.js';
@@ -307,7 +307,7 @@ function Sidebar({
                   !collapsed && 'lg:block',
                 )}
               >
-                {group}
+                {groupLabel(group)}
               </span>
             </span>
             <ul className="flex flex-col gap-0.5">
@@ -667,7 +667,7 @@ function MobileNavSheet({
         {NAV_GROUPS.map((group) => (
           <section key={group} aria-labelledby={`sheet-${group}`}>
             <h3 id={`sheet-${group}`} className="mb-1 px-3 font-mono text-caption text-ink-3">
-              {group}
+              {groupLabel(group)}
             </h3>
             <ul className="flex flex-col">
               {DESTINATIONS.filter(

@@ -61,7 +61,14 @@ export interface MarkableClass {
   readonly endTime: string;
 }
 
-export type MarkResult = { readonly ok: true } | { readonly ok: false; readonly reason: string };
+export type MarkResult =
+  | { readonly ok: true }
+  | {
+      readonly ok: false;
+      readonly reason: string;
+      /** Where the student can put it right, when there is such a place. */
+      readonly fix?: { readonly label: string; readonly to: string };
+    };
 
 export interface MarkClassApi {
   /** What this class is showing now. */
@@ -126,6 +133,7 @@ export function useMarkClass(): MarkClassApi {
         return {
           ok: false,
           reason: 'Set your current semester before marking a new course — it cannot be guessed.',
+          fix: { label: 'Set semester', to: '/account?section=academic' },
         };
       }
 

@@ -26,6 +26,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Badge } from '../../components/ui/badge.js';
 import { Button } from '../../components/ui/button.js';
+import { accountsEnabled } from '../../lib/accounts.js';
 import { Card } from '../../components/ui/card.js';
 import {
   ConfirmDialog,
@@ -122,7 +123,7 @@ export function ProfilePage() {
       <Dialog open={editing} onOpenChange={setEditing}>
         <DialogContent
           title="Edit profile"
-          description="Optional. Saved on this device, and to your account if you sync. Every field can be left blank."
+          description={`Optional. Saved on this device${accountsEnabled() ? ', and to your account if you sync' : ''}. Every field can be left blank.`}
         >
           <IdentityForm profile={profile ?? null} save={save} onDone={() => setEditing(false)} />
         </DialogContent>

@@ -20,6 +20,7 @@ import { AuthLayout } from './components/layout/AuthLayout.js';
 import { PageSkeleton } from './components/ui/skeleton.js';
 import { DashboardPage } from './features/dashboard/DashboardPage.js';
 import { OnboardingGate } from './features/onboarding/OnboardingGate.js';
+import { accountsEnabled } from './lib/accounts.js';
 import { clerkPublishableKey } from './repositories/cloud/clerk.js';
 
 /*
@@ -93,6 +94,11 @@ function Auth({ children }: { readonly children: ReactNode }) {
   );
 }
 
+/** Account screens in a build without accounts (V1): an old link opens the app instead. */
+function AccountsOnly({ children }: { readonly children: ReactNode }) {
+  return accountsEnabled() ? children : <Navigate to="/" replace />;
+}
+
 export function App() {
   return (
     <Routes>
@@ -114,17 +120,21 @@ export function App() {
       <Route
         path="/sign-in"
         element={
-          <Auth>
-            <SignInPage />
-          </Auth>
+          <AccountsOnly>
+            <Auth>
+              <SignInPage />
+            </Auth>
+          </AccountsOnly>
         }
       />
       <Route
         path="/sign-up"
         element={
-          <Auth>
-            <SignUpPage />
-          </Auth>
+          <AccountsOnly>
+            <Auth>
+              <SignUpPage />
+            </Auth>
+          </AccountsOnly>
         }
       />
       <Route
@@ -154,9 +164,11 @@ export function App() {
       <Route
         path="/reset-password"
         element={
-          <Auth>
-            <ResetPasswordPage />
-          </Auth>
+          <AccountsOnly>
+            <Auth>
+              <ResetPasswordPage />
+            </Auth>
+          </AccountsOnly>
         }
       />
       {clerkPublishableKey() !== null && (
@@ -232,7 +244,14 @@ function ShellRoutes() {
             <Route path="/account" element={<AccountPage />} />
             {/* The release-candidate build called this page Appearance. */}
             <Route path="/appearance" element={<Navigate to="/themes" replace />} />
-            <Route path="/first-sync" element={<FirstSyncPage />} />
+            <Route
+              path="/first-sync"
+              element={
+                <AccountsOnly>
+                  <FirstSyncPage />
+                </AccountsOnly>
+              }
+            />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>

@@ -161,7 +161,7 @@ function CommandMenu({
       {
         id: 'act:settings',
         label: 'Open settings',
-        keywords: 'account sync export privacy',
+        keywords: 'account sync export privacy backup',
         icon: Settings2,
         group: 'Actions',
         run: go('/account'),

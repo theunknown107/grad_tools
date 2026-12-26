@@ -37,11 +37,13 @@ import { SYNC_LABEL } from '../../domain/auth.js';
 import type { ConflictResolution } from '../../domain/sync.js';
 import { cn } from '../../lib/cn.js';
 import { NotificationSettings } from '../announcements/NotificationsPage.js';
+import { PreLoginReport } from '../support/PreLoginReport.js';
 import { SupportPanel } from '../support/SupportPanel.js';
 import { AcademicSettings, SupportNote } from '../profile/ProfilePage.js';
 import { useAuth } from './AuthContext.js';
 import { DivergenceCard } from './DivergenceCard.js';
 import { LegacyDataOffer } from './LegacyDataOffer.js';
+import { accountsEnabled } from '../../lib/accounts.js';
 import { LocalBackupCard } from './LocalBackupCard.js';
 import { useSync } from './useSync.js';
 
@@ -127,6 +129,16 @@ const SECTIONS = [
 ] as const satisfies readonly { key: string; label: string; icon: LucideIcon }[];
 type SectionKey = (typeof SECTIONS)[number]['key'];
 
+/** Without accounts a report goes to the public endpoint: nobody is signed in to own it. */
+function Support({ incidentId }: { readonly incidentId: string | undefined }) {
+  if (accountsEnabled()) return <SupportPanel activeIncidentId={incidentId} />;
+  return (
+    <Card className="p-6">
+      <PreLoginReport standalone incidentId={incidentId} />
+    </Card>
+  );
+}
+
 export function AccountPage() {
   const { state, adapter, signOut } = useAuth();
   const sync = useSync();
@@ -170,7 +182,7 @@ export function AccountPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Account"
+        eyebrow={accountsEnabled() ? 'Account' : 'On this device'}
         title="Settings"
         description="Manage your academic configuration, data and notifications. Themes have their own page."
         actions={
@@ -293,9 +305,7 @@ export function AccountPage() {
         <div key={section} className="flex min-w-0 animate-rise flex-col gap-4">
           {section === 'academic' && <AcademicSettings />}
           {section === 'notifications' && <NotificationSettings />}
-          {section === 'support' && (
-            <SupportPanel activeIncidentId={params.get('incident') ?? undefined} />
-          )}
+          {section === 'support' && <Support incidentId={params.get('incident') ?? undefined} />}
           {section === 'data' &&
             (state.status === 'offline' ? (
               <Card className="p-6">
@@ -306,7 +316,7 @@ export function AccountPage() {
                   come back when you are online.
                 </p>
               </Card>
-            ) : identity === null ? (
+            ) : !accountsEnabled() ? null : identity === null ? (
               <Card className="p-6">
                 <div className="flex items-start gap-3">
                   <IconTile tone="accent" size="lg">
@@ -458,35 +468,40 @@ export function AccountPage() {
                   <div>
                     <h2 className="text-[15px] font-semibold">Local-first by design</h2>
                     <p className="mt-1 max-w-xl text-[13px] text-ink-2">
-                      Your academic records and timetable are stored in this browser and are
-                      uploaded only if you sign in and choose to sync. Documents are read on this
-                      device unless you turn on Read with AI. Clearing your browser data removes the
-                      local copy, and GradTools never asks for a university password.
+                      {accountsEnabled()
+                        ? 'Your academic records and timetable are stored in this browser and are uploaded only if you sign in and choose to sync. Documents are read on this device unless you turn on Read with AI.'
+                        : 'Your academic records and timetable are stored in this browser and are not uploaded. Documents are read on this device.'}{' '}
+                      Clearing your browser data removes the local copy, and GradTools never asks
+                      for a university password.
                     </p>
-                    <p className="mt-3 max-w-xl text-[13px] text-ink-2">
-                      Other users cannot read your synced records, but the people who administer the
-                      GradTools database can technically access them. The{' '}
-                      <Link
-                        to="/privacy"
-                        className="font-medium text-accent-ink underline-offset-4 hover:underline"
-                      >
-                        Privacy Policy
-                      </Link>{' '}
-                      has the details.
-                    </p>
-                    {/*
+                    {accountsEnabled() && (
+                      <>
+                        <p className="mt-3 max-w-xl text-[13px] text-ink-2">
+                          Other users cannot read your synced records, but the people who administer
+                          the GradTools database can technically access them. The{' '}
+                          <Link
+                            to="/privacy"
+                            className="font-medium text-accent-ink underline-offset-4 hover:underline"
+                          >
+                            Privacy Policy
+                          </Link>{' '}
+                          has the details.
+                        </p>
+                        {/*
                       SAID PLAINLY, BECAUSE IT IS NOT OBVIOUS.
                       The weekly timetable syncs; per-class attendance and
                       date-specific changes do not, in this version. A student
                       who marks a class on their phone and then opens their
                       laptop should not have to discover that for themselves.
                     */}
-                    <p className="mt-3 max-w-xl text-[13px] text-ink-2">
-                      Per-class attendance history and date-specific timetable changes —
-                      cancellations, replacements and one-off classes — stay on this device. Your
-                      weekly timetable and your attendance totals sync as they always have. Syncing
-                      the per-class record is a later piece of work.
-                    </p>
+                        <p className="mt-3 max-w-xl text-[13px] text-ink-2">
+                          Per-class attendance history and date-specific timetable changes —
+                          cancellations, replacements and one-off classes — stay on this device.
+                          Your weekly timetable and your attendance totals sync as they always have.
+                          Syncing the per-class record is a later piece of work.
+                        </p>
+                      </>
+                    )}
                   </div>
                 </div>
               </Card>
@@ -563,9 +578,9 @@ export function AccountPage() {
                 <Card className="p-6">
                   <SectionTitle>Your data</SectionTitle>
                   <p className="text-[13px] text-ink-2">
-                    Without an account, your academic records stay on this device. Clearing your
-                    browser&rsquo;s site data removes them, so save a backup file above, or sign in
-                    to keep a synced copy.
+                    {accountsEnabled()
+                      ? 'Without an account, your academic records stay on this device. Clearing your browser’s site data removes them, so save a backup file above, or sign in to keep a synced copy.'
+                      : 'Your academic records are only on this device. Clearing your browser’s site data, or losing the device, removes them, so save a backup file above and keep it somewhere safe. The same file moves your records to another device.'}
                   </p>
                 </Card>
               )}
