@@ -22,12 +22,8 @@ import {
 import { Button } from '../../components/ui/button.js';
 import { Callout, toast } from '../../components/ui/feedback.js';
 import { Field, Select, Textarea } from '../../components/ui/field.js';
-import { accountsEnabled } from '../../lib/accounts.js';
 import { collectContext, clientHeaders } from '../../lib/client-info.js';
 import { apiBaseUrl } from '../../repositories/reference.js';
-
-/** Problems nobody can have in a build without accounts. */
-const ACCOUNT_CATEGORIES: readonly SupportCategory[] = ['sign_in', 'sync'];
 
 type State =
   | { kind: 'idle' }
@@ -35,16 +31,8 @@ type State =
   | { kind: 'sent'; incidentId: string }
   | { kind: 'error'; message: string };
 
-export function PreLoginReport({
-  standalone = false,
-  incidentId,
-}: {
-  /** Always open, for Help & Support in a build without accounts. */
-  readonly standalone?: boolean;
-  /** The error this report is about, when the crash screen sent the student here. */
-  readonly incidentId?: string | undefined;
-} = {}) {
-  const [open, setOpen] = useState(standalone);
+export function PreLoginReport() {
+  const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<SupportCategory | ''>('');
   const [description, setDescription] = useState('');
   const [state, setState] = useState<State>({ kind: 'idle' });
@@ -120,23 +108,16 @@ export function PreLoginReport({
   }
 
   return (
-    <div className={standalone ? undefined : 'mt-5 border-t border-line pt-5'}>
+    <div className="mt-5 border-t border-line pt-5">
       <div className="flex items-center justify-between">
         <h2 className="text-[14px] font-semibold">Report a problem</h2>
-        {!standalone && (
-          <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
-            Close
-          </Button>
-        )}
+        <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
+          Close
+        </Button>
       </div>
       <p className="mt-1 text-[12px] text-ink-3">
         You don&rsquo;t need an account. Please don&rsquo;t include passwords or personal details.
       </p>
-      {incidentId !== undefined && (
-        <p className="mt-2 text-[12px] text-ink-2">
-          Mention this Incident ID: <code className="font-mono">{incidentId}</code>
-        </p>
-      )}
 
       {state.kind === 'sent' ? (
         <Callout role="status" className="mt-4">
@@ -164,9 +145,7 @@ export function PreLoginReport({
               value={category}
               onValueChange={(value) => setCategory(value as SupportCategory)}
               placeholder="Choose a category"
-              options={SUPPORT_CATEGORIES.filter(
-                (key) => accountsEnabled() || !ACCOUNT_CATEGORIES.includes(key),
-              ).map((key) => ({
+              options={SUPPORT_CATEGORIES.map((key) => ({
                 value: key,
                 label: SUPPORT_CATEGORY_LABEL[key],
               }))}

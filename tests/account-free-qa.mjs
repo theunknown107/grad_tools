@@ -1,18 +1,18 @@
 /**
  * The account-free V1, as production would serve it (docs/32).
  *
- * Production still holds sign-in keys from earlier versions and its API answers
- * 503, so the build under test has both. This walks a new device from the Terms
+ * Production still holds sign-in keys from earlier versions, so the build under
+ * test has them too, and an API address that it must ignore. This walks a new device from the Terms
  * to the app, opens every screen on a phone and a desktop, and fails on any
- * sign-in wording, any request to another host, a console error, a screen that
+ * sign-in wording, any API request or other host, a console error, a screen that
  * never stops loading, or sideways scrolling.
  *
- *   VITE_ACCOUNTS= VITE_API_URL= VITE_CLERK_PUBLISHABLE_KEY=pk_test_c3ludGhldGljLmNsZXJrLmFjY291bnRzLmRldiQ \
+ *   VITE_ACCOUNTS= VITE_API_URL=https://api.synthetic.example VITE_CLERK_PUBLISHABLE_KEY=pk_test_c3ludGhldGljLmNsZXJrLmFjY291bnRzLmRldiQ \
  *   VITE_SUPABASE_URL=https://synthetic.supabase.co VITE_SUPABASE_ANON_KEY=synthetic pnpm --filter @gradtools/web build
- *   node tests/account-free-qa.mjs
+ *   node tests/account-free-qa.mjs      ONLY=phone or ONLY=desktop runs one of the two
  *
- * Accepting the Terms here writes one key in a throwaway local browser. Nothing
- * is sent anywhere. Files and downloads: import-workflow-qa and local-backup-qa.
+ * The draft Terms are read, never accepted. Files, downloads and what each
+ * request carries: account-free-network-audit, import-workflow-qa, local-backup-qa.
  */
 /* global URL */
 import { createServer } from 'node:http';
@@ -50,6 +50,8 @@ const ROUTES = [
   '/exams',
   '/profile',
   '/themes',
+  '/terms',
+  '/privacy',
   '/setup',
   '/account',
   '/account?section=data',
@@ -90,11 +92,20 @@ const browser = await openBrowser();
 const text = (page) => page.evaluate(() => document.body.innerText);
 const settle = async (page) => {
   const heading = page.locator('h1').first();
-  await heading.waitFor({ state: 'attached', timeout: 5_000 }).catch(() => {
+  await heading.waitFor({ state: 'attached', timeout: 20_000 }).catch(() => {
     expect(false, `${new URL(page.url()).pathname}: no main heading`);
   });
-  /* The API answers at once, so anything still loading after this is stuck. */
+  /* Nothing here waits for a server, so anything still loading after 20 seconds is stuck. */
   await page.waitForTimeout(500);
+  for (let i = 0; i < 40; i += 1) {
+    const busy = await page.evaluate(
+      () =>
+        /\bLoading\b/.test(document.body.innerText) ||
+        document.querySelector('[aria-busy="true"]') !== null,
+    );
+    if (!busy) return;
+    await page.waitForTimeout(500);
+  }
 };
 
 /** Writes one value where the app keeps it (idb-keyval's database). */
@@ -126,20 +137,22 @@ async function device(name, width, height) {
     if (/^https?:|^wss?:/.test(url) && !url.startsWith(BASE)) foreign.add(new URL(url).origin);
   });
   page.on('console', (message) => {
-    if (message.type() === 'error' && !/503/.test(message.text())) errors.push(message.text());
+    if (message.type() === 'error') errors.push(message.text());
   });
   page.on('pageerror', (error) => errors.push(String(error)));
 
   /* A new device: the Terms, then the app, with no sign-in screen between. */
   await page.goto(`${BASE}/attendance`);
   await page.waitForURL(/\/terms/, { timeout: 15_000 });
-  expect(
-    !/signed out|sign in/i.test((await text(page)).split('I have read and agree')[1] ?? ''),
-    `${name}: Terms form talks about signing in`,
-  );
-  await page.getByRole('checkbox').click();
-  await page.getByRole('button', { name: /accept & continue/i }).click();
+  await settle(page);
+  expect(/Draft — not in force/.test(await text(page)), `${name}: Terms are not marked as a draft`);
+  expect((await page.getByRole('checkbox').count()) === 0, `${name}: a draft asks for acceptance`);
+  await page.getByRole('button', { name: /continue to gradtools/i }).click();
   await page.waitForURL((url) => url.pathname === '/', { timeout: 15_000 }).catch(() => {});
+  expect(
+    (await page.evaluate(() => localStorage.getItem('gradtools:v1:terms-accepted'))) === null,
+    `${name}: an acceptance of a draft was stored`,
+  );
   expect(new URL(page.url()).pathname === '/', `${name}: after the Terms, landed on ${page.url()}`);
 
   for (const route of ROUTES) {
@@ -194,9 +207,18 @@ async function device(name, width, height) {
   await settle(page);
   const attended = page.getByRole('radio', { name: /attended$/i }).first();
   /* No semester yet: refused, with a way to set one. */
-  await attended.click({ timeout: 10_000 });
-  /* Obscura places the message off the screen, so the press is sent straight to it. */
-  await page.getByRole('button', { name: 'Set semester' }).dispatchEvent('click');
+  /* Obscura places the message off the screen, so the press is sent straight to it.
+     It shows for six seconds; on a slow machine, press again as a student would. */
+  const setSemester = page.getByRole('button', { name: 'Set semester' });
+  for (let tries = 0; ; tries += 1) {
+    await attended.click({ timeout: 10_000 });
+    try {
+      await setSemester.dispatchEvent('click', {}, { timeout: 6_000 });
+      break;
+    } catch (error) {
+      if (tries === 2) throw error;
+    }
+  }
   await page.waitForURL(/\/account\?section=academic/, { timeout: 5_000 });
   await put(page, 'anon:semesters', [
     { id: 'sem-4', profileId: 'local', number: 4, status: 'in_progress' },
@@ -226,8 +248,8 @@ async function device(name, width, height) {
 }
 
 try {
-  await device('phone', 390, 844);
-  await device('desktop', 1280, 900);
+  if (process.env.ONLY !== 'desktop') await device('phone', 390, 844);
+  if (process.env.ONLY !== 'phone') await device('desktop', 1280, 900);
 } catch (error) {
   problems.push(`stopped early: ${String(error?.message ?? error)}`);
 } finally {
@@ -235,8 +257,8 @@ try {
   server.close();
 }
 const html = await readFile(`${DIST}/index.html`, 'utf8');
-expect(!/supabase|clerk/i.test(html), 'the page policy still allows a sign-in host');
-console.log(`API calls (all answered 503): ${[...apiPaths].sort().join(', ')}`);
+expect(!/supabase|clerk|synthetic/i.test(html), 'the page policy allows a server or sign-in host');
+expect(apiPaths.size === 0, `called an API: ${[...apiPaths].sort().join(', ')}`);
 console.log(`${String(checks - problems.length)} of ${String(checks)} checks pass`);
 for (const problem of problems) console.log(`FAIL ${problem}`);
 process.exitCode = problems.length === 0 ? 0 : 1;

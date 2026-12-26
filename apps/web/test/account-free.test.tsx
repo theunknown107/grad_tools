@@ -7,7 +7,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { screen } from '@testing-library/dom';
 import { App } from '../src/App.js';
-import { firstRunStep, markTermsAccepted } from '../src/lib/first-run.js';
+import { V1_PRIVACY_POLICY, V1_TERMS } from '@gradtools/shared-types';
+import { EmailReport, reportMailto } from '../src/features/support/EmailReport.js';
+import { firstRunStep, markFirstRunDone } from '../src/lib/first-run.js';
+import { apiConfigured } from '../src/repositories/reference.js';
 import { clerkPublishableKey } from '../src/repositories/cloud/clerk.js';
 import { cloudConfig, createAuthAdapter } from '../src/repositories/cloud/supabase.js';
 import { renderWith } from './helpers.js';
@@ -37,36 +40,76 @@ describe('a build without accounts', () => {
     expect(cloudConfig()).not.toBeNull();
   });
 
-  it('asks for the Terms and then nothing else', () => {
+  it('never calls a server, even with an address set', () => {
+    vi.stubEnv('VITE_API_URL', 'https://api.synthetic.example');
+    vi.stubEnv('VITE_ACCOUNTS', '');
+    expect(apiConfigured()).toBe(false);
+    vi.stubEnv('VITE_ACCOUNTS', 'on');
+    expect(apiConfigured()).toBe(true);
+  });
+
+  it('shows the draft Terms once and stores no acceptance', async () => {
     vi.stubEnv('VITE_ACCOUNTS', '');
     window.localStorage.clear();
-    expect(firstRunStep()).toBe('terms');
-    markTermsAccepted();
+    renderWith(<App />, { route: '/' });
+    expect(await screen.findByRole('heading', { level: 1, name: V1_TERMS.title })).toBeTruthy();
+    expect(screen.getByText('Draft — not in force')).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    screen.getByRole('button', { name: /continue to gradtools/i }).click();
+    expect(await screen.findByText(/No results are saved yet/)).toBeTruthy();
+    expect(window.localStorage.getItem('gradtools:v1:terms-accepted')).toBeNull();
     expect(firstRunStep()).toBeNull();
+    /* Seeing a V1 draft never counts as accepting the account-based Terms. */
     vi.stubEnv('VITE_ACCOUNTS', 'on');
-    expect(firstRunStep()).toBe('sign-in');
+    expect(firstRunStep()).toBe('terms');
   });
 
   it.each(['/sign-in', '/sign-up', '/reset-password', '/first-sync'])(
     'opens the app instead of %s',
     async (route) => {
       vi.stubEnv('VITE_ACCOUNTS', '');
-      markTermsAccepted();
+      markFirstRunDone();
       renderWith(<App />, { route });
       expect(await screen.findByText(/No results are saved yet/)).toBeTruthy();
       expect(screen.queryByRole('link', { name: /sign in|create account/i })).toBeNull();
     },
   );
 
-  it('offers a report form that needs no account, and a backup, but no sign-in', async () => {
+  it('takes reports by email and offers a backup, but no sign-in', async () => {
     vi.stubEnv('VITE_ACCOUNTS', '');
-    markTermsAccepted();
+    markFirstRunDone();
     renderWith(<App />, { route: '/account?section=support' });
-    expect(await screen.findByRole('button', { name: /send report/i })).toBeTruthy();
+    expect(await screen.findByText(/Do not email passwords, your USN, marksheets/)).toBeTruthy();
+    /* The placeholder is shown as one, and cannot be written to. */
+    expect(screen.getByText(/support email: to be supplied/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /write an email/i })).toBeNull();
     expect(screen.queryByText('Loading…')).toBeNull();
     cleanup();
     renderWith(<App />, { route: '/account?section=data' });
     expect(await screen.findByRole('button', { name: /save backup file/i })).toBeTruthy();
     expect(screen.queryByText(/sign in/i)).toBeNull();
+  });
+
+  it('writes to a real address, with nothing about the student in the draft', () => {
+    renderWith(<EmailReport address="help@example.org" />, { route: '/results/4?semester=4' });
+    const link = screen.getByRole('link', { name: /write an email/i }).getAttribute('href') ?? '';
+    expect(link).toBe(reportMailto('help@example.org'));
+    expect(link.startsWith('mailto:help@example.org?subject=GradTools%20problem%20report')).toBe(
+      true,
+    );
+    expect(decodeURIComponent(reportMailto('help@example.org', 'inc-1'))).toContain(
+      'Incident ID: inc-1',
+    );
+    expect(decodeURIComponent(link)).not.toMatch(/results|semester/);
+    expect(screen.getByRole('button', { name: /copy address/i })).toBeTruthy();
+  });
+
+  it('keeps both V1 documents drafts until every blank is filled', () => {
+    for (const doc of [V1_TERMS, V1_PRIVACY_POLICY]) {
+      const text = JSON.stringify(doc.sections);
+      expect(doc.effectiveDate === null).toBe(
+        doc.version.includes('draft') || /\[[^\]]*to be /.test(text),
+      );
+    }
   });
 });

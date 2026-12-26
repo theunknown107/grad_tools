@@ -34,10 +34,10 @@ function contentSecurityPolicyTag(env: Record<string, string>): Plugin {
       order: 'post',
       handler(html) {
         const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)];
-        /* Same rule as src/lib/accounts.ts: no accounts, no sign-in hosts. */
+        /* Same rule as src/lib/accounts.ts: no accounts, no server or sign-in hosts. */
         const accounts = env.VITE_ACCOUNTS === 'on';
         const policy = contentSecurityPolicy({
-          apiUrl: env.VITE_API_URL,
+          apiUrl: accounts ? env.VITE_API_URL : undefined,
           supabaseUrl: accounts ? env.VITE_SUPABASE_URL : undefined,
           clerkPublishableKey: accounts ? env.VITE_CLERK_PUBLISHABLE_KEY : undefined,
           inlineScriptHashes: inline.map(([, body]) =>
@@ -52,8 +52,31 @@ function contentSecurityPolicyTag(env: Record<string, string>): Plugin {
   };
 }
 
+/**
+ * Unfinished legal documents never reach production. A push to the production
+ * branch deploys by itself, so this is the stop, not a note in a checklist.
+ */
+function refuseDraftLegalText(env: Record<string, string>): Plugin {
+  const source = (name: string) =>
+    readFileSync(new URL(`../../packages/shared-types/src/${name}.ts`, import.meta.url), 'utf8');
+  return {
+    name: 'gradtools-legal',
+    apply: 'build',
+    buildStart() {
+      if (process.env.VERCEL_ENV !== 'production') return;
+      const files = env.VITE_ACCOUNTS === 'on' ? ['terms', 'privacy'] : ['legal-v1'];
+      const draft = files.some((name) =>
+        /effectiveDate: null|: to be |'\[/.test(source(name).replace(/readonly .*;/g, '')),
+      );
+      if (draft || /to be supplied/.test(source('terms')))
+        this.error('The Terms or Privacy Policy is still a draft (docs/legal). Not deployed.');
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   plugins: [
+    refuseDraftLegalText(loadEnv(mode, process.cwd(), 'VITE_')),
     react(),
     tailwindcss(),
     contentSecurityPolicyTag(loadEnv(mode, process.cwd(), 'VITE_')),

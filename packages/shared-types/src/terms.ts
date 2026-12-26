@@ -33,6 +33,10 @@ export const PRODUCT_NAME = 'GradTools — Independent Student Project';
  */
 export const OPERATOR_NAME = '[operator name: to be supplied before release]';
 export const CONTACT_ADDRESS = '[contact address: to be supplied before release]';
+export const POSTAL_ADDRESS =
+  '[postal address: to be supplied before release, if the law requires one]';
+/** The dedicated GradTools mailbox for problem reports. Never a personal address. */
+export const SUPPORT_EMAIL = '[GradTools support email: to be supplied before release]';
 
 /** A versioned legal document: the Terms, and the Privacy Policy. */
 export interface Terms {

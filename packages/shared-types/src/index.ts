@@ -365,3 +365,4 @@ export * from './support.js';
 
 export * from './terms.js';
 export * from './privacy.js';
+export * from './legal-v1.js';

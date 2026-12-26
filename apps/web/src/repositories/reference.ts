@@ -15,6 +15,7 @@
  * confusing render further downstream.
  */
 
+import { accountsEnabled } from '../lib/accounts.js';
 import {
   API_ROUTES,
   branchSchema,
@@ -89,8 +90,13 @@ export function apiBaseUrl(): string {
  * index.html and a 200, so a request there "succeeds" with a web page and
  * the screen used to report that the server had failed. It had not: no server
  * was configured. That is a different fact and gets different words.
+ *
+ * The account-free V1 has no server, whatever VITE_API_URL says. Its privacy
+ * policy depends on this: a subject request carries the scheme, branch and
+ * semester (docs/legal/V1_NETWORK_AUDIT.md).
  */
 export function apiConfigured(): boolean {
+  if (!accountsEnabled()) return false;
   const configured: unknown = import.meta.env.VITE_API_URL;
   if (typeof configured === 'string' && configured !== '') return true;
   const native = (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;

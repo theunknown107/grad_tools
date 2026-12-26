@@ -2,6 +2,9 @@
 
 **Status on 2026-12-25: draft. Not published, not in force, not reviewed by a lawyer.**
 
+These are the account-based documents, kept for V2. The account-free V1 has its own shorter drafts and
+its own list: [V1_REVIEW_CHECKLIST.md](V1_REVIEW_CHECKLIST.md).
+
 | Document | Draft | Source |
 |---|---|---|
 | Terms & Conditions | 2.0.0-draft.2 (replaces 1.0.0) | `packages/shared-types/src/terms.ts` |

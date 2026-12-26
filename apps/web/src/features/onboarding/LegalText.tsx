@@ -1,15 +1,17 @@
 /** How a legal document is drawn: shared by the Terms gate and the Privacy Policy. */
 
 import type { Terms } from '@gradtools/shared-types';
+import { Badge } from '../../components/ui/badge.js';
 
 export function LegalVersion({ document }: { readonly document: Terms }) {
   return (
-    <p className="mt-1.5 text-[12px] text-ink-3">
-      Version {document.version} ·{' '}
-      {document.effectiveDate === null
-        ? 'Draft for review, not in force'
-        : `Effective ${document.effectiveDate}`}
-    </p>
+    <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-ink-3">
+      {document.effectiveDate === null && <Badge tone="warning">Draft — not in force</Badge>}
+      <span>
+        Version {document.version}
+        {document.effectiveDate !== null && ` · Effective ${document.effectiveDate}`}
+      </span>
+    </div>
   );
 }
 

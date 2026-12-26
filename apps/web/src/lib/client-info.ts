@@ -44,7 +44,7 @@ async function nativeVersion(): Promise<{ appVersion?: string; buildId?: string 
 }
 
 /** A coarse OS family from the platform hint — never the full UA. */
-function osFamily(): string | undefined {
+export function osFamily(): string | undefined {
   const ua = navigator.userAgent;
   if (/android/i.test(ua)) return 'Android';
   if (/iphone|ipad|ipod/i.test(ua)) return 'iOS';
@@ -55,7 +55,7 @@ function osFamily(): string | undefined {
 }
 
 /** A coarse browser family — enough to reproduce a bug, not enough to fingerprint. */
-function browserFamily(): string | undefined {
+export function browserFamily(): string | undefined {
   const ua = navigator.userAgent;
   if (/edg\//i.test(ua)) return 'Edge';
   if (/chrome|crios/i.test(ua)) return 'Chrome';

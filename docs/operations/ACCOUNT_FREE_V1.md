@@ -10,35 +10,39 @@ Synthetic data only.
 | The Vercel production project still has Supabase sign-in keys. A production build of this line would have offered sign-up against the production database. | Accounts are off unless `VITE_ACCOUNTS=on`. The keys are ignored and the page's security policy does not allow the sign-in hosts. |
 | After the Terms, a new student was sent to a sign-in page that said accounts were not available. | The app opens. |
 | Settings, the landing page, setup and profile offered sign-in, sync and AI reading. | That wording and those links appear only in a build with accounts. |
-| Help & Support needed a signed-in user, so reports never went anywhere and the list stayed on "Loading…". | It uses the report form that needs no account. The form still needs a server (see below). |
+| Help & Support needed a signed-in user, so reports never went anywhere and the list stayed on "Loading…". | Reports go by email to a support address, with a copy button. The address is still a placeholder, so the button is off. |
 | Marking a class with no current semester set was refused, with no way to set one. | The message has a "Set semester" button. |
 | Records saved under an earlier account would have disappeared without a word. | The dashboard says they are still on the device. This version cannot open them. |
 | A semester page with no result had no main heading for screen readers. | It has one. |
+| Subjects, notices, colleges and branches were requested from a server V1 does not have. The subject request carried scheme, branch and semester. | V1 makes no server requests. |
+| The Terms and Privacy Policy described accounts, sync and AI. | V1 has its own short drafts, marked "Draft — not in force". They are shown once. Nobody is asked to accept them and no acceptance is stored. |
+| A push to the production branch would have published draft legal text. | A production build stops with an error while they are drafts. |
 
 ## What was tested
 
-The build had synthetic Supabase and Clerk keys, and its API answered 503 to everything, as a
-production deployment would today.
+The build had leftover Supabase and Clerk keys and an API address. It ignores all of them.
 
 | Check | Browser | Result |
 | --- | --- | --- |
-| `account-free-qa`: new device, Terms, 23 screens on phone and desktop, removed screens, requests, marking a class and reloading | Obscura and Chrome | 251 of 251 in each |
+| `account-free-qa`: new device, draft Terms, 25 screens, removed screens, requests, marking a class and reloading | Obscura | phone 139 of 139, desktop 139 of 139 |
+| `account-free-network-audit`: every request while records are entered, imported, opened and backed up | Chrome only | 45 of 45 |
 | `local-backup-qa`: save, damaged files refused, restore | Chrome only | 8 of 8 |
 | `ocr-qa`: result cards read from pictures | Chrome only | 23 of 23 |
 | `import-workflow-qa`: several documents to saved results, SGPA, CGPA and dashboard | Chrome only | 99 checks, no problems, then its known stop at attendance |
-| Web unit tests | none | 2,022 of 2,022 |
+| Web unit tests | none | 2,025 of 2,025 |
+| Production build with draft legal text | none | Refused, with and without accounts |
 
-Chrome is needed for the middle three because Obscura cannot choose files (docs/56). No request left
-the app's own address in either browser.
+Chrome is needed for the middle four because Obscura cannot choose files (docs/56). What the audit found
+is in [legal/V1_NETWORK_AUDIT.md](../legal/V1_NETWORK_AUDIT.md).
 
 ## Still open before launch
 
-1. **Problem reports.** The form needs the API and its database, which production does not have. Without
-   them a report fails with an error. Either connect a database for reports or show a contact address.
-2. **Notices.** Without the API the list is the copy built into the app, captured on 22 November 2026.
-   The page says so, but it will not update.
-3. **Terms and Privacy Policy.** Every new student must accept the Terms, and both are still drafts with
-   placeholders. They also describe accounts, sync and AI reading, which V1 does not have.
+1. **Support address.** Create the GradTools mailbox and set `SUPPORT_EMAIL` in
+   `packages/shared-types/src/terms.ts`.
+2. **Terms and Privacy Policy.** Operator details, legal review and publication:
+   [legal/V1_REVIEW_CHECKLIST.md](../legal/V1_REVIEW_CHECKLIST.md).
+3. **Notices.** The list is the copy built into the app, captured on 22 November 2026. The page says so
+   and points to vtu.ac.in. It changes only with a new release.
 4. **Offline.** The app has no offline copy of itself. Opening or reloading the website needs a
    connection. Records already on the device are not affected.
 5. **Not tested:** a real phone, iPhone Safari, Firefox, the Android app and real student documents.

@@ -37,7 +37,7 @@ import { SYNC_LABEL } from '../../domain/auth.js';
 import type { ConflictResolution } from '../../domain/sync.js';
 import { cn } from '../../lib/cn.js';
 import { NotificationSettings } from '../announcements/NotificationsPage.js';
-import { PreLoginReport } from '../support/PreLoginReport.js';
+import { EmailReport } from '../support/EmailReport.js';
 import { SupportPanel } from '../support/SupportPanel.js';
 import { AcademicSettings, SupportNote } from '../profile/ProfilePage.js';
 import { useAuth } from './AuthContext.js';
@@ -129,14 +129,10 @@ const SECTIONS = [
 ] as const satisfies readonly { key: string; label: string; icon: LucideIcon }[];
 type SectionKey = (typeof SECTIONS)[number]['key'];
 
-/** Without accounts a report goes to the public endpoint: nobody is signed in to own it. */
+/** Without accounts there is no server to take a report, so it goes by email. */
 function Support({ incidentId }: { readonly incidentId: string | undefined }) {
   if (accountsEnabled()) return <SupportPanel activeIncidentId={incidentId} />;
-  return (
-    <Card className="p-6">
-      <PreLoginReport standalone incidentId={incidentId} />
-    </Card>
-  );
+  return <EmailReport incidentId={incidentId} />;
 }
 
 export function AccountPage() {
@@ -470,7 +466,7 @@ export function AccountPage() {
                     <p className="mt-1 max-w-xl text-[13px] text-ink-2">
                       {accountsEnabled()
                         ? 'Your academic records and timetable are stored in this browser and are uploaded only if you sign in and choose to sync. Documents are read on this device unless you turn on Read with AI.'
-                        : 'Your academic records and timetable are stored in this browser and are not uploaded. Documents are read on this device.'}{' '}
+                        : 'Your academic records and timetable are stored in this browser, and GradTools does not upload them. Documents are read on this device. The Privacy Policy says what the hosting company receives.'}{' '}
                       Clearing your browser data removes the local copy, and GradTools never asks
                       for a university password.
                     </p>

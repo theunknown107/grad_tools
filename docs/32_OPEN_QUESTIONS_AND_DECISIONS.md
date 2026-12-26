@@ -2905,5 +2905,6 @@ the audit directory as evidence.
 accounts. Records stay on the student's device and move by backup file. Sign-in, sync, reading
 with AI and the server-side Terms record wait for V2, which also needs a domain the project owns
 (Clerk production instances require one). A build has accounts only when `VITE_ACCOUNTS=on`; the sign-in keys still
-stored in the Vercel project are ignored without it. What was tested, and what is still open:
+stored in the Vercel project are ignored without it. V1 also calls no server, takes problem reports by
+email and has its own Terms and Privacy Policy drafts ([legal/V1_REVIEW_CHECKLIST.md](legal/V1_REVIEW_CHECKLIST.md)). What was tested, and what is still open:
 [operations/ACCOUNT_FREE_V1.md](operations/ACCOUNT_FREE_V1.md).

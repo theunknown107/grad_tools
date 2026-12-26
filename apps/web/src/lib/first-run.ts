@@ -6,8 +6,8 @@
  * student out: if storage cannot be read at all, there is no first-run step,
  * and "Keep using GradTools without an account" always finishes it.
  */
-import { CURRENT_TERMS } from '@gradtools/shared-types';
 import { accountsEnabled } from './accounts.js';
+import { V1_DRAFT, currentTerms } from './legal.js';
 
 export const TERMS_ACCEPTED_KEY = 'gradtools:v1:terms-accepted';
 export const FIRST_RUN_DONE_KEY = 'gradtools:v1:first-run-done';
@@ -29,7 +29,7 @@ function write(key: string, value: string): void {
 }
 
 export function markTermsAccepted(): void {
-  write(TERMS_ACCEPTED_KEY, CURRENT_TERMS.version);
+  write(TERMS_ACCEPTED_KEY, currentTerms().version);
 }
 
 export function markFirstRunDone(): void {
@@ -41,7 +41,9 @@ export function firstRunStep(): 'terms' | 'sign-in' | null {
   const terms = read(TERMS_ACCEPTED_KEY);
   const done = read(FIRST_RUN_DONE_KEY);
   if (terms === undefined || done === undefined) return null;
-  if (terms !== CURRENT_TERMS.version) return 'terms';
+  /* A draft cannot be accepted, so it is shown once and no acceptance is stored. */
+  if (!accountsEnabled() && V1_DRAFT) return done === '1' ? null : 'terms';
+  if (terms !== currentTerms().version) return 'terms';
   if (done !== '1' && accountsEnabled()) return 'sign-in';
   return null;
 }

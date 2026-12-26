@@ -528,7 +528,8 @@ function AcademicForm({
           </div>
         </form>
       </FormCard>
-      <SubjectsPanel semester={semester === '' ? null : Number(semester)} />
+      {/* The reference list lives on the server, which V1 does not have. */}
+      {accountsEnabled() && <SubjectsPanel semester={semester === '' ? null : Number(semester)} />}
       <MyRecordsPanel />
     </div>
   );

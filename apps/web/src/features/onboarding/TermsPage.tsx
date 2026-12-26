@@ -1,7 +1,7 @@
 /**
  * Terms & Conditions acceptance (TERMS-AND-ONBOARDING, Slice 2).
  *
- * Renders `CURRENT_TERMS` and gates continuation behind an explicit,
+ * Renders this build's Terms and gates continuation behind an explicit,
  * initially-unchecked consent box. It is the first screen on a new device
  * (`OnboardingGate`). Signed out, acceptance is recorded on the device and the
  * student moves on to Sign in / Sign up. Signed in, it POSTs the exact version
@@ -17,7 +17,7 @@
 
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CURRENT_TERMS, TERMS_ROUTES } from '@gradtools/shared-types';
+import { TERMS_ROUTES } from '@gradtools/shared-types';
 import { GradToolsLogo } from '../../brand/GradToolsLogo.js';
 import { Button } from '../../components/ui/button.js';
 import { Card } from '../../components/ui/card.js';
@@ -26,11 +26,14 @@ import { Checkbox } from '../../components/ui/field.js';
 import { PageSkeleton } from '../../components/ui/skeleton.js';
 import { readAccountStatus } from '../../lib/account.js';
 import { authorizedFetch } from '../../lib/api.js';
-import { firstRunStep, markTermsAccepted } from '../../lib/first-run.js';
+import { accountsEnabled } from '../../lib/accounts.js';
+import { firstRunStep, markFirstRunDone, markTermsAccepted } from '../../lib/first-run.js';
+import { V1_DRAFT, currentTerms } from '../../lib/legal.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { LegalSections, LegalVersion } from './LegalText.js';
 
 export function TermsPage() {
+  const terms = currentTerms();
   const { adapter, state, signOut } = useAuth();
   const navigate = useNavigate();
   const [agreed, setAgreed] = useState(false);
@@ -77,7 +80,7 @@ export function TermsPage() {
     try {
       const res = await authorizedFetch(adapter, TERMS_ROUTES.acceptance, {
         method: 'POST',
-        body: JSON.stringify({ version: CURRENT_TERMS.version }),
+        body: JSON.stringify({ version: terms.version }),
       });
       if (res === null) {
         setError('Your session has ended. Please sign in again.');
@@ -107,10 +110,10 @@ export function TermsPage() {
       <Card className="p-6 sm:p-8">
         <GradToolsLogo size={40} />
         <h1 className="mt-5 font-display text-[26px] leading-tight font-semibold tracking-[-0.02em]">
-          {CURRENT_TERMS.title}
+          {terms.title}
         </h1>
-        <LegalVersion document={CURRENT_TERMS} />
-        <p className="mt-4 text-sm text-ink-2">{CURRENT_TERMS.intro}</p>
+        <LegalVersion document={terms} />
+        <p className="mt-4 text-sm text-ink-2">{terms.intro}</p>
         <p className="mt-2 text-sm text-ink-2">
           Read the{' '}
           <Link
@@ -127,7 +130,7 @@ export function TermsPage() {
           aria-label="Terms and Conditions"
           className="scroll-quiet mt-6 max-h-[48vh] overflow-y-auto rounded-xl border border-line gt-surface p-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
-          <LegalSections document={CURRENT_TERMS} />
+          <LegalSections document={terms} />
         </div>
 
         {error !== null && (
@@ -136,7 +139,25 @@ export function TermsPage() {
           </Callout>
         )}
 
-        {alreadyAccepted ? (
+        {!accountsEnabled() && V1_DRAFT ? (
+          /* Nothing to accept: no box, and nothing recorded but that this was shown. */
+          <div className="mt-5">
+            <p className="text-[13px] text-ink-2">
+              This is a draft and is not in force, so you are not asked to accept it. GradTools only
+              remembers in this browser that you have seen this page.
+            </p>
+            <Button
+              variant="primary"
+              className="mt-5 w-full sm:w-auto"
+              onClick={() => {
+                markFirstRunDone();
+                navigate('/', { replace: true });
+              }}
+            >
+              Continue to GradTools
+            </Button>
+          </div>
+        ) : alreadyAccepted ? (
           <p className="mt-5 text-[13px] text-ink-2">
             Your account accepted this version on{' '}
             {new Date(acceptedAt).toLocaleDateString('en-GB', {
@@ -168,7 +189,7 @@ export function TermsPage() {
               {signedIn
                 ? 'You are signed in, so this is recorded on your account with the version, date and time.'
                 : adapter === null
-                  ? 'This is saved in this browser only. Nothing is sent to our server.'
+                  ? 'This is saved in this browser only. It is not sent to us.'
                   : 'You are signed out, so this is saved in this browser only. Nothing is sent to our server or linked to an account.'}
             </p>
             {adapter !== null && !signedIn && (

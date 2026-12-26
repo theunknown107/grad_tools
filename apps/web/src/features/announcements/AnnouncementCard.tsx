@@ -1,4 +1,5 @@
 import type { Announcement, AnnouncementCategory } from '@gradtools/shared-types';
+import { accountsEnabled } from '../../lib/accounts.js';
 import { externalHref } from '../../lib/external-url.js';
 import {
   CalendarDays,
@@ -220,8 +221,10 @@ export function SnapshotNote({ at }: { readonly at: string }) {
   });
   return (
     <p className="text-[12px] text-ink-3">
-      Latest notices from vtu.ac.in, captured {day}. Live updates resume when GradTools can reach
-      its server.
+      Latest notices from vtu.ac.in, captured {day}.{' '}
+      {accountsEnabled()
+        ? 'Live updates resume when GradTools can reach its server.'
+        : 'This version does not update them. Check vtu.ac.in for newer ones.'}
     </p>
   );
 }
