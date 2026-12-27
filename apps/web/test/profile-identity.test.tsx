@@ -55,7 +55,7 @@ function profile(over: Partial<StudentProfile> = {}): StudentProfile {
   return {
     id: asStudentProfileId('p1'),
     displayName: null,
-    usn: '1AB22CS001',
+    usn: '1XX22CS001',
     collegeName: null,
     branch: null,
     programme: null,
@@ -80,7 +80,7 @@ describe('the profile header', () => {
   it('has no decorative cover banner left on it', async () => {
     authState.current = { status: 'signed_out' };
     const { container } = render(profile());
-    await screen.findAllByText('1AB22CS001');
+    await screen.findAllByText('1XX22CS001');
 
     /*
      * The gradient strip and the negative margin that pulled the avatar over
@@ -100,7 +100,7 @@ describe('the profile header', () => {
   it('shows no address when nobody is signed in', async () => {
     authState.current = { status: 'signed_out' };
     render(profile());
-    await screen.findAllByText('1AB22CS001');
+    await screen.findAllByText('1XX22CS001');
     expect(screen.queryAllByText(EMAIL)).toEqual([]);
   });
 
@@ -108,7 +108,7 @@ describe('the profile header', () => {
     /* A provider-issued private relay, and any provider that returns no address. */
     signedIn(null);
     render(profile());
-    await screen.findAllByText('1AB22CS001');
+    await screen.findAllByText('1XX22CS001');
     expect(screen.queryAllByText(/@/)).toEqual([]);
   });
 

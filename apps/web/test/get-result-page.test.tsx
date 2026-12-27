@@ -111,7 +111,7 @@ const semesterOne = {
   source: { sessionId: 'MJ26CBCS' },
 } as unknown as SemesterResult;
 
-function setup(usn: string | null = '1AB22CS001') {
+function setup(usn: string | null = '1XX22CS001') {
   const repos = createMemoryRepositories({ profile: profile(usn), results: [semesterOne] });
   renderWith(<GetResultPage />, { repositories: repos.bundle, route: '/results/get' });
   return repos;
@@ -168,7 +168,7 @@ describe('Get VTU Result', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'May – June 2026 Exam — Regular (CBCS)',
     });
-    expect(within(dialog).getByText('1AB22CS001')).toBeTruthy();
+    expect(within(dialog).getByText('1XX22CS001')).toBeTruthy();
     expect(within(dialog).getByRole('button', { name: 'Copy' })).toBeTruthy();
     expect(within(dialog).queryByRole('textbox')).toBeNull();
     expect(within(dialog).queryByText(/captcha/i, { selector: 'label' })).toBeNull();
@@ -178,7 +178,7 @@ describe('Get VTU Result', () => {
     expect(official.getAttribute('href')).toBe('https://results.vtu.ac.in/MJ26CBCS/index.php');
     expect(official.getAttribute('target')).toBe('_blank');
     expect(official.getAttribute('rel')).toBe('noopener noreferrer');
-    expect(official.getAttribute('href')).not.toContain('1AB22CS001');
+    expect(official.getAttribute('href')).not.toContain('1XX22CS001');
     expect(document.querySelector('iframe')).toBeNull();
 
     expect(

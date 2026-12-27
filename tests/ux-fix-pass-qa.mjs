@@ -51,7 +51,7 @@ const SEED = {
   profile: {
     id: 'p1',
     displayName: 'Demo Student',
-    usn: '1AB22CS001',
+    usn: '1XX22CS001',
     collegeName: null,
     branch: 'Computer Science and Engineering',
     programme: null,

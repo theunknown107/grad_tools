@@ -18,9 +18,12 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(__dirname, '../../..');
 
-/** Reserved for invented students: no VTU college uses them. */
-const SYNTHETIC_COLLEGES = new Set(['XX', 'AB']);
-const USN = /\b[1-4]([A-Z]{2})\d{2}[A-Z]{2,3}\d{3}\b/g;
+/** Reserved for invented students. Checked against the college catalogue below. */
+const SYNTHETIC_COLLEGE = 'XX';
+const USN = /\b[1-4]([A-Z]{2})\d{2}[A-Z]{2,3}\d{3}\b/gi;
+
+const hasRealUsn = (content: string): boolean =>
+  [...content.matchAll(USN)].some((match) => match[1]?.toUpperCase() !== SYNTHETIC_COLLEGE);
 
 /** A course code followed by internal, external and total marks. */
 const RESULT_ROW = /\b(B[A-Z]{2,4}\d{3}[A-Z]?)\b[^\n]{0,80}?\b(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\b/g;
@@ -65,15 +68,20 @@ const text = (file: string): string => {
 };
 
 describe('nothing in the repository looks like a real student record', () => {
-  it('every USN uses a reserved college code', () => {
-    const real: string[] = [];
-    for (const file of tracked()) {
-      for (const match of text(file).matchAll(USN)) {
-        /* Reports the file only: a failing test must not print the USN into CI logs. */
-        if (!SYNTHETIC_COLLEGES.has(match[1] as string)) real.push(file);
-      }
-    }
-    expect([...new Set(real)]).toEqual([]);
+  it('every USN uses the reserved college code', () => {
+    /* Reports the file only: a failing test must not print the USN into CI logs. */
+    expect(tracked().filter((file) => hasRealUsn(text(file)))).toEqual([]);
+  });
+
+  it('reserves a code that no VTU college has', () => {
+    const catalogue = text('packages/vtu-catalogue/data/vtu-colleges.json');
+    expect(catalogue).toContain('"code": "AB"');
+    expect(catalogue).not.toContain(`"code": "${SYNTHETIC_COLLEGE}"`);
+  });
+
+  /* Built at runtime, so that no file holds one. AB is a real college. */
+  it.each(['AB', 'ab', 'Ab'])('refuses a USN with the college code %s', (college) => {
+    expect(hasRealUsn(`1${college}22cs001`)).toBe(true);
   });
 
   it('counts every result row in a test, whatever its course code says', () => {
@@ -92,6 +100,7 @@ describe('nothing in the repository looks like a real student record', () => {
   it('would notice a real-looking record', () => {
     const row = 'BCS501 ' + '40 38 78';
     expect([...row.matchAll(RESULT_ROW)]).toHaveLength(1);
-    expect([...('1' + 'QQ22CS' + '123').matchAll(USN)][0]?.[1]).toBe('QQ');
+    expect(hasRealUsn('1' + 'QQ22CS' + '123')).toBe(true);
+    expect(hasRealUsn('1XX22CS001 and 1xx22cs001')).toBe(false);
   });
 });

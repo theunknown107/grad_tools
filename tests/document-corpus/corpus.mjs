@@ -9,11 +9,11 @@
  *   heldout random subjects, marks, typefaces and damage from a fixed seed;
  *           not looked at while tuning
  *
- * EVERY VALUE IS INVENTED. No VTU region is numbered 9 and no VTU scheme issues
+ * EVERY VALUE IS INVENTED. No VTU college has the code XX and no VTU scheme issues
  * a `BQ`/`QS` code. Layouts: docs/research/DOCUMENT_PROCESSING_GROUND_TRUTH.md.
  */
 
-const USN = '9AB88CS001';
+const USN = '1XX88CS001';
 
 const row = (code, title, internal, external, status = 'P', extra = {}) => ({
   code,
