@@ -19,6 +19,7 @@
  *   VITE_CLERK_PUBLISHABLE_KEY= VITE_API_URL= pnpm --filter @gradtools/web exec vite build --outDir <dir>
  *   QA_DIST=<dir> node tests/local-backup-qa.mjs            # chromium, firefox, webkit
  *   QA_DIST=<dir> QA_BROWSERS=chromium node tests/local-backup-qa.mjs
+ *   CHANNEL=chrome runs the chromium pass on the installed Chrome.
  */
 import { chromium, firefox, webkit } from '@playwright/test';
 import { createServer } from 'node:http';
@@ -232,6 +233,18 @@ async function openDataPage(page) {
   await page.getByRole('button', { name: /save backup file/i }).waitFor({ timeout: 30_000 });
 }
 
+/** A new device is shown the Terms before any page. Fails if it is not, then reads on. */
+async function passTerms(page) {
+  await page.goto(`${BASE}/account?section=data`);
+  await page.waitForURL((url) => url.pathname === '/terms', { timeout: 30_000 });
+  await page
+    .getByRole('heading', { name: /terms of use/i })
+    .first()
+    .waitFor({ timeout: 30_000 });
+  await page.getByRole('button', { name: /continue to gradtools/i }).click();
+  await page.waitForURL((url) => url.pathname !== '/terms', { timeout: 15_000 });
+}
+
 async function upload(page, name, text) {
   await page.getByLabel('Backup file to restore').setInputFiles({
     name,
@@ -241,7 +254,9 @@ async function upload(page, name, text) {
 }
 
 async function runEngine(engineName) {
-  const browser = await ENGINES[engineName].launch();
+  const browser = await ENGINES[engineName].launch(
+    engineName === 'chromium' ? { channel: process.env.CHANNEL } : {},
+  );
   const context = await browser.newContext({ acceptDownloads: true });
   const page = await context.newPage();
   const errors = [];
@@ -251,6 +266,7 @@ async function runEngine(engineName) {
     await page.goto(`${BASE}/__qa_blank`);
     await idb(page, 'seed', SEED);
     const seeded = await idb(page, 'dump');
+    await check(engineName, 'A new device is shown the Terms first', () => passTerms(page));
     await openDataPage(page);
 
     let fileText = '';
