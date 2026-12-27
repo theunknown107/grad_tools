@@ -162,7 +162,10 @@ function columnsAbove(phrases: readonly Phrase[], top: number, height: number): 
   }
   const columns: Columns = new Map();
   for (const stack of stacks.sort((a, b) => a.x0 - b.x0)) {
-    const name = HEADINGS.find(([, pattern]) => pattern.test(stack.text.toUpperCase()))?.[0];
+    const named = (text: string) => HEADINGS.find(([, pattern]) => pattern.test(text))?.[0];
+    const text = stack.text.toUpperCase();
+    /* A heading wider than its column breaks mid-word: `Resul` over `t`. */
+    const name = named(text) ?? named(text.replace(/\s+/g, ''));
     if (name !== undefined && !columns.has(name)) columns.set(name, stack);
   }
   return columns;

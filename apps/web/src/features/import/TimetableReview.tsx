@@ -5,7 +5,7 @@ import { Badge } from '../../components/ui/badge.js';
 import { Button } from '../../components/ui/button.js';
 import { Card } from '../../components/ui/card.js';
 import { Callout } from '../../components/ui/feedback.js';
-import { Field, Select } from '../../components/ui/field.js';
+import { Field, Input, Select } from '../../components/ui/field.js';
 import { SectionTitle } from '../../components/ui/page.js';
 import { toast } from '../../components/ui/feedback.js';
 import { slotKind } from '../../domain/day-schedule.js';
@@ -21,6 +21,7 @@ import {
   type SavedTimetable,
   type SubjectResolution,
 } from '../../domain/timetable-import.js';
+import { subjectKey } from '../../domain/timetable/primitives.js';
 import { WEEKDAYS, type SlotKind, type TimetableSlot } from '../../domain/types.js';
 import { cn } from '../../lib/cn.js';
 import { successHaptic, tapHaptic } from '../../lib/haptics.js';
@@ -35,7 +36,11 @@ const SOURCE: Record<SubjectResolution, string> = {
   ambiguous: 'Needs review — more than one match',
   activity: 'Activity, as printed',
   unknown: 'Needs review — not identified',
+  entered: 'Code entered by you',
 };
+
+/** Loose on purpose (colleges print different shapes), but never a half-typed one. */
+const CODE_SHAPE = /^(?=(?:.*\d){2})(?=.*[A-Z])[A-Z0-9]{5,12}$/;
 
 /** The 2px edge that says what an hour is — the same fills the week grid uses. */
 const KIND_EDGE: Record<SlotKind, string> = {
@@ -72,10 +77,25 @@ export function TimetableReview({
   /* label (GridClass.initials) → chosen subject code, '' for "leave unresolved". */
   const [corrections, setCorrections] = useState<Readonly<Record<string, string>>>({});
 
+  /* label → what the student typed, kept as typed; only a whole code is applied. */
+  const [typed, setTyped] = useState<Readonly<Record<string, string>>>({});
+  const entered = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(typed)
+          .map(([label, value]) => [label, subjectKey(value)] as const)
+          .filter(([, code]) => CODE_SHAPE.test(code)),
+      ),
+    [typed],
+  );
+
   // What the student is reviewing and what will be saved are the SAME object:
   // corrections are applied here, so the preview, the slots and the save all
   // read the corrected timetable (persist-exactly-what-was-reviewed).
-  const view = useMemo(() => applyTimetableCorrections(parsed, corrections), [parsed, corrections]);
+  const view = useMemo(
+    () => applyTimetableCorrections(parsed, corrections, entered),
+    [parsed, corrections, entered],
+  );
 
   // The labels the parser could not identify, grouped so one choice resolves
   // every occurrence of that label. Built from the ORIGINAL parse, so a label
@@ -241,19 +261,22 @@ export function TimetableReview({
         <Card className="p-5">
           <SectionTitle>Resolve these classes before saving</SectionTitle>
           <p className="mt-1 mb-4 text-[13px] text-ink-2">
-            These labels could not be matched to a course. Pick the subject each one means — only
-            from this timetable’s own subject list, never a guess. One choice resolves every class
-            printed under that label; leave one unresolved to save it as it was read.
+            These labels could not be matched to a course. Pick the subject each one means from this
+            timetable’s own list, or type its course code. One answer resolves every class printed
+            under that label; leave one unresolved to save it as it was read.
           </p>
           <div className="flex flex-col divide-y divide-line">
             {toResolve.map((group) => {
               const current = corrections[group.label];
+              const own = typed[group.label] ?? '';
               const value =
-                current !== undefined
-                  ? current === ''
-                    ? 'leave'
-                    : current
-                  : (group.code ?? 'leave');
+                own !== ''
+                  ? ''
+                  : current !== undefined
+                    ? current === ''
+                      ? 'leave'
+                      : current
+                    : (group.code ?? 'leave');
               return (
                 <div
                   key={group.label}
@@ -265,20 +288,43 @@ export function TimetableReview({
                       printed “{group.source}” · {group.when.join(', ')}
                     </div>
                   </div>
-                  <Field label={`Course for ${group.label}`} className="sm:w-80">
-                    <Select
-                      value={value}
-                      onValueChange={(next) => {
-                        tapHaptic();
-                        setCorrections((prev) => ({
-                          ...prev,
-                          [group.label]: next === 'leave' ? '' : next,
-                        }));
-                      }}
-                      placeholder="Choose a course…"
-                      options={courseOptions}
-                    />
-                  </Field>
+                  <div className="flex flex-col gap-2 sm:w-80">
+                    <Field label={`Course for ${group.label}`}>
+                      <Select
+                        value={value}
+                        onValueChange={(next) => {
+                          tapHaptic();
+                          setTyped(({ [group.label]: _dropped, ...rest }) => rest);
+                          setCorrections((prev) => ({
+                            ...prev,
+                            [group.label]: next === 'leave' ? '' : next,
+                          }));
+                        }}
+                        placeholder="Choose a course…"
+                        options={courseOptions}
+                      />
+                    </Field>
+                    <Field
+                      label={`Or type the course code for ${group.label}`}
+                      error={
+                        own !== '' && entered[group.label] === undefined
+                          ? 'Not a whole course code yet.'
+                          : null
+                      }
+                    >
+                      <Input
+                        value={own}
+                        autoCapitalize="characters"
+                        autoComplete="off"
+                        spellCheck={false}
+                        maxLength={16}
+                        onChange={(event) => {
+                          const next = event.target.value;
+                          setTyped((prev) => ({ ...prev, [group.label]: next }));
+                        }}
+                      />
+                    </Field>
+                  </div>
                 </div>
               );
             })}
@@ -396,6 +442,7 @@ export function TimetableReview({
                 <Badge tone={needsReview(entry) ? 'warning' : 'neutral'}>
                   {SOURCE[entry.resolution]}
                 </Badge>
+                {entry.hoursCheck !== undefined && <Badge tone="warning">Check the hours</Badge>}
               </li>
             ))}
           </ul>

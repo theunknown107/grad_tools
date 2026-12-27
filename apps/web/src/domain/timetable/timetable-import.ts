@@ -124,6 +124,8 @@ export interface GridClass {
   /** True when the cell ran across more than one column (§25). */
   readonly spansSlots: number;
   readonly sourceText: string;
+  /** Set when the printed block does not sit cleanly inside its hours. */
+  readonly hoursCheck?: string;
 }
 
 export interface TimetableContext {
@@ -302,7 +304,7 @@ function rowsOf(items: readonly PlacedLike[], tolerance: number): PlacedLike[][]
   return rows.map((row) => [...row].sort((a, b) => a.x - b.x));
 }
 
-function medianHeight(items: readonly PlacedLike[]): number {
+function medianHeight(items: readonly { readonly height: number }[]): number {
   const heights = items
     .map((item) => item.height)
     .filter((h) => h > 0)
@@ -383,6 +385,9 @@ const YEAR_CODE = /\b(\d{2}[A-Z]{3}\d{3,4}[A-Z]?)\b/;
 /** Either shape, single and global, for a table printed in year-prefixed codes. */
 const VTU_OR_YEAR_CODE = /\b(1?B[A-Z]{2,6}\d{3}[A-Z]?|\d{2}[A-Z]{3}\d{3,4}[A-Z]?)\b/;
 const VTU_OR_YEAR_CODE_ALL = /\b(?:1?B[A-Z]{2,6}\d{3}[A-Z]?|\d{2}[A-Z]{3}\d{3,4}[A-Z]?)\b/g;
+/** A date, a clock time, a year of study or a weekday: the page's heading or grid, never a subject. */
+const PAGE_LINE =
+  /\b\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\b|\b\d{1,2}[:.]\d{2}\s*[ap]\.?m\b|\b20\d{2}\s*[-–]\s*\d{2}\b|\b(?:mon|tues|wednes|thurs|fri|satur)day\b/i;
 /** `2+2+2`, `3 +0+ 2`. */
 const HOURS = /\b(\d)\s*\+\s*(\d)\s*\+\s*(\d)\b/g;
 /** `Prof. A B`, `Dr. C`. Where a subject table's title column stops. */
@@ -481,7 +486,7 @@ export function readDictionary(
       return;
     }
     if (!open) return;
-    if (sectionBreak(index)) {
+    if (sectionBreak(index) || PAGE_LINE.test(row)) {
       open = false;
       return;
     }
@@ -503,17 +508,59 @@ export function readDictionary(
    * Where the caller read the page's columns, the title is taken from the
    * row's first one and the faculty cannot reach it at all. Where it did not,
    * the whole line is used and `stripAdmin` below does the old job.
+   *
+   * WHERE THE COLUMN ENDS IS READ FROM THE SPACE, not from which run comes
+   * second: a PDF gives a cell as one run, a picture gives a box per word, and
+   * there the second run is the second word of the title. The next column
+   * starts after a gap wider than any word space, at the same distance from the
+   * course code in more than one row. A distance, so a slanted sheet still
+   * lines up.
    */
-  const nameStarts = blocks
-    .map((block) => layout?.[block[0] as number]?.runs?.[1]?.x)
-    .filter((x): x is number => x !== undefined);
-  const nameRight = nameStarts.length === 0 ? Infinity : Math.min(...nameStarts);
+  const heads = blocks.flatMap((block) => {
+    const runs = layout?.[block[0] as number]?.runs ?? [];
+    const at = runs.findIndex((run) => courseCode.test(run.text));
+    const code = runs[at];
+    if (code === undefined) return [];
+    const later = runs.slice(at + 1).map((run, i) => {
+      const before = runs[at + i] as PlacedLike;
+      return { offset: run.x - code.x, wide: run.x - before.x - before.width >= run.height * 0.8 };
+    });
+    /*
+     * How far left this row's title could begin: in the code's own run, in the
+     * run after it, or on a wrapped line below.
+     */
+    const textAt = Math.min(
+      /[A-Za-z]/.test(code.text.replace(courseCodeAll, '')) ? 0 : (later[0]?.offset ?? Infinity),
+      ...block
+        .slice(1)
+        .map((index) => (layout?.[index]?.runs[0]?.x ?? Infinity) - code.x)
+        .filter((offset) => offset > -code.height),
+    );
+    return [{ height: code.height, later, textAt }];
+  });
+  const slack = medianHeight(heads);
+  const edge =
+    heads
+      .flatMap((head) => head.later.filter((run) => run.wide))
+      .map((run) => run.offset)
+      .sort((a, b) => a - b)
+      .find((offset) => {
+        const agree = heads.filter((head) =>
+          head.later.some((run) => Math.abs(run.offset - offset) <= slack),
+        );
+        /* With no title before it, this is where the titles start, not where they end. */
+        return (
+          agree.length >= Math.min(2, heads.length) &&
+          agree.some((head) => head.textAt < offset - slack)
+        );
+      }) ?? Infinity;
 
-  const nameColumn = (index: number) => {
+  const nameColumn = (index: number, head: number) => {
     const runs = layout?.[index]?.runs;
     if (runs === undefined) return rows[index] ?? '';
+    const codeX = layout?.[head]?.runs.find((run) => courseCode.test(run.text))?.x ?? 0;
     return runs
-      .filter((run) => run.x < nameRight)
+      .filter((run) => run.x - codeX < edge - slack / 2)
       .map((run) => run.text)
       .join(' ')
       .replace(/\s+/g, ' ')
@@ -605,13 +652,15 @@ export function readDictionary(
      * title ends at the initials exactly as before and the column rule is not
      * needed. Continuation lines follow whichever of the two the head used.
      */
-    const named = nameColumn(block[0] as number);
+    const named = nameColumn(block[0] as number, block[0] as number);
     const namedAfter = named.slice(named.indexOf(code) + (named.includes(code) ? code.length : 0));
 
     const titleParts =
       declared === null ? [stripAdmin(namedAfter)] : [after.slice(0, after.indexOf(declared))];
     for (const index of block.slice(1)) {
-      titleParts.push(stripAdmin(declared === null ? nameColumn(index) : (rows[index] ?? '')));
+      titleParts.push(
+        stripAdmin(declared === null ? nameColumn(index, block[0] as number) : (rows[index] ?? '')),
+      );
     }
 
     const title = titleParts
@@ -746,7 +795,7 @@ function candidatesFrom(title: string): readonly string[] {
  * invented code, and not counted as an unidentified subject.
  */
 export type SubjectResolution =
-  'declared' | 'initialism' | 'near' | 'ambiguous' | 'activity' | 'unknown';
+  'declared' | 'initialism' | 'near' | 'ambiguous' | 'activity' | 'unknown' | 'entered';
 
 export interface ResolvedSubject {
   readonly subjectCode: string | null;
@@ -1677,6 +1726,23 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
       cells.push([column, items]);
     }
 
+    /*
+     * TWO CELLS A WORD SPACE APART were printed as one run of words: a block
+     * centred over two hours, cut in two by the column line.
+     */
+    const touching = new Set<PlacedLike[]>();
+    const isBreak = (items: readonly PlacedLike[]) =>
+      items.every((item) => BREAK_WORD.test(item.text.replace(/[^A-Za-z]/g, '')));
+    for (let index = 1; index < cells.length; index += 1) {
+      const before = (cells[index - 1] as [number, PlacedLike[]])[1];
+      const after = (cells[index] as [number, PlacedLike[]])[1];
+      if (isBreak(before) || isBreak(after)) continue;
+      const joined = before.some((a) =>
+        after.some((b) => Math.abs(a.y - b.y) <= tolerance && b.x - a.x - a.width < a.height * 0.8),
+      );
+      if (joined) touching.add(before).add(after);
+    }
+
     for (const [column, items] of cells) {
       const text = [...items]
         .sort((a, b) => b.y - a.y || a.x - b.x)
@@ -1743,6 +1809,30 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
       const span = Math.max(1, lastColumn - first + 1);
       const end = (bounded[Math.min(lastColumn, bounded.length - 1)] ?? slot).end;
 
+      /*
+       * A CELL CENTRED ON A COLUMN LINE belongs to both sides of it, and the
+       * rules above gave it one. Neither value is changed: which hour it starts
+       * or ends is for the student to say.
+       */
+      const textLeft = Math.min(...items.map((item) => item.x));
+      const astride = [
+        first > 0 ? slot.left : null,
+        lastColumn < bounded.length - 1 ? (bounded[lastColumn] ?? slot).right : null,
+      ].some(
+        (rule) =>
+          rule !== null &&
+          textLeft < rule &&
+          right > rule &&
+          Math.abs((textLeft + right) / 2 - rule) <= (right - textLeft) / 4,
+      );
+      const check =
+        astride || touching.has(items)
+          ? {
+              hoursCheck:
+                'Printed across the line between two hours. Check when it starts and ends.',
+            }
+          : {};
+
       const push = (initials: string, batch: string | null, room: string | null) => {
         /*
          * Through `resolveGridSubject`, which consults the document's declared
@@ -1766,6 +1856,7 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
           room,
           spansSlots: span,
           sourceText: text,
+          ...check,
         });
       };
 
@@ -1913,6 +2004,7 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
         room: trailing?.[2]?.toUpperCase() ?? null,
         spansSlots: span,
         sourceText: text,
+        ...check,
       });
     }
   }
@@ -2037,6 +2129,18 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
       );
     }
   }
+  const hours = [
+    ...new Set(
+      teaching
+        .filter((entry) => entry.hoursCheck !== undefined)
+        .map((entry) => `${entry.day} ${entry.start}`),
+    ),
+  ];
+  if (hours.length > 0) {
+    warnings.push(
+      `Check the hours of ${hours.join(', ')}: printed across the line between two hours, so a class may start earlier or end later than shown.`,
+    );
+  }
   if (context.effectiveFrom === null) {
     warnings.push('This timetable does not print an effective date (W.E.F.).');
   }
@@ -2140,13 +2244,27 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
  * (`sourceText`) is preserved for provenance; only the code, resolution and
  * reason change. Pure: the saved slots and the preview both read the result,
  * so what is saved is exactly what was reviewed.
+ *
+ * `typed` holds codes the student wrote in themselves, for a course the document
+ * does not list. They apply the same way and are marked `entered`, so they are
+ * never presented as something the timetable said.
  */
 export function applyTimetableCorrections(
   parsed: ParsedTimetable,
   corrections: Readonly<Record<string, string>>,
+  typed: Readonly<Record<string, string>> = {},
 ): ParsedTimetable {
-  if (Object.keys(corrections).length === 0) return parsed;
+  if (Object.keys(corrections).length + Object.keys(typed).length === 0) return parsed;
   const classes = parsed.classes.map((entry) => {
+    const own = typed[entry.initials];
+    if (own !== undefined) {
+      return {
+        ...entry,
+        subjectCode: own,
+        resolution: 'entered' as const,
+        unresolvedReason: null,
+      };
+    }
     const choice = corrections[entry.initials];
     if (choice === undefined) return entry;
     if (choice === '') {

@@ -159,6 +159,30 @@ describe('resolving unidentified timetable classes', () => {
     expect(slots.find((s) => s.startTime === '10:00')?.subjectCode).toBe('BQAS502');
   });
 
+  it('takes a code typed once for a label, applies it to every class, and marks it as typed', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    review(onSave);
+
+    const input = screen.getByRole('textbox', { name: /course code for fm/i });
+    await user.type(input, 'bq');
+    const read = screen.getByText(/how each class was read/i).closest('details')!;
+    expect(within(read).queryAllByText(/code entered by you/i)).toHaveLength(0);
+    await user.type(input, 'as 509');
+
+    await waitFor(() => expect(within(read).getAllByText(/→ BQAS509/)).toHaveLength(2));
+    expect(within(read).getAllByText(/code entered by you/i)).toHaveLength(2);
+
+    await user.click(screen.getByRole('button', { name: /confirm and save timetable/i }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    const slots = onSave.mock.calls[0]![0] as readonly TimetableSlot[];
+    expect(slots.filter((s) => s.startTime === '12:10').map((s) => s.subjectCode)).toEqual([
+      'BQAS509',
+      'BQAS509',
+    ]);
+    expect(slots.find((s) => s.startTime === '10:00')?.subjectCode).toBe('BQAS502');
+  });
+
   it('can leave a label unresolved, and saves it with no code rather than a guess', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
