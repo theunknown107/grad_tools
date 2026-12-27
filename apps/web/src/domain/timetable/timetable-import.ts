@@ -124,13 +124,6 @@ export interface GridClass {
   /** True when the cell ran across more than one column (§25). */
   readonly spansSlots: number;
   readonly sourceText: string;
-  /**
-   * The document's own name for this hour and who teaches it, where a source
-   * states them per class (a verified known timetable). When absent, the
-   * subject table's entry for `subjectCode` supplies them, as before.
-   */
-  readonly title?: string | null;
-  readonly faculty?: string | null;
 }
 
 export interface TimetableContext {
@@ -2214,13 +2207,12 @@ export function slotsForBatch(
          * out, "ESEVM" where it abbreviated — so this is the document's
          * wording and not a description of it.
          */
-        activity: entry.subjectCode === null ? (entry.title ?? entry.initials) : null,
+        activity: entry.subjectCode === null ? entry.initials : null,
         room: entry.room ?? parsed.context.room,
         /* Present only where the document named one. Never inferred (§26). */
-        faculty: entry.faculty ?? definition?.faculty ?? null,
+        faculty: definition?.faculty ?? null,
         /* The document's own title, kept so the week shows it whatever the catalogue holds. */
-        subjectTitle:
-          entry.subjectCode === null ? null : (entry.title ?? definition?.title ?? null),
+        subjectTitle: entry.subjectCode === null ? null : (definition?.title ?? null),
       };
     });
 }

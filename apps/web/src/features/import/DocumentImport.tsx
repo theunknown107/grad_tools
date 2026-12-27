@@ -29,7 +29,6 @@ import { IconTile, Row } from '../../components/ui/page.js';
 import { Spinner } from '../../components/ui/spinner.js';
 import { Segmented } from '../../components/ui/segmented.js';
 import { docxTimetables, type DocxTimetableSection } from '../../domain/docx-timetable.js';
-import { knownTimetables } from '../../domain/timetable/known-timetables.js';
 import { readDocxStructure } from '../../lib/docx-structure.js';
 import {
   fingerprintOf,
@@ -364,18 +363,6 @@ export function DocumentImport({
   const store = (id: string, fileName: string, reading: FileReading): void => {
     const seen = classifyDocument(reading.lines);
     const fingerprint = fingerprintOf(reading.lines);
-    /* A timetable the app already holds verified: shown as stored, whatever OCR made of it. */
-    const known = knownTimetables(reading.lines);
-    if (known[0] !== undefined) {
-      patch(id, {
-        status: 'read',
-        reading,
-        timetable: known[0].timetable,
-        timetableSections: known,
-        fingerprint,
-      });
-      return;
-    }
     switch (seen.type) {
       case 'academic_calendar':
         patch(id, {
@@ -565,9 +552,7 @@ export function DocumentImport({
             const structure = /\.docx$/i.test(file.name)
               ? readDocxStructure(new Uint8Array(bytes))
               : null;
-            const known = knownTimetables(reading.lines);
-            const sections =
-              known.length > 0 ? known : structure === null ? [] : docxTimetables(structure);
+            const sections = structure === null ? [] : docxTimetables(structure);
             const first = sections[0];
             if (first !== undefined) {
               patch(entry.id, {
