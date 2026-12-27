@@ -323,7 +323,8 @@ describeDb('deleting a synced record', () => {
       await migration;
       expect((await own`SELECT id::text FROM semester_results`).map((r) => r.id)).toEqual([kept]);
       expect(await own`SELECT 1 FROM result_subjects`).toHaveLength(1);
-      const lines = await own`SELECT collection, record_id::text FROM record_tombstones ORDER BY 1`;
+      const lines =
+        await own`SELECT collection, record_id::text FROM record_tombstones ORDER BY collection COLLATE "C"`;
       expect(lines.map((r) => r.collection)).toEqual([
         'resultSubjects',
         'resultSubjects',
