@@ -260,7 +260,10 @@ function toClock(hour: number, minute: number, meridiem: string | undefined): st
  * and nearest to it, and a range with no such reading is not a range.
  */
 export function readSlot(text: string): { start: string; end: string } | null {
-  const match = SLOT.exec(text.replace(/\s+/g, ' '));
+  /* A recogniser may hand "12:10" back as two words, `12:` and `10`. */
+  const match = SLOT.exec(
+    text.replace(/\s+/g, ' ').replace(/(\d) ?([:.]) ?(?=\d\d(?!\d))/g, '$1$2'),
+  );
   if (match === null) return null;
 
   const end = toClock(Number(match[4]), Number(match[5]), match[6]);
@@ -1397,6 +1400,8 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
 
   let headerIndex = -1;
   let headerSlots: TimeSlot[] = [];
+  /* Column headings that carry a clock and still do not read as a time range. */
+  let headerUnread: PlacedLike[][] = [];
 
   for (let index = 0; index < rows.length; index += 1) {
     if (!isHeaderRow(index)) continue;
@@ -1442,6 +1447,7 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
     }
 
     const found: TimeSlot[] = [];
+    const unread: PlacedLike[][] = [];
     for (const group of byColumn) {
       /* Reading order within the column: top line first, then left to right. */
       const text = [...group]
@@ -1449,7 +1455,10 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
         .map((item) => item.text)
         .join(' ');
       const slot = readSlot(text);
-      if (slot === null) continue;
+      if (slot === null) {
+        if (CLOCK.test(text)) unread.push(group);
+        continue;
+      }
       found.push({
         ...slot,
         left: Math.min(...group.map((item) => item.x)),
@@ -1460,6 +1469,7 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
 
     if (found.length > headerSlots.length) {
       headerSlots = found;
+      headerUnread = unread;
       /* Day rows are searched below the header's LAST line, not its first. */
       headerIndex = last;
     }
@@ -1497,6 +1507,18 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
     };
   });
 
+  /*
+   * A column whose heading is lost is not a column any more: its neighbours are
+   * widened over it, and what stands in it is read at their hours.
+   */
+  const firstRight = slots[0]?.right ?? 0;
+  const lastLeft = slots[slots.length - 1]?.left ?? 0;
+  if (headerUnread.some((group) => group.some((i) => i.x > firstRight && i.x < lastLeft))) {
+    warnings.push(
+      'A time column heading could not be read. Classes near it may show the wrong hours, so check them.',
+    );
+  }
+
   /* The grid's outer edges, widened columns included. Nothing outside is a cell. */
   const gridLeft = bounded[0]?.left ?? -Infinity;
   const gridRight = bounded[bounded.length - 1]?.right ?? Infinity;
@@ -1505,6 +1527,8 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
   const breakColumns = new Set<number>();
   const classes: GridClass[] = [];
   const batches = new Set<string>();
+  /* Single letters and figures: no cell of their own, but not to be lost unsaid. */
+  const lone: { day: Weekday; column: number; text: string }[] = [];
 
   /*
    * A DAY IS A BAND OF ROWS, NOT A ROW.
@@ -1646,7 +1670,8 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
        * Dropping them here costs nothing — the pass that reads those labels
        * stacks them straight off the page, below, and never looks at cells.
        */
-      if (item.text.replace(/[^A-Za-z0-9]/g, '').length < 2) continue;
+      const size = item.text.replace(/[^A-Za-z0-9]/g, '').length;
+      if (size === 0) continue;
       /*
        * OUTSIDE THE GRID IS NOT A CELL. `slotAt` hands a position past the last
        * column to the NEAREST one, which is right for a cell's own edges and
@@ -1658,6 +1683,10 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
       if (centre < gridLeft || centre > gridRight) continue;
       const column = slotAt(bounded, item.x, item.x + item.width);
       if (column < 0) continue;
+      if (size < 2) {
+        lone.push({ day, column, text: item.text.trim() });
+        continue;
+      }
       const target = BREAK_WORD.test(item.text.replace(/[^A-Za-z]/g, '')) ? breakWords : byColumn;
       const bucket = target.get(column) ?? [];
       bucket.push(item);
@@ -1726,38 +1755,71 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
       cells.push([column, items]);
     }
 
+    const isBreak = (items: readonly PlacedLike[]) =>
+      items.every((item) => BREAK_WORD.test(item.text.replace(/[^A-Za-z]/g, '')));
+    const sameLine = (a: PlacedLike, b: PlacedLike) => Math.abs(a.y - b.y) <= tolerance;
+    const spaced = (a: PlacedLike, b: PlacedLike) => b.x - a.x - a.width < a.height * 0.8;
+    /*
+     * A CELL'S WORDS IN PRINTED ORDER: line by line, each left to right. Sorting
+     * on the raw height put a word one pixel higher ahead of the line it ends.
+     * A cell is printed with LEADERS around it (`----Mini project---`), which
+     * are typography. Only leader characters are taken: a bracket is data.
+     */
+    const textOf = (items: readonly PlacedLike[]) =>
+      rowsOf(items, tolerance)
+        .flat()
+        .map((item) => item.text)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .replace(/^[-–—_.·•*=~\s]+|[-–—_.·•*=~\s]+$/g, '')
+        .trim();
+
+    /*
+     * ONE BLOCK READ AS TWO. Two cells a word space apart are one only when the
+     * page says so: an `&` holds them together, or together they spell a title
+     * in the subject list. Anything less is flagged below, never joined.
+     */
+    const ampersands = band.items.filter((item) => item.text.trim() === '&');
+    for (let index = cells.length - 1; index > 0; index -= 1) {
+      const before = (cells[index - 1] as [number, PlacedLike[]])[1];
+      const after = (cells[index] as [number, PlacedLike[]])[1];
+      if (isBreak(before) || isBreak(after)) continue;
+      const amp = ampersands.find(
+        (mark) =>
+          before.some((a) => sameLine(a, mark) && a.x < mark.x && spaced(a, mark)) &&
+          after.some((b) => sameLine(mark, b) && mark.x < b.x && spaced(mark, b)),
+      );
+      const both = [...before, ...after];
+      const named =
+        both.every((item) => sameLine(item, both[0] as PlacedLike)) &&
+        before.some((a) => after.some((b) => spaced(a, b))) &&
+        dictionary.some(
+          (entry) =>
+            entry.title.toUpperCase() ===
+            textOf(both)
+              .replace(/(?<=\w)[-–—_.·•*=~]+(?= |$)/g, '')
+              .toUpperCase(),
+        );
+      if (amp === undefined && !named) continue;
+      before.push(...(amp === undefined ? [] : [amp]), ...after);
+      cells.splice(index, 1);
+    }
+
     /*
      * TWO CELLS A WORD SPACE APART were printed as one run of words: a block
      * centred over two hours, cut in two by the column line.
      */
     const touching = new Set<PlacedLike[]>();
-    const isBreak = (items: readonly PlacedLike[]) =>
-      items.every((item) => BREAK_WORD.test(item.text.replace(/[^A-Za-z]/g, '')));
     for (let index = 1; index < cells.length; index += 1) {
       const before = (cells[index - 1] as [number, PlacedLike[]])[1];
       const after = (cells[index] as [number, PlacedLike[]])[1];
       if (isBreak(before) || isBreak(after)) continue;
-      const joined = before.some((a) =>
-        after.some((b) => Math.abs(a.y - b.y) <= tolerance && b.x - a.x - a.width < a.height * 0.8),
-      );
+      const joined = before.some((a) => after.some((b) => sameLine(a, b) && spaced(a, b)));
       if (joined) touching.add(before).add(after);
     }
 
     for (const [column, items] of cells) {
-      const text = [...items]
-        .sort((a, b) => b.y - a.y || a.x - b.x)
-        .map((item) => item.text)
-        .join(' ')
-        .replace(/\s+/g, ' ')
-        /*
-         * A cell is printed with LEADERS around it — `----Mini project---` on
-         * the real document — and a rule drawn out of dashes is typography,
-         * not part of the name. Only leader characters are taken: a bracket is
-         * data, and `MAT LAB(E1+E2)` loses its batches without the one that
-         * closes it.
-         */
-        .replace(/^[-–—_.·•*=~\s]+|[-–—_.·•*=~\s]+$/g, '')
-        .trim();
+      const text = textOf(items);
       if (text === '') continue;
 
       /*
@@ -2042,7 +2104,20 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
       .map((entry) => entry.text)
       .join('')
       .toUpperCase();
-    if (/BREAK|LUNCH|RECESS|INTERVAL/.test(spelled)) breakColumns.add(column);
+    if (!/BREAK|LUNCH|RECESS|INTERVAL/.test(spelled)) continue;
+    /*
+     * A break holds no classes. A column that spells one AND has classes on more
+     * than one day has a lost break column beside it, so its classes stay.
+     */
+    const at = bounded[column]?.start;
+    const held = new Set(classes.filter((entry) => entry.start === at).map((entry) => entry.day));
+    if (held.size > 1) {
+      warnings.push(
+        `BREAK or LUNCH is printed down the column that starts at ${at ?? ''}, which also has classes. A break column's time may not have been read, so check the hours there.`,
+      );
+    } else {
+      breakColumns.add(column);
+    }
   }
 
   const withBreaks = bounded.map((slot, index) => ({ ...slot, isBreak: breakColumns.has(index) }));
@@ -2073,6 +2148,28 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
       batch: batch === '*' ? null : batch,
       initials: bucket.map((entry) => entry.initials),
     });
+  }
+
+  /* Text in the grid that is not in the week is named, never dropped unsaid. */
+  const left = [
+    ...classes
+      .filter((entry) => !teaching.includes(entry))
+      .map((entry) => `${entry.day} ${entry.start} "${entry.sourceText}"`),
+    ...lone
+      .filter(({ day, column }) => {
+        const slot = withBreaks[column];
+        return (
+          slot !== undefined &&
+          !slot.isBreak &&
+          !teaching.some((c) => c.day === day && c.start <= slot.start && c.end > slot.start)
+        );
+      })
+      .map((mark) => `${mark.day} ${withBreaks[mark.column]?.start ?? ''} "${mark.text}"`),
+  ];
+  if (left.length > 0) {
+    warnings.push(
+      `Not added as classes: ${left.slice(0, 8).join(', ')}${left.length > 8 ? ` and ${String(left.length - 8)} more` : ''}. Check these against the printed timetable.`,
+    );
   }
 
   if (dictionary.length === 0) {

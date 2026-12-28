@@ -281,7 +281,19 @@ function readRows(
     for (const [column, near] of row) {
       /* What stands under the heading, before anything that only stands closest to it. */
       const under = near.filter((p) => shared(columns.get(column) as Phrase, p) > 0);
-      const found = under.length > 0 ? under : near;
+      let found = under.length > 0 ? under : near;
+      /*
+       * A WATERMARK CROSSING A ROW leaves letters just off its line, and joined
+       * to a value they change it: `37` and an `O` read as 370. Where one word
+       * of a cell stands clearly closer to the row than another, or is far
+       * taller, it is the value. Marks and result only, which the row's arithmetic still checks.
+       */
+      if (['internal', 'external', 'total', 'status'].includes(column)) {
+        const off = (p: Phrase) => Math.abs(p.y - anchor.y);
+        const best = Math.min(...found.map(off));
+        const tallest = Math.max(...found.map((p) => p.h));
+        found = found.filter((p) => off(p) - best <= 0.4 * height && p.h >= 0.6 * tallest);
+      }
       const text = [...found]
         .sort((a, b) => a.x0 - b.x0)
         .map((p) => p.text)

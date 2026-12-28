@@ -3,7 +3,12 @@
  * cell, so columns have to be found from the space between them. SYNTHETIC ONLY.
  */
 import { describe, expect, it } from 'vitest';
-import { parseTimetable, readDictionary, type PlacedLike } from '../src/domain/timetable-import.js';
+import {
+  parseTimetable,
+  readDictionary,
+  readSlot,
+  type PlacedLike,
+} from '../src/domain/timetable-import.js';
 
 const at = (text: string, x: number, y: number, width: number, height = 20): PlacedLike => ({
   text,
@@ -123,5 +128,110 @@ describe('a block printed across the line between two hours', () => {
     );
     expect(parsed.classes).toHaveLength(4);
     expect(flagged(parsed)).toEqual([]);
+  });
+});
+
+/*
+ * Times stacked as "start / to / end", with a narrow break column whose BREAK is
+ * set one letter a line. The end of the break column is the part that varies.
+ */
+const stacked = (breakEnd: PlacedLike[]): PlacedLike[] => {
+  const column = (start: string, end: string | null, x: number, width: number) => [
+    at(start, x, 700, width - 4, 10),
+    at('to', x + 10, 692, 12, 10),
+    ...(end === null ? [] : [at(end, x, 685, width - 4, 10)]),
+  ];
+  return [
+    ...column('10:00', '10:55', 120, 84),
+    ...column('10:55', '11:50', 220, 84),
+    ...column('11:50', null, 320, 40),
+    ...breakEnd,
+    ...column('12:10', '13:05', 420, 84),
+  ];
+};
+/** "12:10" as a recogniser may report it: two boxes. */
+const SPLIT_END = [at('12:', 320, 685, 18, 10), at('10', 339, 685, 14, 10)];
+const BREAK_DOWN = ['B', 'R', 'E', 'A', 'K'].map((letter, i) =>
+  at(letter, 336, 660 - i * 10, 8, 10),
+);
+const TWO_DAYS = [
+  day('MONDAY', at('MAT', 145, 660, 30, 10), at('PHY', 245, 660, 30, 10)),
+  day('TUESDAY', at('ETC', 145, 620, 30, 10), at('BIO', 245, 620, 30, 10)),
+].flat();
+const starts = (parsed: ReturnType<typeof read>, start: string) =>
+  parsed.classes.filter((c) => c.start === start).map((c) => `${c.day} ${c.initials}`);
+
+describe('a time column whose heading is read badly', () => {
+  it('reads a time split into two words', () => {
+    expect(readSlot('11:50 to 12: 10')).toEqual({ start: '11:50', end: '12:10' });
+    const parsed = parseTimetable([...stacked(SPLIT_END), ...TWO_DAYS, ...BREAK_DOWN]);
+    expect(parsed.slots.filter((s) => s.isBreak).map((s) => s.start)).toEqual(['11:50']);
+    expect(starts(parsed, '10:55')).toEqual(['Mon PHY', 'Tue BIO']);
+  });
+
+  it('keeps the classes beside a break column it could not read, and says so', () => {
+    const parsed = parseTimetable([
+      ...stacked([at('1z.1O', 320, 685, 36, 10)]),
+      ...TWO_DAYS,
+      ...BREAK_DOWN,
+    ]);
+    expect(starts(parsed, '10:55')).toEqual(['Mon PHY', 'Tue BIO']);
+    expect(parsed.warnings.join(' ')).toMatch(/BREAK.*10:55/);
+    expect(parsed.warnings.join(' ')).toContain('heading could not be read');
+  });
+});
+
+describe('text in the grid that does not become a class', () => {
+  it('names a cell left out because its column is a break', () => {
+    const parsed = parseTimetable([
+      ...stacked([at('12:10', 320, 685, 36, 10)]),
+      ...day('MONDAY', at('MAT', 145, 660, 30, 10), at('LUNCH', 322, 660, 34, 10)),
+      ...day('TUESDAY', at('ETC', 145, 620, 30, 10), at('SEM', 325, 620, 30, 10)),
+    ]);
+    expect(parsed.classes.map((c) => c.initials)).toEqual(['MAT', 'ETC']);
+    expect(parsed.warnings.join(' ')).toContain('Tue 11:50 "SEM"');
+  });
+
+  it('warns about a lone letter in an otherwise empty hour', () => {
+    const parsed = read(
+      day('MONDAY', at('MAT', 145, 660, 30, 10), at('C', 250, 660, 8, 10)),
+      day('TUESDAY', at('ETC', 145, 620, 30, 10)),
+    );
+    expect(parsed.classes).toHaveLength(2);
+    expect(parsed.warnings.join(' ')).toContain('Mon 10:55 "C"');
+  });
+});
+
+const SUBJECTS = [
+  [at('BQAS586', 80, 400, 70, 10), ...words('Mini project', 180, 400)],
+  [at('BQAS501', 80, 380, 70, 10), ...words('Computer Networks', 180, 380)],
+].flat();
+
+describe('one block read as two across the line between two hours', () => {
+  const hours = (parsed: ReturnType<typeof read>) =>
+    parsed.classes.map((c) => [c.initials, c.subjectCode, c.start, c.end]);
+
+  it('joins the halves when together they are a title in the subject list', () => {
+    const parsed = read(
+      day('MONDAY', at('--Mini', 370, 660, 36, 10), at('project..', 412, 660, 56, 10)),
+      day('TUESDAY', at('MAT', 145, 620, 30, 10)),
+      SUBJECTS,
+    );
+    expect(hours(parsed)[0]).toEqual(['Mini project', 'BQAS586', '15:10', '17:00']);
+    expect(parsed.classes).toHaveLength(2);
+  });
+
+  it('joins the halves held together by an ampersand', () => {
+    const parsed = read(
+      day(
+        'MONDAY',
+        at('Placement', 340, 660, 66, 10),
+        at('&', 412, 660, 8, 10),
+        at('Training', 426, 660, 60, 10),
+      ),
+      day('TUESDAY', at('MAT', 145, 620, 30, 10)),
+    );
+    expect(hours(parsed)[0]).toEqual(['Placement & Training', null, '15:10', '17:00']);
+    expect(parsed.classes).toHaveLength(2);
   });
 });
