@@ -394,6 +394,83 @@ const YEAR_CODE = /\b(\d{2}[A-Z]{3}\d{3,4}[A-Z]?)\b/;
 /** Either shape, single and global, for a table printed in year-prefixed codes. */
 const VTU_OR_YEAR_CODE = /\b(1?B[A-Z]{2,6}\d{3}[A-Z]?|\d{2}[A-Z]{3}\d{3,4}[A-Z]?)\b/;
 const VTU_OR_YEAR_CODE_ALL = /\b(?:1?B[A-Z]{2,6}\d{3}[A-Z]?|\d{2}[A-Z]{3}\d{3,4}[A-Z]?)\b/g;
+/**
+ * A code with the next title's first word after it, spaced or not
+ * (`BCS508Environmental`). The lookahead keeps the title's capital out of the
+ * code's optional suffix letter.
+ */
+const CODE_BEFORE_TITLE = /\b1?B[A-Z]{2,6}\d{3}(?:[A-Z](?![a-z]))?(?=\s*[A-Z][a-z])/g;
+
+/**
+ * A subject code inside a title starts a new row. A slanted photo can run the
+ * next row into this one, or glue its code to its title. Codes joined by `/`
+ * are one subject's alternatives and stay together.
+ */
+function splitAtCodes(
+  rows: readonly string[],
+  layout?: readonly { readonly y: number; readonly runs: readonly PlacedLike[] }[],
+) {
+  const starts = (text: string) =>
+    [...text.matchAll(CODE_BEFORE_TITLE)]
+      .map((match) => match.index)
+      .filter((at) => {
+        const before = text.slice(0, at).trim();
+        return before === '' || (/[a-z]{2}|\bI[A-Z]{1,3}\b/.test(before) && !before.endsWith('/'));
+      });
+  const space = (text: string) => text.replace(CODE_BEFORE_TITLE, '$& ');
+
+  if (layout === undefined) {
+    return {
+      rows: rows.flatMap((row) => {
+        const cuts = [0, ...starts(row).filter((at) => at > 0), row.length];
+        return cuts.slice(1).map((end, i) => space(row.slice(cuts[i], end)).trim());
+      }),
+      layout,
+    };
+  }
+
+  const split = layout.flatMap((line, index) => {
+    /* Each code is its own box first, placed by how far into its box it sat. */
+    const runs = line.runs.flatMap((run) => {
+      const cuts = [...run.text.matchAll(CODE_BEFORE_TITLE)].flatMap((match) => [
+        match.index,
+        match.index + match[0].length,
+      ]);
+      const edges = [...new Set([0, ...cuts, run.text.length])];
+      if (edges.length === 2) return [run];
+      const per = run.width / run.text.length;
+      return edges.slice(1).map((end, i) => {
+        const start = edges[i] as number;
+        return {
+          ...run,
+          text: run.text.slice(start, end).trim(),
+          x: run.x + start * per,
+          width: (end - start) * per,
+        };
+      });
+    });
+    const text = runs.map((run) => run.text).join(' ');
+    const at = new Set(starts(text).filter((position) => position > 0));
+    const parts: PlacedLike[][] = [[]];
+    let position = 0;
+    for (const run of runs) {
+      if (at.has(position)) parts.push([]);
+      parts[parts.length - 1]?.push(run);
+      position += run.text.length + 1;
+    }
+    return parts.map((part) => ({
+      y: line.y,
+      runs: part,
+      /* An untouched line keeps the text the caller built. */
+      text:
+        parts.length === 1 && runs.length === line.runs.length
+          ? (rows[index] ?? '')
+          : part.map((run) => run.text).join(' '),
+    }));
+  });
+  return { rows: split.map((line) => line.text), layout: split };
+}
+
 /** A date, a clock time, a year of study or a weekday: the page's heading or grid, never a subject. */
 const PAGE_LINE =
   /\b\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\b|\b\d{1,2}[:.]\d{2}\s*[ap]\.?m\b|\b20\d{2}\s*[-–]\s*\d{2}\b|\b(?:mon|tues|wednes|thurs|fri|satur)day\b/i;
@@ -411,7 +488,7 @@ const FACULTY_ALL = /\b(?:prof|dr|adv|mr|ms|mrs)\s*\.?\s+[A-Za-z][A-Za-z. ]{1,40
  * are enough for a list. The GRID needs positions; this does not.
  */
 export function readDictionary(
-  rows: readonly string[],
+  printed: readonly string[],
   /**
    * What the caller knows about each row's LAYOUT, when it read one.
    *
@@ -424,8 +501,9 @@ export function readDictionary(
    * Optional because the shape of the table is readable without either, and
    * a caller that has only lines gets exactly the behaviour it had before.
    */
-  layout?: readonly { readonly y: number; readonly runs: readonly PlacedLike[] }[],
+  boxes?: readonly { readonly y: number; readonly runs: readonly PlacedLike[] }[],
 ): DictionaryEntry[] {
+  const { rows, layout } = splitAtCodes(printed, boxes);
   const entries: DictionaryEntry[] = [];
 
   /*

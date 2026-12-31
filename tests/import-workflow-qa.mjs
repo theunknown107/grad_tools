@@ -1212,6 +1212,10 @@ const run = async () => {
     }
   };
 
+  /* Dated marks live in the attendance ledger, beside the opening balances. */
+  const storedMarks = async () =>
+    (await storedList('attendanceLedger')).filter((entry) => entry.kind === 'occurrence');
+
   await openToday();
 
   /* Which timetable is this? Read at import since M10A.8, shown since now. */
@@ -1250,7 +1254,7 @@ const run = async () => {
   await daily.waitForTimeout(400);
 
   let dayCounts = await storedList('attendance');
-  let dayMarks = await storedList('classMarks');
+  let dayMarks = await storedMarks();
   expect(
     dayMarks.length === 1,
     `DAILY: ${String(dayMarks.length)} marks after two taps, expected 1`,
@@ -1277,15 +1281,30 @@ const run = async () => {
   );
 
   /* And the whole thing can be taken back, counts and all (§14, §30). */
+  /*
+   * Two notices are up, "attended" then "missed", each with its own Undo. They
+   * are taken back newest first, one step each.
+   */
+  const undo = (outcome) =>
+    daily
+      .locator('[aria-live="polite"] > div')
+      .filter({ hasText: new RegExp(`as ${outcome}\\.`) })
+      .getByRole('button', { name: /^undo$/i });
   const undoStart = Date.now();
-  await daily.getByRole('button', { name: /^undo$/i }).click();
-  await daily
-    .getByRole('button', { name: /^undo$/i })
-    .waitFor({ state: 'detached', timeout: 5000 });
+  await undo('missed').click();
+  await undo('missed').waitFor({ state: 'detached', timeout: 5000 });
+  await daily.waitForTimeout(400);
+  dayCounts = await storedList('attendance');
+  expect(
+    dayCounts[0].attended === 1 && dayCounts[0].conducted === 1,
+    'DAILY: undoing the correction did not restore the first mark',
+  );
+  await undo('attended').click();
+  await undo('attended').waitFor({ state: 'detached', timeout: 5000 });
   report.timings.undoMs = Date.now() - undoStart;
   await daily.waitForTimeout(400);
   dayCounts = await storedList('attendance');
-  dayMarks = await storedList('classMarks');
+  dayMarks = await storedMarks();
   expect(dayMarks.length === 0, 'DAILY: undo left the mark behind');
   expect(
     dayCounts[0].attended === 0 && dayCounts[0].conducted === 0,
@@ -1296,7 +1315,7 @@ const run = async () => {
   await attendedButton.focus();
   await daily.keyboard.press('Enter');
   await daily.waitForTimeout(400);
-  dayMarks = await storedList('classMarks');
+  dayMarks = await storedMarks();
   expect(dayMarks.length === 1, 'DAILY: a class cannot be marked from the keyboard');
   await daily.getByRole('button', { name: /^undo$/i }).click();
   await daily.waitForTimeout(300);

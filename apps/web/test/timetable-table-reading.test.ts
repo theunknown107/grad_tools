@@ -296,3 +296,32 @@ describe('a word that barely crosses into the break column', () => {
     });
   });
 });
+
+describe('a subject code that turns up inside a title', () => {
+  const EXPECTED = [
+    ['BQAS501', 'Research Methodology and IPR'],
+    ['BQAS508', 'Environmental Studies and E-waste Management'],
+  ];
+  const SECOND = 'Environmental Studies and E-waste Management';
+  const read2 = (table: readonly PlacedLike[][]) =>
+    readDictionary(
+      table.map((runs) => runs.map((run) => run.text).join(' ')),
+      table.map((runs) => ({ y: runs[0]!.y, runs })),
+    ).map((entry) => [entry.subjectCode, entry.title]);
+  const first = [at('BQAS501', 80, 400, 70), ...words('Research Methodology and IPR', 180, 400)];
+
+  it('starts a new row when it is glued to the next title on the line below', () => {
+    const second = words(`BQAS508${SECOND}`, 80, 380);
+    expect(read2([first, second])).toEqual(EXPECTED);
+  });
+
+  it('starts a new row when two printed rows were read as one line', () => {
+    const second = words(`BQAS508${SECOND}`, 460, 400);
+    expect(read2([[...first, ...second]])).toEqual(EXPECTED);
+  });
+
+  it('leaves alternative codes of one subject, joined by slashes, in one row', () => {
+    const row = [at('BQAS559/BPEQ559', 80, 400, 150), ...words('Yoga Practice', 280, 400)];
+    expect(read2([row]).map(([code]) => code)).toEqual(['BQAS559']);
+  });
+});
