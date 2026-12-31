@@ -15,7 +15,8 @@ import type {
 } from '../src/domain/timetable-import.js';
 import { TimetableReview } from '../src/features/import/TimetableReview.js';
 import type { TimetableSlot } from '../src/domain/types.js';
-import { renderWith } from './helpers.js';
+import { withChanges } from '../src/features/profile/ProfilePage.js';
+import { createMemoryRepositories, renderWith } from './helpers.js';
 
 afterEach(cleanup);
 
@@ -107,7 +108,10 @@ const PARSED: ParsedTimetable = {
   warnings: [],
 };
 
-function review(onSave: (slots: readonly TimetableSlot[]) => void = () => undefined) {
+function review(
+  onSave: (slots: readonly TimetableSlot[]) => void = () => undefined,
+  repositories = createMemoryRepositories(),
+) {
   return renderWith(
     <TimetableReview
       fileName="timetable.pdf"
@@ -117,8 +121,49 @@ function review(onSave: (slots: readonly TimetableSlot[]) => void = () => undefi
       saved={[]}
       onSave={(slots) => onSave(slots)}
     />,
+    { repositories: repositories.bundle },
   );
 }
+
+describe('the semester the timetable states', () => {
+  const save = async (repositories: ReturnType<typeof createMemoryRepositories>) => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    review(onSave, repositories);
+    await user.click(await screen.findByRole('button', { name: /confirm and save timetable/i }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+  };
+  const offer = () => screen.queryByRole('checkbox', { name: /semester 5 as my current/i });
+
+  it('is offered ticked when none is set, and saved with the timetable', async () => {
+    const repositories = createMemoryRepositories();
+    await save(repositories);
+    await waitFor(async () =>
+      expect((await repositories.bundle.profile.get())?.currentSemester).toBe(5),
+    );
+  });
+
+  it('is left alone when the student unticks it', async () => {
+    const repositories = createMemoryRepositories();
+    const onSave = vi.fn();
+    review(onSave, repositories);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('checkbox', { name: /semester 5 as my current/i }));
+    await user.click(screen.getByRole('button', { name: /confirm and save timetable/i }));
+    await screen.findByText(/data confirmed and recorded/i);
+    expect(onSave).toHaveBeenCalled();
+    expect(await repositories.bundle.profile.get()).toBeNull();
+  });
+
+  it('never replaces a semester already set', async () => {
+    const repositories = createMemoryRepositories({
+      profile: { ...withChanges(null, {}), currentSemester: 3 },
+    });
+    await save(repositories);
+    expect(offer()).toBeNull();
+    expect((await repositories.bundle.profile.get())?.currentSemester).toBe(3);
+  });
+});
 
 describe('resolving unidentified timetable classes', () => {
   it('offers an editable course selector for each unidentified label, and not for resolved ones', () => {

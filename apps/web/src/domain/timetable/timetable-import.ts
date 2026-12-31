@@ -1885,7 +1885,20 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
        * three unrelated ones (§25).
        */
       const right = Math.max(...items.map((item) => item.x + item.width));
-      const lastColumn = slotAt(bounded, right - 1, right);
+      let lastColumn = slotAt(bounded, right - 1, right);
+      /*
+       * A word that barely crosses a column line does not run the class into it.
+       * A render put "added" one pixel into the break column, and a one-hour
+       * activity ended at the end of the break.
+       */
+      const entered = bounded[lastColumn];
+      if (
+        lastColumn > first &&
+        entered !== undefined &&
+        right - entered.left < (entered.right - entered.left) / 10
+      ) {
+        lastColumn -= 1;
+      }
       const span = Math.max(1, lastColumn - first + 1);
       const end = (bounded[Math.min(lastColumn, bounded.length - 1)] ?? slot).end;
 

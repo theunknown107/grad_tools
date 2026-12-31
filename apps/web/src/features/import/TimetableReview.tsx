@@ -8,6 +8,7 @@ import { Callout } from '../../components/ui/feedback.js';
 import { Field, Input, Select } from '../../components/ui/field.js';
 import { SectionTitle } from '../../components/ui/page.js';
 import { toast } from '../../components/ui/feedback.js';
+import { buildSemesterViews, currentSemester } from '../../domain/academics.js';
 import { slotKind } from '../../domain/day-schedule.js';
 import type { asStudentProfileId } from '../../domain/identity.js';
 import {
@@ -23,9 +24,11 @@ import {
 } from '../../domain/timetable-import.js';
 import { subjectKey } from '../../domain/timetable/primitives.js';
 import { WEEKDAYS, type SlotKind, type TimetableSlot } from '../../domain/types.js';
+import { useProfile, useSemesters } from '../../hooks/useCollection.js';
 import { cn } from '../../lib/cn.js';
 import { successHaptic, tapHaptic } from '../../lib/haptics.js';
 import { newId, nowIso } from '../../lib/id.js';
+import { withChanges } from '../profile/ProfilePage.js';
 import { Recorded, ReviewCard, SaveFooter, saveFailure, type SaveState } from './ReviewCard.js';
 
 /** Where each class's subject came from, in the words the review shows. */
@@ -72,6 +75,17 @@ export function TimetableReview({
   ) => void | Promise<void>;
 }) {
   const [batch, setBatch] = useState('');
+  const profiles = useProfile();
+  const semesters = useSemesters();
+  const [setsSemester, setSetsSemester] = useState(true);
+  /* Offered only when nothing says which semester the student is in. */
+  const offered =
+    profiles.loading ||
+    semesters.loading ||
+    (profiles.profile?.currentSemester ?? null) !== null ||
+    currentSemester(buildSemesterViews(semesters.items, [])) !== null
+      ? null
+      : parsed.context.semester;
   const [state, setState] = useState<SaveState>('idle');
   const [error, setError] = useState<string | null>(null);
   /* label (GridClass.initials) → chosen subject code, '' for "leave unresolved". */
@@ -164,6 +178,9 @@ export function TimetableReview({
         importedAt: nowIso(),
         slotCount: slots.length,
       });
+      if (offered !== null && setsSemester) {
+        await profiles.save(withChanges(profiles.profile, { currentSemester: offered }));
+      }
       setState('saved');
       successHaptic();
       toast('Data confirmed and recorded.', {
@@ -447,6 +464,17 @@ export function TimetableReview({
             ))}
           </ul>
         </details>
+      )}
+      {offered !== null && (
+        <label className="flex min-h-11 items-center gap-2.5 text-[13px] text-ink">
+          <input
+            type="checkbox"
+            className="size-4 accent-accent"
+            checked={setsSemester}
+            onChange={(event) => setSetsSemester(event.target.checked)}
+          />
+          Set Semester {offered} as my current semester
+        </label>
       )}
       <SaveFooter
         error={error}

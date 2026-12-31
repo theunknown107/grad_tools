@@ -281,3 +281,18 @@ describe('one batch alone in an hour, with its room named by a word', () => {
     expect(one.batches).toEqual([]);
   });
 });
+
+describe('a word that barely crosses into the break column', () => {
+  it('does not carry the class through the break', () => {
+    const parsed = parseTimetable([
+      ...stacked([at('12:10', 320, 685, 36, 10)]),
+      ...day('MONDAY', at('ACT', 260, 660, 51.5, 10), at('PHY', 145, 660, 30, 10)),
+      ...day('TUESDAY', at('ETC', 145, 620, 30, 10), at('BIO', 245, 620, 30, 10)),
+      ...BREAK_DOWN,
+    ]);
+    expect(parsed.classes.find((c) => c.initials === 'ACT')).toMatchObject({
+      start: '10:55',
+      end: '11:50',
+    });
+  });
+});
