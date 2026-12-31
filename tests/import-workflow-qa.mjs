@@ -1205,7 +1205,7 @@ const run = async () => {
      * goes to mark one. The harness used to land on the week and look for a
      * control that is not drawn there.
      */
-    const day = daily.getByRole('tab', { name: /^Day/ });
+    const day = daily.getByRole('radio', { name: 'Day', exact: true });
     if ((await day.count()) > 0) {
       await day.first().click();
       await daily.waitForTimeout(500);
