@@ -10,6 +10,7 @@ import { AuthProvider } from './features/auth/AuthContext.js';
 import { ClerkAuth } from './features/auth/ClerkAuth.js';
 import { clerkPublishableKey } from './repositories/cloud/clerk.js';
 import { ThemeProvider } from './hooks/useTheme.js';
+import { installHaptics } from './lib/haptics.js';
 import { mirrorAriaHiddenAsInert } from './lib/inert-hidden.js';
 import './styles/index.css';
 
@@ -17,6 +18,7 @@ const container = document.getElementById('root');
 if (!container) throw new Error('Root element #root is missing from index.html');
 
 mirrorAriaHiddenAsInert();
+installHaptics();
 
 /*
  * The fluid background comes back where it left off, not jumped ahead by the

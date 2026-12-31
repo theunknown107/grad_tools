@@ -146,10 +146,14 @@ export function DateView({
               'after:absolute after:bottom-1 after:left-1/2 after:size-1 after:-translate-x-1/2 after:rounded-full after:bg-warning',
           }}
         />
-        <p className="mt-2 max-w-[17rem] text-[12px] leading-relaxed text-ink-3">
-          A dot marks a day you have recorded classes on; an amber dot marks a day whose schedule
-          you changed.
-        </p>
+        <div className="mt-2 flex items-center gap-4 text-[12px] text-ink-3">
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" /> Recorded
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-warning" /> Changed
+          </span>
+        </div>
       </Card>
 
       <div className="flex min-w-0 flex-1 flex-col gap-4">

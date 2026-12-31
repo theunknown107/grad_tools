@@ -7,6 +7,7 @@
  * nothing.
  */
 
+import { InfoButton } from '../../components/ui/info-button.js';
 import { SchemeNotice, useSchemeRules } from '../../hooks/useSchemeRules.js';
 import {
   calculateRequiredMarks,
@@ -25,7 +26,7 @@ import { GradeDistributionChart, SgpaTrendChart } from '../../components/charts/
 import { Badge } from '../../components/ui/badge.js';
 import { Button, IconButton } from '../../components/ui/button.js';
 import { Card, CardHeader, CardRows } from '../../components/ui/card.js';
-import { Callout, EmptyState } from '../../components/ui/feedback.js';
+import { EmptyState } from '../../components/ui/feedback.js';
 import { Field, Input, Select } from '../../components/ui/field.js';
 import { Metric, MetricGrid, MiniStat } from '../../components/ui/metric.js';
 import { PageHeader, Row, SectionTitle } from '../../components/ui/page.js';
@@ -119,7 +120,7 @@ function Figures() {
       <EmptyState
         icon={<Sigma />}
         title="No calculated figures yet"
-        description="Add a semester result to calculate SGPA and CGPA. Your figures update as records are confirmed, and the calculator works without any saved data."
+        description="Add a semester result, or try the calculator first."
         actions={
           <>
             <Button asChild variant="primary" icon={<Plus />}>
@@ -196,7 +197,7 @@ function Figures() {
               <span>
                 Across {statistics.cgpaBasis.counted} of{' '}
                 {statistics.cgpaBasis.counted + statistics.cgpaBasis.pending.length} completed
-                semesters — a credit-weighted average of what has resolved, which is not your CGPA.
+                semesters. This is not your CGPA yet.
               </span>
             ) : (
               <>
@@ -256,7 +257,7 @@ function Figures() {
               compact
               icon={<Sigma />}
               title="Not enough to draw a trend"
-              description="A trend needs at least two graded semesters. One reading is a point, not a direction."
+              description="Shows after two graded semesters."
             />
           )}
         </Card>
@@ -444,20 +445,17 @@ function CalculatorPanel() {
         </div>
       </Card>
       <Card className="h-fit p-5">
-        <SectionTitle>How it works</SectionTitle>
-        <p className="text-[13px] leading-relaxed text-ink-2">
-          Every figure is credit-weighted, exactly as the regulation defines it. The engine that
-          computes them is the same one your saved results go through.
-        </p>
-        <dl className="mt-4 space-y-3 text-[12px]">
+        <SectionTitle info="Every figure is credit-weighted, exactly as the regulation defines it, by the same engine your saved results go through.">
+          Formulas
+        </SectionTitle>
+        <dl className="space-y-3 text-[12px]">
           <FormulaLine label="SGPA" formula="Σ(GPᵢ × Cᵢ) ÷ Σ Cᵢ" />
           <FormulaLine label="CGPA" formula="Σ(SGPAₛ × Cₛ) ÷ Σ Cₛ" />
           <FormulaLine label="Percentage" formula="CGPA × 10 (22OB 6.7)" />
           <FormulaLine label="Grade points" formula={points} />
         </dl>
         <p className="mt-4 text-[12px] text-ink-3">
-          Figures here are estimates. Nothing is saved to your record — a result becomes part of it
-          only when you confirm one on Results or Add document.
+          Estimates only. Nothing here is saved to your record.
         </p>
       </Card>
     </div>
@@ -662,15 +660,17 @@ function CgpaCalculator() {
 
   return (
     <section aria-labelledby="cgpa-calc">
-      <h3 id="cgpa-calc" className="mb-1 text-sm font-semibold">
-        CGPA from your grade cards
-      </h3>
-      <p className="mb-3 text-[12px] text-ink-2">
-        Enter what each semester&rsquo;s grade card prints: the SGPA, the credits registered and the
-        credits earned. Saved on this device and in your backup; never sent anywhere.
-        {firstSemester === 3 &&
-          ' Your profile says diploma entry, so your degree starts in semester 3.'}
-      </p>
+      <div className="mb-3 flex items-center gap-1">
+        <h3 id="cgpa-calc" className="text-sm font-semibold">
+          CGPA from your grade cards
+        </h3>
+        <InfoButton label="About this calculator">
+          Enter what each semester&rsquo;s grade card prints: the SGPA, the credits registered and
+          the credits earned. Saved on this device and in your backup; never sent anywhere.
+          {firstSemester === 3 &&
+            ' Your profile says diploma entry, so your degree starts in semester 3.'}
+        </InfoButton>
+      </div>
 
       {ordered.length > 0 && (
         <table className="mb-3 w-full text-[13px]">
@@ -789,18 +789,19 @@ function CgpaCalculator() {
         )}
       </ResultBlock>
       {result.status === 'available' && result.percentage !== null && (
-        <Callout className="mt-3" title="Percentage = CGPA × 10,">
-          per clause 22OB 6.7 of the VTU 2022 regulation, which gives this worked example: CGPA 8.20
-          → 82.0%. Many other calculators subtract 0.75 before multiplying, which returns a figure
-          exactly 7.5 percentage points lower. That formula does not appear in the 2022 regulation.
-          GradTools follows the regulation.
-        </Callout>
+        <div className="mt-3 flex items-center gap-1 text-[13px] text-ink-2">
+          Percentage = CGPA × 10 (22OB 6.7)
+          <InfoButton label="Why not subtract 0.75?">
+            Clause 22OB 6.7 of the VTU 2022 regulation gives this worked example: CGPA 8.20 → 82.0%.
+            Many other calculators subtract 0.75 before multiplying, which returns a figure exactly
+            7.5 percentage points lower. That formula does not appear in the 2022 regulation.
+          </InfoButton>
+        </div>
       )}
       {statistics.cgpa.value !== null && (
         <p className="mt-3 text-[12px] text-ink-2">
-          From your saved course results, GradTools calculates a CGPA of{' '}
-          <strong>{formatGpa(statistics.cgpa.value)}</strong>. That figure is kept separately and is
-          not changed by anything entered here.
+          From your saved results: <strong>{formatGpa(statistics.cgpa.value)}</strong>, kept
+          separately.
         </p>
       )}
     </section>

@@ -46,7 +46,7 @@ export function HistoryView({
           compact
           icon={<History />}
           title="Nothing recorded yet"
-          description="Classes you mark on Today are listed here, by date, for as long as you keep them."
+          description="Classes you mark are listed here by date."
         />
       </Card>
     );

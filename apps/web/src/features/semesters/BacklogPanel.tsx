@@ -198,11 +198,12 @@ export function BacklogPanel({
 
   return (
     <Card className="p-5" aria-labelledby="backlogs-title">
-      <SectionTitle id="backlogs-title">Backlogs</SectionTitle>
-      <p className="mb-4 text-[13px] text-ink-2">
-        Subjects you still have to clear. GradTools does not know when the exams are — those come
-        from official notices, not from here.
-      </p>
+      <SectionTitle
+        id="backlogs-title"
+        info="Subjects you still have to clear. Exam dates come from official notices, not from here."
+      >
+        Backlogs
+      </SectionTitle>
       <form
         onSubmit={(event) => void add(event)}
         className="mb-4 grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1.6fr_10rem_auto]"
@@ -336,9 +337,8 @@ export function BacklogPanel({
       )}
       {attempts.length > 0 && (
         <Callout className="mt-4">
-          A recorded re-exam updates this list. It does not change a saved SGPA or CGPA: the VTU
-          2022 regulation is not consistent about how a cleared backlog affects them (docs/53), so
-          GradTools leaves those figures as they were rather than guessing.
+          A recorded re-exam updates this list, not your saved SGPA or CGPA: the VTU 2022 regulation
+          is not consistent about how a cleared backlog affects them.
         </Callout>
       )}
     </Card>

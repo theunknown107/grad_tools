@@ -16,15 +16,15 @@ export const buttonVariants = cva(
   [
     'inline-flex shrink-0 select-none items-center justify-center font-medium whitespace-nowrap',
     'transition-[background,filter,box-shadow,transform,color,border-color] duration-150',
-    'active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55',
+    'active:scale-[0.97] disabled:pointer-events-none disabled:opacity-55',
     'aria-disabled:pointer-events-none aria-disabled:opacity-55',
     '[&_svg]:pointer-events-none [&_svg]:shrink-0',
   ],
   {
     variants: {
       variant: {
-        primary: 'gt-primary active:scale-[0.98]',
-        secondary: 'gt-control border border-line text-ink active:scale-[0.98]',
+        primary: 'gt-primary',
+        secondary: 'gt-control border border-line text-ink',
         outline: 'border border-line-strong bg-transparent text-ink hover:bg-panel',
         ghost: 'bg-transparent text-ink-2 hover:bg-sunken hover:text-ink',
         destructive: 'bg-danger text-canvas hover:brightness-110 active:brightness-95',

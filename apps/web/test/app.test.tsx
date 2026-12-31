@@ -436,6 +436,7 @@ describe('CGPA calculator', () => {
     await openCalculatorMode(/^CGPA$/i);
     await addGradeCardSemester('1', '8.20', '20');
     await addGradeCardSemester('2', '8.20', '20');
+    await userEvent.click(await screen.findByRole('button', { name: 'Why not subtract 0.75?' }));
     expect(await screen.findByText(/7.5 percentage points lower/i)).toBeTruthy();
   });
 });
@@ -538,7 +539,8 @@ describe('attendance', () => {
     await openCourses();
 
     expect((await screen.findAllByText(/below 75% \(dx\)/i)).length).toBeGreaterThan(0);
-    expect(screen.getByText(/discretionary, not\s+automatic/i)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Can a shortage be condoned?' }));
+    expect(await screen.findByText(/discretionary, not\s+automatic/i)).toBeTruthy();
   });
 
   it('agrees with the dashboard: an 80% course is below 85% on both', async () => {
@@ -558,8 +560,10 @@ describe('attendance', () => {
 
     expect((await screen.findAllByText(/^Below requirement/)).length).toBeGreaterThan(0);
     expect(screen.queryByText(/^Meets requirement/)).toBeNull();
-    expect(screen.getByText(/discretionary, not\s+automatic/i)).toBeTruthy();
-    expect(screen.getByText(/VTU requires 85% in each course/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Can a shortage be condoned?' }));
+    expect(await screen.findByText(/discretionary, not\s+automatic/i)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'About this page' }));
+    expect(await screen.findByText(/VTU requires 85% in each course/)).toBeTruthy();
   });
 
   it('never tells the student they should skip a class', async () => {
@@ -684,7 +688,7 @@ describe('results', () => {
     renderResults(bundle);
 
     // The list states the policy once, before any record is opened.
-    expect(await screen.findByText(/shows both rather than picking one/i)).toBeTruthy();
+    expect(await screen.findByText(/disagree, so both are shown/i)).toBeTruthy();
     await user.click(await screen.findByRole('radio', { name: /semesters/i }));
     await user.click(
       (await screen.findAllByRole('link', { name: /open the full record/i }))[0] as HTMLElement,

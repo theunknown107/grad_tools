@@ -120,7 +120,7 @@ export function ResultsPage() {
           <EmptyState
             icon={<ClipboardList />}
             title="No results yet"
-            description="Import a result card or enter a semester by hand to see SGPA and CGPA."
+            description="Import a result card, or enter a semester by hand."
             actions={
               <>
                 <Button asChild variant="primary" icon={<Plus />}>
@@ -161,9 +161,8 @@ export function ResultsPage() {
 
           {anyMismatch && (
             <Callout tone="warning">
-              Where a grade card and the calculated figure disagree, GradTools shows both rather
-              than picking one. It usually means a subject entry has a typo, or a grade needs
-              checking.
+              A grade card and the calculated figure disagree, so both are shown. Check for a typo
+              in a subject or grade.
             </Callout>
           )}
 
@@ -259,9 +258,7 @@ export function ResultsPage() {
       </div>
 
       <p className="text-[12px] leading-relaxed text-ink-3">
-        GradTools does not fetch results from the university portal — that site asks automated tools
-        not to access it, and we respect that. We never ask for your portal password either. Enter a
-        result card as it is printed, or import it, and SGPA and CGPA follow from it.
+        GradTools does not fetch results from the university portal and never asks for its password.
       </p>
     </div>
   );

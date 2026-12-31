@@ -136,9 +136,11 @@ export function SemestersPage() {
         eyebrow="Programme progress"
         title="My Degree"
         description={
-          [profile?.branch ? `${branchCode(profile.branch)} — ${profile.branch}` : null, scheme]
-            .filter((part) => part !== undefined && part !== null && part !== '')
-            .join(' · ') || 'Eight semesters, from the ones behind you to the ones ahead.'
+          <>
+            {[profile?.branch ? `${branchCode(profile.branch)} — ${profile.branch}` : null, scheme]
+              .filter((part) => part !== undefined && part !== null && part !== '')
+              .join(' · ')}
+          </>
         }
       />
 
@@ -380,10 +382,7 @@ export function SemestersPage() {
                   </li>
                 ))}
               </ol>
-              <p className="mt-4 text-[12px] text-ink-3">
-                Change is measured against the semester immediately before, and only when both were
-                graded.
-              </p>
+              <p className="mt-4 text-[12px] text-ink-3">Change is against the semester before.</p>
             </>
           )}
         </Card>

@@ -473,10 +473,7 @@ function AcademicForm({
 
   return (
     <div className="flex flex-col gap-4">
-      <FormCard
-        title="Academic configuration"
-        note="These values shape how results, notices, credits and the timetable are interpreted."
-      >
+      <FormCard title="Academic configuration">
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -581,8 +578,7 @@ function IdentityForm({
           />
         </Field>
         <p className="text-[12px] text-ink-3 sm:col-span-2">
-          College, branch, programme, semester, admission and passout years and entry route are set
-          in{' '}
+          College, branch and semester are in{' '}
           <Link
             to="/account?section=academic"
             className="font-medium text-accent-ink underline-offset-4 hover:underline"
@@ -659,10 +655,6 @@ function SubjectsPanel({ semester }: { readonly semester: number | null }) {
           <p>
             No verified subjects for{' '}
             {semester === null ? 'this selection' : `semester ${String(semester)}`} yet.
-          </p>
-          <p className="text-ink-3">
-            GradTools only publishes subject data it has verified against a VTU source document;
-            unverified semesters are absent rather than guessed.
           </p>
         </div>
       ) : (
@@ -762,7 +754,7 @@ function MyRecordsPanel() {
           compact
           icon={<FileText />}
           title="Nothing added by hand yet"
-          description="Subjects you type into a result, and hours your timetable schedules without a course code, appear here so you can find them again."
+          description="Subjects you type in yourself appear here."
         />
       ) : (
         <div className="mt-4 border-t border-line">

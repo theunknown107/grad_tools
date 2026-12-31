@@ -1,7 +1,8 @@
-import { ShieldCheck } from 'lucide-react';
+import { FileCheck2, ShieldCheck } from 'lucide-react';
 import { findVtuResultSession } from '@gradtools/vtu-catalogue';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { PageHeader } from '../../components/ui/page.js';
+import { IconTile, PageHeader } from '../../components/ui/page.js';
+import { Card } from '../../components/ui/card.js';
 import { MISMATCH_SHORT } from '../vtu-results/SessionDetail.js';
 import { DocumentImport, type ImportExpectation } from './DocumentImport.js';
 
@@ -37,6 +38,20 @@ export function ImportPage() {
         title="Add document"
         description="Bring in a result card, academic calendar, scheme or timetable. GradTools reads it on this device and shows you exactly what it understood before anything is saved."
       />
+      <Card role="note" className="flex items-start gap-3 px-5 py-4">
+        <IconTile tone="success">
+          <FileCheck2 />
+        </IconTile>
+        <div className="min-w-0 text-[13px] leading-relaxed text-ink-2">
+          <p className="font-medium text-ink">
+            For the best reading, use the official PDF, .docx or .xlsx file.
+          </p>
+          <p>
+            Photos and screenshots work too, but image reading is still in development. Check every
+            value before you save.
+          </p>
+        </div>
+      </Card>
       <DocumentImport onDone={() => navigate('/results')} expected={expectationFrom(params)} />
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[12px] text-ink-3">
         <span className="inline-flex items-center gap-1.5">

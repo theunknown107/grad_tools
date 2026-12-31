@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { CURRENT_TERMS, PRIVACY_POLICY } from '@gradtools/shared-types';
 import { App } from '../src/App.js';
 import { AuthProvider } from '../src/features/auth/AuthContext.js';
+import { ThemeProvider } from '../src/hooks/useTheme.js';
 import { fakeAdapter } from './helpers/auth-harness.js';
 
 afterEach(() => {
@@ -18,9 +19,11 @@ function open(route: string, signedIn = false) {
   window.localStorage.removeItem('gradtools:v1:terms-accepted');
   render(
     <MemoryRouter initialEntries={[route]}>
-      <AuthProvider adapter={fakeAdapter(signedIn)}>
-        <App />
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider adapter={fakeAdapter(signedIn)}>
+          <App />
+        </AuthProvider>
+      </ThemeProvider>
     </MemoryRouter>,
   );
 }

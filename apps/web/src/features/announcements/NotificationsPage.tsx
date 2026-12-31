@@ -221,7 +221,7 @@ export function NotificationsPage() {
           title={filter === 'unread' ? "You're all caught up" : 'No notifications yet'}
           description={
             filter === 'unread'
-              ? 'No unread notifications. Switch to All to see everything you have already read.'
+              ? 'Switch to All to see what you have read.'
               : 'Announcements that apply to you appear here.'
           }
         />
@@ -301,14 +301,18 @@ function PhoneNotifications() {
   const [state, setState] = useState<'idle' | 'sending' | 'posted' | 'blocked'>('idle');
   return (
     <Card className="p-6">
-      <SectionTitle>Phone notifications</SectionTitle>
-      <p className="text-[13px] text-ink-2">
-        Relevant VTU notices also arrive as phone notifications with the GradTools chime. Their
-        sound and volume follow the &ldquo;VTU notices&rdquo; category in Android&rsquo;s settings
-        for GradTools.
-      </p>
+      <SectionTitle
+        info={
+          <>
+            Relevant VTU notices also arrive as phone notifications with the GradTools chime. Their
+            sound and volume follow the &ldquo;VTU notices&rdquo; category in Android&rsquo;s
+            settings for GradTools.
+          </>
+        }
+      >
+        Phone notifications
+      </SectionTitle>
       <Button
-        className="mt-4"
         icon={<BellRing />}
         loading={state === 'sending'}
         onClick={() => {
@@ -346,17 +350,15 @@ export function NotificationSettings() {
         <SectionTitle>Your attendance</SectionTitle>
         <SwitchRow
           title="Low attendance"
-          description={`Tells you when a class you mark as missed takes a course below your ${String(target)}% target. Uses your own marks and stays on this device.`}
+          description={`When a missed class takes a course below your ${String(target)}% target.`}
           checked={attendanceAlerts}
           onCheckedChange={setAttendanceAlerts}
         />
       </Card>
       <Card className="p-6">
-        <SectionTitle>What interrupts you</SectionTitle>
-        <p className="mb-4 text-[13px] text-ink-2">
-          Muting a category stops it appearing in Notifications. It never hides the notice from
-          Announcements — you can always go and look.
-        </p>
+        <SectionTitle info="Muting a category stops it appearing in Notifications. It never hides the notice from Announcements.">
+          What interrupts you
+        </SectionTitle>
         <div className="divide-y divide-line">
           {MUTABLE.map((category) => {
             const muted = preferences.muted.includes(category);
@@ -384,8 +386,7 @@ export function NotificationSettings() {
         <Card className="p-6">
           <SectionTitle>Browser notifications</SectionTitle>
           <p className="text-[13px] text-ink-2">
-            Browser notifications aren&rsquo;t available yet. New notices appear here in GradTools,
-            in Notifications and on the bell, marked unread until you open them.
+            Browser notifications aren&rsquo;t available yet. New notices show on the bell.
           </p>
         </Card>
       )}

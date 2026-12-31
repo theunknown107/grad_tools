@@ -38,16 +38,20 @@ export function SubjectInsights({
     strengths.subjects.find((entry) => entry.performance.subjectCode === code)?.standing;
   return (
     <Card className="p-5" aria-labelledby="subjects-title">
-      <SectionTitle id="subjects-title">Subjects</SectionTitle>
+      <SectionTitle
+        id="subjects-title"
+        info="Strong is a full grade point above your own average; weak is a full grade point below. Nothing is compared to other students."
+      >
+        Subjects
+      </SectionTitle>
       <p className="mb-4 text-[13px] text-ink-2">
         {strengths.available ? (
           <>
-            Strong and weak are measured against your own average of{' '}
+            Your average:{' '}
             <strong className="tnum font-semibold text-ink">
               {strengths.meanGradePoint?.toFixed(2)}
             </strong>{' '}
-            grade points: a subject a full grade point above it is strong, a full grade point below
-            is weak. Nothing is compared to other students.
+            grade points.
           </>
         ) : (
           strengths.reason

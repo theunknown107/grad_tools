@@ -189,9 +189,7 @@ function Setup({
               <CollegeField value={college} onChange={setCollege} />
             </div>
             <p className="text-[12px] text-ink-3">
-              You can skip this. Features that read your scheme and branch — such as grading
-              imported results — stay unconfigured until you add these details, in Setup or on your
-              profile.
+              You can skip this. Grading imported results needs your scheme and branch.
             </p>
             {saveError !== null && (
               <Callout tone="warning" role="alert">

@@ -6,6 +6,7 @@
 import { AlertTriangle, CircleCheck, Info, OctagonAlert, RotateCcw, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { cn } from '../../lib/cn.js';
+import { haptic } from '../../lib/haptics.js';
 import { Button } from './button.js';
 import { Tooltip } from './tooltip.js';
 
@@ -219,6 +220,9 @@ export function toast(
     readonly action?: ToastAction;
   },
 ): void {
+  const tone = options?.tone;
+  if (tone === 'success' || tone === 'warning') haptic(tone);
+  if (tone === 'danger') haptic('error');
   window.dispatchEvent(
     new CustomEvent<ToastPayload>(TOAST_EVENT, {
       detail: {

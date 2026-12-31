@@ -26,7 +26,7 @@ export function FileDropzone({
   onFiles,
   busy = false,
   title = 'Drag a document here',
-  hint = 'A result card, a grade card, an academic calendar, a scheme or a class timetable. GradTools works out which is which, then lets you review before saving.',
+  hint = 'Result card, grade card, calendar, scheme or timetable. You review it before anything is saved.',
   disabled = false,
   compact = false,
 }: {
@@ -98,7 +98,9 @@ export function FileDropzone({
             aria-hidden="true"
             className={cn(
               'mb-4 grid size-16 place-items-center rounded-2xl transition-[transform,background-color,color] duration-200',
-              dragging ? 'scale-105 bg-accent text-on-accent' : 'gt-control text-ink-2',
+              dragging
+                ? '-translate-y-1 scale-105 bg-accent text-on-accent'
+                : 'gt-control text-ink-2',
             )}
           >
             <UploadCloud className="size-7" />

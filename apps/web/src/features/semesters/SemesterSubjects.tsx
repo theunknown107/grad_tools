@@ -87,7 +87,7 @@ export function SemesterSubjects({
           compact
           icon={<BookOpen />}
           title="No subjects for this semester yet"
-          description="Adding them here lets attendance and the timetable use the same list."
+          description="Attendance and the timetable use this list."
         />
       ) : (
         <div className="border-t border-line">

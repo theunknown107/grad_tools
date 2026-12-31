@@ -592,10 +592,8 @@ export function AccountPage() {
                   <div className="font-mono text-[12px] text-ink-3">VTU 2022 scheme catalogue</div>
                 </div>
               </div>
-              <p className="mt-4 max-w-xl text-[13px] leading-relaxed text-ink-2">
-                A personal academic workspace: results, SGPA and CGPA, attendance, the timetable and
-                the documents they come from, in one calm, local-first place. An independent student
-                project, not affiliated with VTU.
+              <p className="mt-4 max-w-xl text-[13px] text-ink-2">
+                An independent student project, not affiliated with VTU.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Badge>Catalogue: 2022 scheme</Badge>

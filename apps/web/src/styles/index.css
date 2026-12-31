@@ -641,6 +641,22 @@ html.dark[data-accent='crimson-tinted'] {
     text-rendering: optimizeLegibility;
   }
 
+  /* In-page links glide. Route changes and wheel scrolling: useSmoothScroll. */
+  html {
+    scroll-behavior: smooth;
+  }
+  html.lenis,
+  .lenis {
+    scroll-behavior: auto;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
@@ -995,6 +1011,7 @@ html.dark[data-accent='crimson-tinted'] .gt-shell {
   background-color: var(--panel);
 }
 [data-transparency='reduced'] .gt-shell {
+  background-color: var(--canvas);
   background-image: none;
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -1005,14 +1022,14 @@ html.dark[data-accent='crimson-tinted'] .gt-shell {
     backdrop-filter: none;
   }
   .gt-shell {
+    background-color: var(--canvas);
     background-image: none;
   }
 }
 
 /* ------------------------------------------------------- Liquid glass.
      Every content surface (bg-panel, bg-raised) is glass over the theme's own
-     background: a static two-glow field in the accent, painted once on the
-     shell. Settings -> Themes -> Glass picks how see-through (data-glass);
+     moving background. Settings -> Themes -> Glass picks how see-through (data-glass);
      Solid is reduced transparency, and the operating system's setting wins
      the same way. Cards, sheets, dialogs and menus blur what is behind them
      (.gt-card); smaller fills only tint, so nothing stacks blur on blur.
@@ -1043,32 +1060,8 @@ html.dark[data-accent='crimson-tinted'] .gt-shell {
     --gt-glass-blur: 0px;
   }
 }
-.gt-shell {
-  background-image:
-    radial-gradient(
-      75% 50% at 0% 0%,
-      color-mix(in oklab, var(--accent) 16%, transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      65% 45% at 100% 100%,
-      color-mix(in oklab, var(--accent) 11%, transparent),
-      transparent 72%
-    );
-}
-.dark .gt-shell {
-  background-image:
-    radial-gradient(
-      75% 50% at 0% 0%,
-      color-mix(in oklab, var(--accent) 24%, transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      65% 45% at 100% 100%,
-      color-mix(in oklab, var(--accent) 15%, transparent),
-      transparent 72%
-    );
-}
+/* The shell itself is clear: the moving environment on <body> is its ground. */
+
 /* The same material as .gt-surface (sheen, rim, edge, shadow), with the fill the
    Glass setting chooses. No blur of its own: behind a card is only the soft
    colour field, which blur cannot change, and a page can hold twenty cards. */
@@ -1327,12 +1320,12 @@ html.dark[data-accent='crimson-tinted'] .gt-shell {
  *
  * 1. THE ENVIRONMENT. The page sits on a ground gradient and two fixed
  *    pseudo-element layers of large elliptical colour fields (four fields in
- *    all) that drift, turn and breathe against each other on different periods
- *    (24 s and 30 s), so the fields cross and merge like liquid. Each theme has its
+ *    all) that drift, turn and breathe against each other on different periods,
+ *    so the fields cross and merge like liquid. Each theme has its
  *    own palette; mono is black and white (white and silver light, graphite
  *    dark), and any other accent derives the fields from the accent's hue.
  *
- *    COST CONTROL. Movement is `transform` only, on two composited layers, so
+ *    COST CONTROL. Movement is translate, rotate and scale only, on two composited layers, so
  *    it runs on the compositor with no script and no React work. It is
  *    continuous (eased, every frame); the Android app holds its window at the
  *    display's 60 Hz mode (MainActivity), so that is 60 updates a second, one
@@ -1454,20 +1447,29 @@ html.dark[data-accent='crimson-tinted'] .gt-shell {
  */
 @supports (color: oklch(from red l c h)) {
   :root:not([data-accent='mono']) {
-    --ground-a: #f7f7f8;
-    --ground-b: #eeeef0;
-    --fluid-1: oklch(from var(--accent) 0.86 0.09 h / 0.6);
-    --fluid-2: oklch(from var(--accent) 0.93 0.04 h / 0.7);
-    --fluid-3: oklch(from var(--accent) 0.8 0.11 h / 0.5);
-    --fluid-4: oklch(from var(--accent) 0.97 0.02 h / 0.8);
+    --ground-a: oklch(from var(--accent) 0.982 0.008 h);
+    --ground-b: oklch(from var(--accent) 0.95 0.022 h);
+    --fluid-1: oklch(from var(--accent) 0.85 0.105 h / 0.62);
+    --fluid-2: oklch(from var(--accent) 0.93 0.05 h / 0.8);
+    --fluid-3: oklch(from var(--accent) 0.82 0.12 h / 0.46);
+    --fluid-4: oklch(from var(--accent) 0.985 0.014 h / 0.9);
+    --glass-shadow:
+      0 1px 2px oklch(from var(--accent) 0.3 0.04 h / 0.07),
+      0 16px 36px -20px oklch(from var(--accent) 0.35 0.08 h / 0.28);
   }
   :root.dark:not([data-accent='mono']) {
-    --ground-a: #09090b;
-    --ground-b: #0f0f12;
-    --fluid-1: oklch(from var(--accent) 0.36 0.13 h / 0.55);
-    --fluid-2: oklch(from var(--accent) 0.28 0.09 h / 0.6);
-    --fluid-3: oklch(from var(--accent) 0.42 0.12 h / 0.45);
-    --fluid-4: oklch(from var(--accent) 0.22 0.06 h / 0.6);
+    --ground-a: oklch(from var(--accent) 0.135 0.014 h);
+    --ground-b: oklch(from var(--accent) 0.17 0.026 h);
+    --fluid-1: oklch(from var(--accent) 0.38 0.135 h / 0.62);
+    --fluid-2: oklch(from var(--accent) 0.28 0.095 h / 0.7);
+    --fluid-3: oklch(from var(--accent) 0.44 0.125 h / 0.42);
+    --fluid-4: oklch(from var(--accent) 0.2 0.06 h / 0.75);
+    /* Smoked glass takes the room's hue, instead of one midnight blue for all. */
+    --glass-surface: oklch(from var(--accent) 0.19 0.018 h / 0.55);
+    --glass-elevated: oklch(from var(--accent) 0.215 0.022 h / 0.84);
+    --glass-nav: oklch(from var(--accent) 0.15 0.016 h / 0.5);
+    --glass-edge: oklch(from var(--accent) 0.85 0.04 h / 0.14);
+    --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 18px 40px -20px rgb(0 0 0 / 0.75);
   }
 }
 
@@ -1483,54 +1485,80 @@ body::after {
   inset: -25%;
   z-index: -1;
   pointer-events: none;
-  will-change: transform;
+  will-change: translate, rotate, scale;
 }
+/* Each field fades through a middle stop, so it has no visible rim. */
 body::before {
   background:
-    radial-gradient(42% 30% at 26% 30%, var(--fluid-1), transparent 70%),
-    radial-gradient(36% 44% at 76% 68%, var(--fluid-2), transparent 70%);
-  /* 24 s, four 6 s segments, eased so every turn is smooth. */
-  animation: gt-flow-a 24s ease-in-out infinite alternate;
+    radial-gradient(
+      in oklab 44% 32% at 24% 28%,
+      var(--fluid-1),
+      color-mix(in oklab, var(--fluid-1) 42%, transparent) 42%,
+      transparent 74%
+    ),
+    radial-gradient(
+      in oklab 38% 46% at 78% 70%,
+      var(--fluid-2),
+      color-mix(in oklab, var(--fluid-2) 42%, transparent) 42%,
+      transparent 74%
+    );
+  animation:
+    gt-flow-drift-a 34s ease-in-out infinite alternate,
+    gt-flow-turn 96s linear infinite,
+    gt-flow-breathe 22s ease-in-out infinite alternate;
 }
 body::after {
   background:
-    radial-gradient(46% 28% at 70% 24%, var(--fluid-3), transparent 70%),
-    radial-gradient(32% 40% at 28% 80%, var(--fluid-4), transparent 70%);
-  /* 30 s, moving against the first layer so the fields cross and merge. */
-  animation: gt-flow-b 30s ease-in-out infinite alternate;
+    radial-gradient(
+      in oklab 48% 30% at 72% 24%,
+      var(--fluid-3),
+      color-mix(in oklab, var(--fluid-3) 42%, transparent) 42%,
+      transparent 74%
+    ),
+    radial-gradient(
+      in oklab 34% 42% at 28% 80%,
+      var(--fluid-4),
+      color-mix(in oklab, var(--fluid-4) 42%, transparent) 42%,
+      transparent 74%
+    );
+  animation:
+    gt-flow-drift-b 41s ease-in-out infinite alternate,
+    gt-flow-turn 130s linear infinite reverse,
+    gt-flow-breathe 29s ease-in-out infinite alternate-reverse;
 }
-@keyframes gt-flow-a {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+
+/*
+ * Drift, turn and breath are separate properties on periods that do not divide
+ * each other: the layers never stop together and the pattern does not visibly
+ * repeat. (One keyframe list for all three paused the whole room at every stop.)
+ */
+@keyframes gt-flow-drift-a {
+  from {
+    translate: -9% -7%;
   }
-  25% {
-    transform: translate3d(12%, -8%, 0) rotate(18deg) scale(1.15);
-  }
-  50% {
-    transform: translate3d(-6%, 10%, 0) rotate(-12deg) scale(0.9);
-  }
-  75% {
-    transform: translate3d(10%, 6%, 0) rotate(26deg) scale(1.12);
-  }
-  100% {
-    transform: translate3d(-10%, -6%, 0) rotate(-8deg) scale(1.04);
+  to {
+    translate: 11% 9%;
   }
 }
-@keyframes gt-flow-b {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1.06);
+@keyframes gt-flow-drift-b {
+  from {
+    translate: 12% -8%;
   }
-  25% {
-    transform: translate3d(-12%, 8%, 0) rotate(-20deg) scale(0.88);
+  to {
+    translate: -10% 10%;
   }
-  50% {
-    transform: translate3d(8%, -10%, 0) rotate(14deg) scale(1.18);
+}
+@keyframes gt-flow-turn {
+  to {
+    rotate: 360deg;
   }
-  75% {
-    transform: translate3d(-8%, -4%, 0) rotate(-24deg) scale(0.95);
+}
+@keyframes gt-flow-breathe {
+  from {
+    scale: 0.94;
   }
-  100% {
-    transform: translate3d(14%, 6%, 0) rotate(10deg) scale(1.1);
+  to {
+    scale: 1.2;
   }
 }
 @media (prefers-reduced-motion: reduce) {

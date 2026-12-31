@@ -26,7 +26,7 @@ import { subjectKey } from '../../domain/timetable/primitives.js';
 import { WEEKDAYS, type SlotKind, type TimetableSlot } from '../../domain/types.js';
 import { useProfile, useSemesters } from '../../hooks/useCollection.js';
 import { cn } from '../../lib/cn.js';
-import { successHaptic, tapHaptic } from '../../lib/haptics.js';
+
 import { newId, nowIso } from '../../lib/id.js';
 import { withChanges } from '../profile/ProfilePage.js';
 import { Recorded, ReviewCard, SaveFooter, saveFailure, type SaveState } from './ReviewCard.js';
@@ -162,7 +162,6 @@ export function TimetableReview({
 
   const confirm = async (): Promise<void> => {
     if (state === 'saving' || state === 'saved') return;
-    tapHaptic();
     setState('saving');
     setError(null);
     try {
@@ -182,7 +181,6 @@ export function TimetableReview({
         await profiles.save(withChanges(profiles.profile, { currentSemester: offered }));
       }
       setState('saved');
-      successHaptic();
       toast('Data confirmed and recorded.', {
         description: `${String(slots.length)} classes are saved on this device.`,
         tone: 'success',
@@ -310,7 +308,6 @@ export function TimetableReview({
                       <Select
                         value={value}
                         onValueChange={(next) => {
-                          tapHaptic();
                           setTyped(({ [group.label]: _dropped, ...rest }) => rest);
                           setCorrections((prev) => ({
                             ...prev,
@@ -357,10 +354,7 @@ export function TimetableReview({
           >
             <Select
               value={batch}
-              onValueChange={(value) => {
-                tapHaptic();
-                setBatch(value);
-              }}
+              onValueChange={setBatch}
               placeholder="Choose…"
               options={parsed.batches.map((value) => ({ value, label: value }))}
             />

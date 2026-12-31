@@ -225,7 +225,7 @@ describe('college review state', () => {
     render(<Harness />);
     return changes;
   }
-  const NOT_CHECKED = /not yet checked by gradtools/i;
+  const NOT_CHECKED = /not yet checked/i;
 
   it('does not present an unreviewed college as verified', async () => {
     const changes = renderCollege();

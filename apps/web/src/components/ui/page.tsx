@@ -8,6 +8,7 @@ import { ArrowLeft, User } from 'lucide-react';
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '../../lib/cn.js';
+import { InfoButton } from './info-button.js';
 
 export function PageHeader({
   eyebrow,
@@ -18,6 +19,7 @@ export function PageHeader({
 }: {
   readonly eyebrow?: ReactNode;
   readonly title: ReactNode;
+  /** A string explains the page and sits behind the info button; anything else (badges, facts) stays visible. */
   readonly description?: ReactNode;
   readonly actions?: ReactNode;
   readonly titleId?: string;
@@ -28,13 +30,18 @@ export function PageHeader({
         {eyebrow !== undefined && eyebrow !== null && eyebrow !== '' && (
           <div className="mb-2 font-mono text-[12px] text-ink-3">{eyebrow}</div>
         )}
-        <h1
-          id={titleId}
-          className="font-display text-[26px] leading-[1.1] font-semibold tracking-[-0.02em] text-ink sm:text-[30px]"
-        >
-          {title}
-        </h1>
-        {description !== undefined && (
+        <div className="flex items-center gap-1.5">
+          <h1
+            id={titleId}
+            className="font-display text-[26px] leading-[1.1] font-semibold tracking-[-0.02em] text-balance text-ink sm:text-[30px]"
+          >
+            {title}
+          </h1>
+          {typeof description === 'string' && (
+            <InfoButton label="About this page">{description}</InfoButton>
+          )}
+        </div>
+        {description !== undefined && typeof description !== 'string' && (
           <div className="mt-1.5 max-w-2xl text-sm text-ink-2">{description}</div>
         )}
       </div>
@@ -48,19 +55,31 @@ export function PageHeader({
 export function SectionTitle({
   children,
   action,
+  info,
   id,
   className,
 }: {
   readonly children: ReactNode;
+  /** An explanation, behind an info button beside the title. */
+  readonly info?: ReactNode;
   readonly action?: ReactNode;
   readonly id?: string;
   readonly className?: string;
 }) {
   return (
     <div className={cn('mb-3 flex items-center justify-between gap-3', className)}>
-      <h2 id={id} className="text-[13px] font-semibold text-ink-2">
-        {children}
-      </h2>
+      <div className="flex min-w-0 items-center gap-1">
+        <h2 id={id} className="text-[13px] font-semibold text-ink-2">
+          {children}
+        </h2>
+        {info !== undefined && (
+          <InfoButton
+            label={typeof children === 'string' ? `About ${children}` : 'More about this section'}
+          >
+            {info}
+          </InfoButton>
+        )}
+      </div>
       {action}
     </div>
   );

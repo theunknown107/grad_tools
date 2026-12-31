@@ -153,7 +153,7 @@ export function AnnouncementsPage() {
               ? `Nothing in the feed matches “${query.trim()}”.`
               : scope === 'mine'
                 ? 'Switch to All to see every notice GradTools holds.'
-                : 'Notices appear here once a source is connected or an operator adds one.'
+                : 'New notices appear here.'
           }
         />
       ) : (

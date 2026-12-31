@@ -316,7 +316,7 @@ export function TimetablePage() {
         <EmptyState
           icon={<Plus />}
           title="No classes yet"
-          description="Add your weekly classes, or import a timetable, and your week appears here day by day."
+          description="Add your classes, or import a timetable."
           actions={
             <>
               <Button variant="primary" icon={<Plus />} onClick={() => setEditing('new')}>
@@ -352,8 +352,7 @@ export function TimetablePage() {
                     .join(
                       ', ',
                     )} and ${DAY_NAME[emptyDays[emptyDays.length - 1] as Weekday]} have no classes in this record.`}{' '}
-              A day with nothing on it and a day the importer could not read look the same here —
-              check it against your printed timetable.
+              Check it against your printed timetable.
             </p>
           )}
 
@@ -630,7 +629,7 @@ function WeekTimeGrid({
               className={cn(
                 'group flex min-w-0 flex-col items-start rounded-t-md px-1 pb-2 text-left',
                 /* Continues straight into the column tint below, so "today" is a column. */
-                weekday === todayName && 'bg-sunken/60',
+                weekday === todayName && 'bg-accent/5',
               )}
             >
               <span

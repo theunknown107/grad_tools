@@ -7,6 +7,7 @@
  * not as anybody's record.
  */
 
+import { useSmoothScroll } from '../../hooks/useSmoothScroll.js';
 import {
   ArrowRight,
   Bell,
@@ -34,22 +35,22 @@ const CAPABILITIES: readonly { icon: LucideIcon; title: string; body: string }[]
   {
     icon: ClipboardList,
     title: 'Results you can read',
-    body: 'Internal, external and total against the three passing heads of the regulation — and the reason whenever a figure is unavailable.',
+    body: 'Internal, external and total, checked against each passing mark.',
   },
   {
     icon: Calculator,
     title: 'SGPA & CGPA that show their working',
-    body: 'Credit-weighted exactly as VTU defines it. Every figure opens to its formula, inputs and clause.',
+    body: 'Every figure opens to its formula and clause.',
   },
   {
     icon: CalendarCheck2,
     title: 'Attendance, per course',
-    body: 'How many classes you can still miss before the 85% requirement bites, and when a subject has already slipped.',
+    body: 'How many classes you can still miss before 85%.',
   },
   {
     icon: CalendarDays,
     title: 'Timetable and exam dates',
-    body: 'Your week, today’s classes, and the examination papers that apply to you — marked as they happen.',
+    body: 'Your week, today’s classes and your exam papers.',
   },
   {
     icon: FilePlus2,
@@ -59,7 +60,7 @@ const CAPABILITIES: readonly { icon: LucideIcon; title: string; body: string }[]
   {
     icon: Megaphone,
     title: 'Notices with provenance',
-    body: 'Every announcement carries its publisher and where it came from. Nothing is invented to fill a quiet week.',
+    body: 'Every notice names its publisher and source.',
   },
 ];
 
@@ -107,6 +108,7 @@ const SEMESTERS = [
 ] as const;
 
 export function LandingPage() {
+  useSmoothScroll();
   useEffect(() => {
     document.title = 'GradTools — your VTU degree, worked to the clause';
     return () => {
@@ -238,10 +240,7 @@ export function LandingPage() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 text-[12px] text-ink-3">
-                Three heads, three thresholds — not one pass mark applied to everything. A course
-                assessed on internals alone has no SEE to fall short of.
-              </p>
+              <p className="mt-3 text-[12px] text-ink-3">Each part has its own pass mark.</p>
             </Card>
           </section>
 
@@ -254,10 +253,6 @@ export function LandingPage() {
               >
                 Everything a semester actually asks of you
               </h2>
-              <p className="mt-2 text-sm text-ink-2">
-                No dashboards for their own sake. Each of these exists because a student has to do
-                it anyway.
-              </p>
             </div>
             {/* A ledger, not a card grid: each line a hairline, an icon in one column, the title on one line. */}
             <ul className="mt-8 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
@@ -286,10 +281,7 @@ export function LandingPage() {
               >
                 Where you are, at a glance
               </h2>
-              <p className="mt-2 text-sm text-ink-2">
-                Eight semesters, each with its own state. GradTools never guesses one — a semester
-                with no data says so.
-              </p>
+              <p className="mt-2 text-sm text-ink-2">Eight semesters, each with its own state.</p>
               <Card className="mt-6 p-5" aria-label="Worked example: attendance">
                 <div className="flex items-center justify-between gap-2 text-[13px]">
                   <span className="font-medium">Attendance, worked example</span>
@@ -333,8 +325,7 @@ export function LandingPage() {
                   Start in a minute, keep it on your device
                 </h2>
                 <p className="mt-2 text-sm text-ink-2">
-                  No account, no setup. Add a result and GradTools does the arithmetic — and shows
-                  you the clause behind it.
+                  Add a result and see your SGPA straight away.
                   {accountsEnabled() && ' Sign in only if you want your records on another device.'}
                 </p>
               </div>

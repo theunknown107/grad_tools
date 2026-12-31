@@ -105,11 +105,20 @@ export function LocalBackupCard({
 
   return (
     <Card className="p-6">
-      <SectionTitle>Backup on this device</SectionTitle>
+      <SectionTitle
+        info={
+          <>
+            Saves what GradTools holds on this device as a file you keep, including per-class
+            attendance and date-specific timetable changes
+            {accountsEnabled() && ', which do not sync'}. Restoring fills an empty GradTools and
+            never overwrites records already here.
+          </>
+        }
+      >
+        Backup on this device
+      </SectionTitle>
       <p className="text-[13px] text-ink-2">
-        Saves what GradTools holds on this device as a file you keep, including per-class attendance
-        and date-specific timetable changes{accountsEnabled() && ', which do not sync'}. The file is
-        not encrypted: anyone who has it can read your records.
+        The file is not encrypted: anyone who has it can read your records.
       </p>
       {scope !== null && (
         <p className="mt-2 text-[12px] text-ink-3">
@@ -140,9 +149,7 @@ export function LocalBackupCard({
           }}
         />
       </div>
-      <p className="mt-3 text-[12px] text-ink-3">
-        Restoring fills an empty GradTools and never overwrites records already here.
-      </p>
+
       {error !== null && (
         <Callout tone="warning" role="alert" className="mt-4">
           {error}

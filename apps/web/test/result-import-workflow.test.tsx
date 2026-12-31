@@ -191,11 +191,11 @@ function setCard(semester: number, rows: readonly string[] = ROWS) {
 async function openRow(user: ReturnType<typeof userEvent.setup>, index = 0) {
   /* The document is still being read when this is called; wait for the row. */
   await waitFor(() => {
-    expect(document.querySelectorAll('button[aria-expanded="false"]').length).toBeGreaterThan(
+    expect(document.querySelectorAll('li button[aria-expanded="false"]').length).toBeGreaterThan(
       index,
     );
   });
-  const toggle = document.querySelectorAll('button[aria-expanded="false"]')[index];
+  const toggle = document.querySelectorAll('li button[aria-expanded="false"]')[index];
   await user.click(toggle as HTMLElement);
 }
 

@@ -487,7 +487,7 @@ describe('the account screen', () => {
 
   it('links to Authentication Diagnostics only in a diagnostic build', async () => {
     renderAuth(<AccountPage />, fakeAdapter(identity));
-    await screen.findByText(/manage your academic configuration/i);
+    await screen.findByRole('heading', { name: 'Settings' });
     expect(screen.queryByRole('link', { name: 'Authentication Diagnostics' })).toBeNull();
     cleanup();
 
@@ -594,14 +594,14 @@ describe('the account screen', () => {
 
   it('does not offer sign-in when no provider is configured', async () => {
     renderAuth(<AccountPage />, null);
-    await screen.findByText(/manage your academic configuration/i);
+    await screen.findByRole('heading', { name: 'Settings' });
     expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Create account' })).toBeNull();
   });
 
   it('does not show the sign-in prompt to an already signed-in student', async () => {
     renderAuth(<AccountPage />, fakeAdapter(identity));
-    await screen.findByText(/manage your academic configuration/i);
+    await screen.findByRole('heading', { name: 'Settings' });
     expect(screen.queryByRole('link', { name: 'Create account' })).toBeNull();
   });
 });

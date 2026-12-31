@@ -14,6 +14,7 @@ import * as RadioGroup from '@radix-ui/react-radio-group';
 import { useState } from 'react';
 import { useTheme } from '../../hooks/useTheme.js';
 import { cn } from '../../lib/cn.js';
+import { haptic, hapticsEnabled, hapticsSupported, setHapticsEnabled } from '../../lib/haptics.js';
 import {
   ACCENTS,
   ACCENT_GROUPS,
@@ -58,6 +59,7 @@ const THEME_OPTIONS: readonly {
 ];
 
 export function AppearanceSettings() {
+  const [haptics, setHaptics] = useState(hapticsEnabled);
   const { preference, resolved, setAppearance, setAccent, setDensity, setReducedMotion, setGlass } =
     useTheme();
 
@@ -229,6 +231,22 @@ export function AppearanceSettings() {
               onCheckedChange={setReducedMotion}
             />
           </div>
+          {hapticsSupported() && (
+            <div className="flex items-center justify-between gap-4 border-t border-line pt-4">
+              <label htmlFor="haptics" className="text-[13px] font-medium">
+                Vibrate on tap
+              </label>
+              <Switch
+                id="haptics"
+                checked={haptics}
+                onCheckedChange={(on) => {
+                  setHapticsEnabled(on);
+                  setHaptics(on);
+                  haptic('success');
+                }}
+              />
+            </div>
+          )}
         </div>
       </Card>
 

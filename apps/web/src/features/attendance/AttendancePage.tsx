@@ -15,6 +15,7 @@
  * and a trend line through numbers it does not have would be invented.
  */
 
+import { InfoButton } from '../../components/ui/info-button.js';
 import { SchemeNotice, useSchemeRules } from '../../hooks/useSchemeRules.js';
 import {
   calculateAttendance,
@@ -113,13 +114,13 @@ function standingOf(record: AttendanceRecord) {
  */
 function TargetPicker({ value }: { readonly value: number }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <span className="text-label font-medium text-ink" aria-hidden="true">
+    <div className="flex items-center gap-x-2 sm:gap-x-3">
+      <span className="shrink-0 text-label font-medium text-ink" aria-hidden="true">
         Personal target
       </span>
       <Select
         aria-label="Personal target"
-        aria-describedby="attendance-target-note"
+
         value={String(value)}
         onValueChange={(next) => setPersonalTarget(Number(next))}
         options={PERSONAL_TARGET_OPTIONS.map((percent) => ({
@@ -129,11 +130,11 @@ function TargetPicker({ value }: { readonly value: number }) {
               ? `${String(percent)}% (the VTU requirement)`
               : `${String(percent)}% per course`,
         }))}
-        className="w-auto min-w-44"
+        className="w-auto min-w-0 sm:min-w-44"
       />
-      <p id="attendance-target-note" className="basis-full text-caption text-ink-2">
+      <InfoButton label="About the personal target">
         Your own goal. Every verdict on this page uses VTU&rsquo;s rule, whatever you pick here.
-      </p>
+      </InfoButton>
     </div>
   );
 }
@@ -276,7 +277,7 @@ function AttendanceBody() {
         <EmptyState
           icon={<CalendarCheck2 />}
           title="No courses tracked yet"
-          description="Add the courses you are taking this semester, or import your timetable, and GradTools will show where each course stands against the requirement."
+          description="Add a course, or import your timetable."
           actions={
             <Button variant="primary" icon={<Plus />} onClick={() => setAdding(true)}>
               Add a course
@@ -301,6 +302,11 @@ function AttendanceBody() {
                     ? `${formatCount(belowCount, 'course')} below ${String(rules().attendanceRequiredPct)}%`
                     : `All ${formatCount(judged, 'course')} at ${String(rules().attendanceRequiredPct)}% or above`}
             </h2>
+            {anyDx && (
+              <p className="mt-1 text-[13px] text-ink-2">
+                Below {rules().attendanceDxFloorPct}% you cannot sit that course&rsquo;s exam.
+              </p>
+            )}
             {anyDx && belowCount > 0 && (
               <p className="mt-1 text-[13px] text-warning">
                 {formatCount(belowCount, 'more course')} below {rules().attendanceRequiredPct}%
@@ -409,7 +415,7 @@ function AttendanceBody() {
                       compact
                       icon={<CalendarCheck2 />}
                       title="No courses tracked yet"
-                      description="Mark a class on Today, or add a course with the totals so far."
+                      description="Mark a class, or add a course."
                     />
                   </div>
                 ) : (
@@ -434,12 +440,13 @@ function AttendanceBody() {
                 )}
                 {(belowCount > 0 || anyDx) && (
                   <p className="border-t border-line px-5 py-4 text-caption leading-relaxed text-ink-2">
-                    Below {rules().attendanceRequiredPct}% a course does not meet the requirement. A
-                    shortage of up to {rules().attendanceCondonablePct} points may be condoned by
-                    the Vice Chancellor on the Principal&rsquo;s recommendation with supporting
-                    documents. This is discretionary, not automatic. Below{' '}
-                    {rules().attendanceDxFloorPct}% a course is marked DX and you are not permitted
-                    to sit its Semester End Examination (clause 22OB 3.7(5)).
+                    Below {rules().attendanceRequiredPct}%: requirement not met. Below{' '}
+                    {rules().attendanceDxFloorPct}%: DX, and you cannot sit its exam (22OB 3.7).
+                    <InfoButton label="Can a shortage be condoned?">
+                      A shortage of up to {rules().attendanceCondonablePct} points may be condoned
+                      by the Vice Chancellor on the Principal&rsquo;s recommendation with supporting
+                      documents. This is discretionary, not automatic.
+                    </InfoButton>
                   </p>
                 )}
               </Card>
@@ -496,9 +503,11 @@ function Standing({
   return (
     <div className="px-1">
       <p className="text-[13px] leading-relaxed text-ink-2">
-        {pooled.attended} of {pooled.conducted} classes attended across every course. The
-        requirement applies per course (22OB 3.7), so the register above is what decides whether you
-        can sit each exam.
+        {pooled.attended} of {pooled.conducted} classes attended across every course.
+        <InfoButton label="Does this total decide my exams?">
+          No. The requirement applies per course (22OB 3.7), so the register above is what decides
+          whether you can sit each exam.
+        </InfoButton>
       </p>
       <ExplanationDisclosure explanation={overall.explanation} className="mt-2" />
     </div>
@@ -747,10 +756,7 @@ function AddCourseDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        title="Add a course"
-        description="Enter the counts so far. You can mark each class as it happens after this."
-      >
+      <DialogContent title="Add a course" description="Enter the counts so far.">
         <DialogBody>
           <form
             onSubmit={(event) => {

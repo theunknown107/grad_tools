@@ -212,7 +212,7 @@ export function CollegeField({
     chosen?.reviewed === true
       ? "Verified by GradTools against VTU's affiliated-institute list."
       : chosen !== undefined || colleges.items.some((c) => !c.reviewed)
-        ? "Transcribed from VTU's affiliated-institute list; not yet checked by GradTools."
+        ? "Copied from VTU's list, not yet checked."
         : 'From the list of VTU-affiliated colleges.';
 
   return (

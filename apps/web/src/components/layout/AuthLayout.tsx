@@ -9,10 +9,12 @@
  */
 
 import type { ReactNode } from 'react';
+import { useSmoothScroll } from '../../hooks/useSmoothScroll.js';
 import { Toaster } from '../ui/feedback.js';
 import { TooltipProvider } from '../ui/tooltip.js';
 
 export function AuthLayout({ children }: { readonly children: ReactNode }) {
+  useSmoothScroll();
   return (
     <TooltipProvider>
       <div className="flex min-h-dvh items-start justify-center px-4 py-8 text-ink sm:items-center">

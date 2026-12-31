@@ -264,8 +264,8 @@ describe('subject insights', () => {
     });
     renderWith(<SemestersPage />, { repositories: bundle });
 
-    expect(await screen.findByText(/measured against your own average/)).toBeTruthy();
-    expect(screen.getByText(/full grade point above it is strong/)).toBeTruthy();
+    await userEvent.click(await screen.findByRole('button', { name: 'About Subjects' }));
+    expect(await screen.findByText(/full grade point above your own average/)).toBeTruthy();
     expect(screen.getAllByText('Strong').length).toBe(2);
     expect(screen.getAllByText('Weak').length).toBe(2);
   });

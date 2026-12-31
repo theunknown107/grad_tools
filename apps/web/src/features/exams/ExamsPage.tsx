@@ -99,7 +99,7 @@ export function ExamsPage() {
         <EmptyState
           icon={<CalendarClock />}
           title="No exam time table added yet"
-          description="Add the examination time table your university published and the papers that apply to you appear here. GradTools is not permitted to download it for you, so it has to come from a copy you already hold."
+          description="Add the exam time table your university published."
           actions={
             <Button asChild variant="primary">
               <Link to="/import">Add a document</Link>
@@ -256,8 +256,8 @@ export function ExamsPage() {
             ))}
           </CardRows>
           <p className="flex items-center gap-2 border-t border-line px-5 py-3 text-[12px] text-ink-3">
-            <Info className="size-3.5 shrink-0" aria-hidden="true" /> You added these. GradTools
-            does not download examination time tables, so nothing here updates on its own.
+            <Info className="size-3.5 shrink-0" aria-hidden="true" /> Added by you. These do not
+            update on their own.
           </p>
         </Card>
       )}

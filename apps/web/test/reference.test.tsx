@@ -264,7 +264,6 @@ describe('profile reference data', () => {
     );
     renderWith(<AccountPage />, { route: ACADEMIC });
     expect(await screen.findByText(/no verified subjects/i)).toBeTruthy();
-    expect(screen.getByText(/only publishes subject data it has verified/i)).toBeTruthy();
   });
 });
 

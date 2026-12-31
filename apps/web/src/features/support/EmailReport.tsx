@@ -55,9 +55,8 @@ export function EmailReport({
     <Card className="p-6">
       <SectionTitle>Report a problem</SectionTitle>
       <p className="max-w-xl text-[13px] text-ink-2">
-        Tell us by email what went wrong and on which page. The button opens your own email app with
-        a draft containing the GradTools version and your type of browser and system. Nothing is
-        sent until you send it, and we will see your email address.
+        Opens a draft in your email app with the GradTools version and your type of browser and
+        system. Nothing is sent until you send it, and we will see your email address.
       </p>
       <Callout tone="warning" className="mt-4" title="Leave out private details">
         Do not email passwords, your USN, marksheets or academic records that show who you are. If

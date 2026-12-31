@@ -20,6 +20,7 @@ import { CATEGORY_LABEL } from '../../features/announcements/AnnouncementCard.js
 import { onNoticeTapped, postNewNotices } from '../../lib/system-notifications.js';
 import { useAnnouncements, useNotifications } from '../../hooks/useAnnouncements.js';
 import { useProfile } from '../../hooks/useCollection.js';
+import { useSmoothScroll } from '../../hooks/useSmoothScroll.js';
 import { useTheme } from '../../hooks/useTheme.js';
 import { cn } from '../../lib/cn.js';
 import { APPEARANCES } from '../../lib/theme.js';
@@ -74,6 +75,7 @@ function Shell({
 }) {
   const location = useLocation();
   const mainRef = useRef<HTMLElement>(null);
+  const smooth = useSmoothScroll(mainRef);
   const firstRender = useRef(true);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -134,11 +136,13 @@ function Shell({
       firstRender.current = false;
       return;
     }
+    /* Stops a glide still running, so it cannot pull the new page down. */
+    smooth.current?.scrollTo(0, { immediate: true, force: true });
     mainRef.current?.scrollTo?.({ top: 0 });
     mainRef.current?.focus({ preventScroll: true });
     setMoreOpen(false);
     setMarkOpen(false);
-  }, [location.pathname]);
+  }, [location.pathname, smooth]);
 
   const toggleCollapsed = (): void => {
     setCollapsed((value) => {
@@ -152,7 +156,7 @@ function Shell({
   };
 
   return (
-    <div className="gt-shell flex h-full bg-canvas pr-[var(--gt-safe-right)] pl-[var(--gt-safe-left)] text-ink">
+    <div className="gt-shell flex h-full pr-[var(--gt-safe-right)] pl-[var(--gt-safe-left)] text-ink">
       <a
         href="#gt-main"
         className="sr-only z-[100] rounded-lg bg-raised px-3 py-2 text-sm font-medium shadow-e2 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
