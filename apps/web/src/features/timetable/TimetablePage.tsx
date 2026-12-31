@@ -664,7 +664,7 @@ function WeekTimeGrid({
         {todayColumn >= 0 && (
           <div
             aria-hidden="true"
-            className="pointer-events-none bg-sunken/60"
+            className="pointer-events-none bg-accent/5"
             style={{ gridColumn: String(todayColumn + 2), gridRow: `1 / ${String(rows + 1)}` }}
           />
         )}
