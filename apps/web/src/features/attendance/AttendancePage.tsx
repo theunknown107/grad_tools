@@ -114,13 +114,15 @@ function standingOf(record: AttendanceRecord) {
  */
 function TargetPicker({ value }: { readonly value: number }) {
   return (
-    <div className="flex items-center gap-x-2 sm:gap-x-3">
-      <span className="shrink-0 text-label font-medium text-ink" aria-hidden="true">
+    <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1.5 sm:w-auto sm:flex-nowrap sm:gap-x-3">
+      <span
+        className="w-full shrink-0 text-label font-medium text-ink sm:w-auto"
+        aria-hidden="true"
+      >
         Personal target
       </span>
       <Select
         aria-label="Personal target"
-
         value={String(value)}
         onValueChange={(next) => setPersonalTarget(Number(next))}
         options={PERSONAL_TARGET_OPTIONS.map((percent) => ({
@@ -130,7 +132,7 @@ function TargetPicker({ value }: { readonly value: number }) {
               ? `${String(percent)}% (the VTU requirement)`
               : `${String(percent)}% per course`,
         }))}
-        className="w-auto min-w-0 sm:min-w-44"
+        className="w-auto min-w-0 flex-1 sm:min-w-44 sm:flex-none"
       />
       <InfoButton label="About the personal target">
         Your own goal. Every verdict on this page uses VTU&rsquo;s rule, whatever you pick here.
