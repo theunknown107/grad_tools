@@ -953,9 +953,10 @@ describe('cell shapes a word-processed grid produces', () => {
 
   it('does not strip a batch as though it were a component marker', () => {
     // The component set is closed — T, P, L, TH, PR — precisely so that `-B2`
-    // is never mistaken for one and a whole class put in the wrong half.
+    // is never mistaken for one and a whole class put in the wrong half. It is
+    // a batch, and the class is that batch's alone.
     const parsed = parseTimetable(page(dayRow('MONDAY', 660, ['ETC-B2'])));
-    expect(parsed.classes[0]?.initials).not.toBe('ETC');
+    expect([parsed.classes[0]?.initials, parsed.classes[0]?.batch]).toEqual(['ETC', 'B2']);
   });
 
   it('drops a single letter, which is never a subject', () => {

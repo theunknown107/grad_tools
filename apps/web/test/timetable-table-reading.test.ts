@@ -110,6 +110,24 @@ describe('a block printed across the line between two hours', () => {
     expect(parsed.warnings.join(' ')).toContain('Mon 16:05');
   });
 
+  it('starts in the earlier hour when two printed lines are both centred on the line', () => {
+    // A two-hour lab: the subject and its room, each centred on the merged cell.
+    const parsed = read(
+      day('MONDAY', at('ABL-B2', 384, 660, 56, 10), at('TAPI', 396, 640, 32, 10)),
+      day('TUESDAY', at('MAT', 145, 600, 30, 10)),
+    );
+    expect(parsed.classes[0]).toMatchObject({ start: '15:10', end: '17:00', room: 'TAPI' });
+    expect(flagged(parsed)).toEqual([]);
+  });
+
+  it('does not move two lines that stand right of the line', () => {
+    const parsed = read(
+      day('MONDAY', at('ABL-B2', 408, 660, 56, 10), at('TAPI', 420, 640, 32, 10)),
+      day('TUESDAY', at('MAT', 145, 600, 30, 10)),
+    );
+    expect(parsed.classes[0]).toMatchObject({ start: '16:05', end: '17:00' });
+  });
+
   it('flags both halves of words set a space apart across the line', () => {
     const parsed = read(
       day('MONDAY', at('Mini', 370, 660, 36, 10), at('project', 412, 660, 56, 10)),
@@ -233,5 +251,33 @@ describe('one block read as two across the line between two hours', () => {
     );
     expect(hours(parsed)[0]).toEqual(['Placement & Training', null, '15:10', '17:00']);
     expect(parsed.classes).toHaveLength(2);
+  });
+});
+
+describe('one batch alone in an hour, with its room named by a word', () => {
+  const labs = [
+    [at('BQASL502', 80, 400, 70, 10), ...words('Computer Networks Lab', 180, 400)],
+    [at('BQAS501', 80, 380, 70, 10), ...words('Computer Networks', 180, 380)],
+  ].flat();
+  const parsed = () =>
+    read(
+      /* The room on the next line, as a PDF gives it, and beside it, as a picture can. */
+      day('MONDAY', at('CNL-B1', 345, 660, 36, 10), at('TAPI', 350, 649, 24, 10)),
+      day('TUESDAY', at('CNL-B2', 325, 600, 36, 10), at('TAPI', 367, 600, 24, 10)),
+      labs,
+    );
+
+  it('is a lab batch of the subject, and the word after it is its room', () => {
+    const result = parsed();
+    expect(result.classes.map((c) => [c.day, c.initials, c.batch, c.subjectCode, c.room])).toEqual([
+      ['Mon', 'CNL', 'B1', 'BQASL502', 'TAPI'],
+      ['Tue', 'CNL', 'B2', 'BQASL502', 'TAPI'],
+    ]);
+    expect(result.batches).toEqual(['B1', 'B2']);
+  });
+
+  it('does not take a numbered room for a batch', () => {
+    const one = read(day('MONDAY', at('LAB1', 345, 660, 36, 10)));
+    expect(one.batches).toEqual([]);
   });
 });

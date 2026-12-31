@@ -368,6 +368,12 @@ const COMPONENT_SUFFIX = /^([A-Z]{2,6})-(T|P|L|TH|PR)$/i;
 /** `MAT LAB(E1+E2)` — one lab, for the batches named. */
 const LAB_CELL = /^([A-Z]{2,6})\s*LAB\s*\(([^)]*)\)$/i;
 
+/**
+ * `CNL-B1` — one batch alone in its hour. The hyphen or space is required:
+ * without it a numbered room, `LAB1`, would read as batch B1 of "LA".
+ */
+const BATCH_CELL = /^([A-Z]{2,6})(?:\s*-\s*|\s+)([BE]\d)$/i;
+
 /* -------------------------------------------------------------------------- */
 /* The document's own vocabulary                                              */
 /* -------------------------------------------------------------------------- */
@@ -1847,14 +1853,26 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
        * late. A cell starts in the earlier column when its top line reaches at
        * least a third of the way into it: a genuine span does, and a label that
        * merely overflows a narrow column by a few letters does not.
+       *
+       * A short label centred on the line reaches only half its own width, which
+       * can be under a third of the column. Two printed lines both centred on
+       * that line (a subject and its room) are a merged cell too.
        */
       const line = edges(items);
+      const centredLines = (rule: number, width: number) =>
+        rowsOf(items, tolerance).filter((printed) => {
+          const left = Math.min(...printed.map((item) => item.x));
+          const right = Math.max(...printed.map((item) => item.x + item.width));
+          const off = Math.abs((left + right) / 2 - rule);
+          return left < rule && right > rule && off <= Math.min((right - left) / 8, width / 10);
+        }).length;
       let first = column;
       while (first > 0) {
         const previous = bounded[first - 1];
         const current = bounded[first];
         if (previous === undefined || current === undefined) break;
-        if (current.left - line.left < (previous.right - previous.left) / 3) break;
+        const width = previous.right - previous.left;
+        if (current.left - line.left < width / 3 && centredLines(current.left, width) < 2) break;
         first -= 1;
       }
 
@@ -1943,6 +1961,7 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
       const isCellShape = (candidate: string) =>
         candidate === candidate.toUpperCase() &&
         (SPLIT_CELL.test(candidate) ||
+          BATCH_CELL.test(candidate) ||
           LAB_CELL.test(candidate) ||
           /^[A-Z]{2,6}$/.test(candidate) ||
           COMPONENT_SUFFIX.test(candidate));
@@ -1974,6 +1993,12 @@ export function parseTimetable(placed: readonly PlacedLike[]): ParsedTimetable {
         const rooms = printedRoom === null ? [] : printedRoom.split(/\s+/).filter(Boolean);
         push(split[1] as string, split[2] as string, rooms[0] ?? null);
         push(split[3] as string, split[4] as string, rooms[1] ?? rooms[0] ?? null);
+        continue;
+      }
+
+      const one = BATCH_CELL.exec(head);
+      if (one !== null) {
+        push(one[1] as string, one[2] as string, printedRoom);
         continue;
       }
 
