@@ -53,6 +53,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Haptics: the WebView ignores navigator.vibrate() without it. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!--
       @capacitor/local-notifications declares SCHEDULE_EXACT_ALARM, which it uses
