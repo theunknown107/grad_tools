@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Download, Upload } from 'lucide-react';
 import { Button } from '../../components/ui/button.js';
 import { accountsEnabled } from '../../lib/accounts.js';
+import { saveBackupFile } from '../../lib/backup-file.js';
 import { Card } from '../../components/ui/card.js';
 import { ConfirmDialog } from '../../components/ui/dialog.js';
 import { Callout, toast } from '../../components/ui/feedback.js';
@@ -20,7 +21,6 @@ import { SectionTitle } from '../../components/ui/page.js';
 import {
   BACKUP_COLLECTION_LABEL,
   BackupError,
-  buildBackup,
   parseBackup,
   restoreBackup,
   summarizeBackup,
@@ -40,16 +40,6 @@ const PERSISTENCE_COPY: Readonly<Record<StoragePersistence, string>> = {
     'This browser may clear GradTools’ data when space runs low, or after a long gap between visits. Keep a backup file.',
   unknown: 'This browser does not say whether it keeps GradTools’ data. Keep a backup file.',
 };
-
-function download(backup: LocalBackup): void {
-  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = `gradtools-backup-${backup.exportedAt.slice(0, 10)}.json`;
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
 
 export function LocalBackupCard({
   onRestored = () => window.location.reload(),
@@ -81,10 +71,14 @@ export function LocalBackupCard({
     setSaving(true);
     setError(null);
     try {
-      download(await buildBackup(scope));
+      await saveBackupFile(scope);
       toast('Backup file saved', { tone: 'success' });
-    } catch {
-      setError('Could not build the backup file. Try again.');
+    } catch (failure) {
+      setError(
+        failure instanceof BackupError
+          ? failure.message
+          : 'Could not build the backup file. Try again.',
+      );
     } finally {
       setSaving(false);
     }

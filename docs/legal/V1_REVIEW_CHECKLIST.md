@@ -8,7 +8,7 @@ This covers the account-free V1 only. The account-based drafts for V2 are kept s
 | V1 document | Version | Source |
 | --- | --- | --- |
 | Terms of Use | v1-account-free-draft.1 | [legal-v1.ts](../../packages/shared-types/src/legal-v1.ts), `V1_TERMS` |
-| Privacy Policy | v1-account-free-draft.1 | same file, `V1_PRIVACY_POLICY` |
+| Privacy Policy | v1-account-free-draft.2 | same file, `V1_PRIVACY_POLICY` |
 
 The questions below are for a qualified lawyer in India. Nothing here is a legal conclusion. The
 official Act and Rules could not be opened while preparing this, so their content comes from
@@ -23,7 +23,9 @@ Do not guess any of these. Each one shows as a bracketed blank in the documents.
 - [ ] Postal address, if one is required (`POSTAL_ADDRESS`)
 - [ ] Contact address for legal and privacy requests (`CONTACT_ADDRESS`)
 - [x] Dedicated GradTools support mailbox (`SUPPORT_EMAIL`): support.gradtools@gmail.com
-- [ ] The mailbox provider, and who can read the mailbox
+- [x] The mailbox provider: Google (Gmail)
+- [ ] Who can read the mailbox
+- [ ] Where the Android app will be downloaded from
 - [ ] The operator's own age, if under 18
 
 ## 2. Students under 18
@@ -90,8 +92,9 @@ Many first-year students may be 17. V1 does not ask for age.
 - [ ] Every bracketed blank in `legal-v1.ts` and the four constants in `terms.ts` is filled
 - [ ] The network audit still passes on the build to be released
       ([V1_NETWORK_AUDIT.md](V1_NETWORK_AUDIT.md))
-- [ ] The Android app is audited and covered by the text, if it is released. These drafts cover the
-      website only
+- [ ] The Android app is audited, if it is released. The Privacy Policy describes it (section 10) from
+      the code; no network audit has run on a phone. The Terms still describe the website only
+- [ ] The Android app can save a backup file, or the policy still says that it cannot
 - [ ] A test email to the support address arrives
 - [ ] `version` loses `-draft` and `effectiveDate` is set, with the lawyer's sign-off recorded below
 - [ ] Decide whether students must accept the V1 Terms or only be shown them. Today the draft is shown once

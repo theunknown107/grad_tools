@@ -124,6 +124,15 @@ export function saveNativeTheme(value: string): void {
   })();
 }
 
+/**
+ * Forgets the app's own copy of the theme: an empty value reads as "none saved".
+ * Throws when it could not, unlike `saveNativeTheme`. A no-op on the web.
+ */
+export async function clearNativeTheme(): Promise<void> {
+  if (!isNativeApp()) return;
+  await (await plugin()).native.saveTheme({ value: '' });
+}
+
 /** Writes the screen's corner radii (CSS px) to the root, for styles/index.css. */
 export function applyCorners(root: HTMLElement, corners: { top: number; bottom: number }): void {
   root.style.setProperty('--gt-corner-top', `${String(corners.top)}px`);

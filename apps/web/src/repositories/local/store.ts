@@ -240,6 +240,34 @@ export async function writeScopeAtomically(
   });
 }
 
+/**
+ * Every localStorage entry this app makes: its own keys, and the session entries
+ * of the two sign-in providers, which a build with accounts can have left here.
+ */
+const OWN_LOCAL_KEY = /^(gradtools:|sb-.+-auth-token|__clerk)/;
+
+/** Set for a moment after a wipe, so other open tabs hear of it (main.tsx). */
+export const DEVICE_WIPED_KEY = 'gradtools:wiped';
+
+/**
+ * Removes everything this app keeps in this browser, for every scope, and nothing
+ * else. Throws if the records could not be removed; they go in one transaction, so
+ * then all of them are still there. Called only after the student confirmed it.
+ */
+export async function deleteAllDeviceData(): Promise<void> {
+  const store = createStore('keyval-store', 'keyval');
+  await store('readwrite', (objects) => {
+    objects.delete(IDBKeyRange.bound('gradtools:', 'gradtools:\uffff'));
+    return promisifyRequest(objects.transaction);
+  });
+  for (const key of Object.keys(window.localStorage)) {
+    if (OWN_LOCAL_KEY.test(key)) window.localStorage.removeItem(key);
+  }
+  /* A tab left open still holds the old records and would write them back. */
+  window.localStorage.setItem(DEVICE_WIPED_KEY, '1');
+  window.localStorage.removeItem(DEVICE_WIPED_KEY);
+}
+
 /** True when a scope holds anything at all. Drives the first-sync offer. */
 export async function scopeHasData(scope: AccountScope): Promise<boolean> {
   try {

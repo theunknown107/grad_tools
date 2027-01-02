@@ -44,6 +44,7 @@ import { useAuth } from './AuthContext.js';
 import { DivergenceCard } from './DivergenceCard.js';
 import { LegacyDataOffer } from './LegacyDataOffer.js';
 import { accountsEnabled } from '../../lib/accounts.js';
+import { DeleteDeviceDataCard } from './DeleteDeviceDataCard.js';
 import { LocalBackupCard } from './LocalBackupCard.js';
 import { useSync } from './useSync.js';
 
@@ -580,6 +581,7 @@ export function AccountPage() {
                   </p>
                 </Card>
               )}
+              {!accountsEnabled() && <DeleteDeviceDataCard />}
             </>
           )}
 

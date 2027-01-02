@@ -11,6 +11,7 @@ import { ClerkAuth } from './features/auth/ClerkAuth.js';
 import { clerkPublishableKey } from './repositories/cloud/clerk.js';
 import { ThemeProvider } from './hooks/useTheme.js';
 import { installHaptics } from './lib/haptics.js';
+import { DEVICE_WIPED_KEY } from './repositories/local/store.js';
 import { mirrorAriaHiddenAsInert } from './lib/inert-hidden.js';
 import './styles/index.css';
 
@@ -19,6 +20,11 @@ if (!container) throw new Error('Root element #root is missing from index.html')
 
 mirrorAriaHiddenAsInert();
 installHaptics();
+
+/* "Delete all my data" in another tab: start again, so this one cannot write its copy back. */
+window.addEventListener('storage', (event) => {
+  if (event.key === DEVICE_WIPED_KEY && event.newValue !== null) window.location.replace('/');
+});
 
 /*
  * The fluid background comes back where it left off, not jumped ahead by the

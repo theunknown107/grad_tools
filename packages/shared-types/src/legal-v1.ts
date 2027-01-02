@@ -105,11 +105,11 @@ export const V1_TERMS: Terms = {
 };
 
 export const V1_PRIVACY_POLICY: Terms = {
-  version: 'v1-account-free-draft.1',
+  version: 'v1-account-free-draft.2',
   effectiveDate: null,
   title: 'GradTools Privacy Policy',
   intro:
-    'This policy covers the first version of the GradTools website, which has no accounts, no cloud sync and no AI features. In short: the app does not send your academic records to us. The company that hosts the site receives ordinary connection data, and we receive what you choose to email us.',
+    'This policy covers the first version of GradTools, as a website and as an Android app. It has no accounts, no cloud sync and no AI features. In short: GradTools does not send your academic records to us. The company that hosts the website receives ordinary connection data, and we receive what you choose to email us.',
   sections: [
     {
       n: 1,
@@ -123,10 +123,10 @@ export const V1_PRIVACY_POLICY: Terms = {
       n: 2,
       heading: 'What is kept on your device',
       body: [
-        'Your browser stores what you enter or import and save: profile details such as name, USN, college, branch and semester, results and marks, attendance, timetable, exam dates, calendars and backlogs. All of it is optional.',
+        'Your browser, or the Android app, stores what you enter or import and save: profile details such as name, USN, college, branch and semester, results and marks, attendance, timetable, exam dates, calendars and backlogs. All of it is optional.',
         'It also stores settings and small notes, such as your theme, attendance target, which notices you have read, which result pages you opened, and that you have seen the first screen.',
-        'Documents and photos are read inside your browser. We do not receive them. GradTools keeps the details you confirm and, for exam timetables, the file’s name. It does not keep a copy of the file.',
-        'GradTools does not encrypt this storage. Someone who can use your browser on your device can see it. On a shared computer, delete it when you finish.',
+        'Documents and photos are read on your device. We do not receive them. GradTools keeps the details you confirm and, for exam timetables, the file’s name. It does not keep a copy of the file.',
+        'GradTools does not encrypt this storage. Someone who can use your browser or the app on your device can see it. On a shared computer, use Delete all my data when you finish.',
         'This version sets no cookies and has no advertising or analytics.',
       ],
     },
@@ -134,7 +134,7 @@ export const V1_PRIVACY_POLICY: Terms = {
       n: 3,
       heading: 'What the hosting company receives',
       body: [
-        'The website is hosted by Vercel. When you open GradTools, your browser downloads the app from Vercel, and the photo reader the first time you use it. Vercel receives your IP address and the rough location it suggests, browser and device type, the time, and the address of the page or file requested.',
+        'The website is hosted by Vercel. When you open the website, your browser downloads the app from Vercel, and the photo reader the first time you use it. Vercel receives your IP address and the rough location it suggests, browser and device type, the time, and the address of the page or file requested.',
         'Some page addresses include a semester number, for example when you open or reload the result page for semester 4. They do not include your name, USN, marks or documents.',
         'We can see some of this in Vercel’s logs. We do not combine it with academic records, which we do not have. Vercel also uses connection data under its own privacy notice, and may handle it outside India. [How long the logs are kept and Vercel’s role in law: to be confirmed before release.]',
       ],
@@ -154,7 +154,7 @@ export const V1_PRIVACY_POLICY: Terms = {
       heading: 'If you email us',
       body: [
         `Reporting a problem is voluntary and uses your own email app. Reports go to ${SUPPORT_EMAIL}. The draft message contains only the app version, the type of browser and system and, after an error, that error’s ID. You can read, change or delete it before you send it.`,
-        'If you send it, we receive your email address, your message and anything attached. Your email provider and ours handle the message too. [Our mailbox provider: to be named before release.]',
+        'If you send it, we receive your email address, your message and anything attached. Our mailbox is Gmail, provided by Google, so Google stores and handles the message under its own privacy notice and may do so outside India. Your own email provider handles it too.',
         'Please do not send passwords, your USN, marksheets or academic records that show who you are. If you send a screenshot, cover names, USNs and marks first.',
         'We use the message only to answer you and fix the problem. [How long reports are kept: to be decided. The proposal is up to 90 days after the problem is closed.] You can ask us to delete your report sooner.',
       ],
@@ -178,7 +178,7 @@ export const V1_PRIVACY_POLICY: Terms = {
       n: 8,
       heading: 'Your choices and rights',
       body: [
-        'You can see, change and delete your records in GradTools at any time, or remove everything by clearing this site’s data in your browser. Save a backup first if you want to keep them. We cannot do this for you, because the records are only on your device.',
+        'You can see, change and delete your records in GradTools at any time. Settings, Data & privacy, Delete all my data removes everything GradTools saved in that browser or app: your records, settings and notes. It cannot be undone, so save a backup first if you want to keep them. It does not remove backup files, printed pages or emails you sent. Clearing this site’s data in your browser also removes everything. We cannot do this for you, because the records are only on your device.',
         `For anything we do hold, such as an email you sent, you can ask for a copy, a correction or deletion by writing to ${CONTACT_ADDRESS}.`,
         '[Legal basis, how quickly we answer, the grievance contact, and how to complain to the Data Protection Board of India: to be completed after legal review.]',
       ],
@@ -195,6 +195,19 @@ export const V1_PRIVACY_POLICY: Terms = {
     },
     {
       n: 10,
+      heading: 'The Android app',
+      body: [
+        'The Android app carries its own copy of GradTools, so opening it does not contact Vercel. Your records are kept in the app’s private storage on your phone, not in your browser. The app and the website do not share records.',
+        'If you turn on low-attendance alerts, the phone shows a notification that names the course. The alert is made on the phone. Recent Android versions ask before the app may show notifications, and you can turn them off in Android’s settings.',
+        'The app is set so that Android does not include its data in cloud backups. Moving to a new phone with a transfer tool may still copy it. The app cannot save a backup file yet.',
+        'Delete all my data, clearing the app’s storage in Android’s settings, or uninstalling the app removes your records from the phone.',
+        'Android and the web component the app uses come from Google and your phone’s maker, and work under their own privacy notices.',
+        '[Where the app can be downloaded and what that place receives: to be completed before release.]',
+      ],
+      legalReview: true,
+    },
+    {
+      n: 11,
       heading: 'Changes',
       body: [
         'If the app starts to collect or send something new, we will update this policy first and tell you in the app. Accounts, sync or AI features would come with their own policy and would not start without your choice.',

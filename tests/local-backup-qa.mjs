@@ -11,6 +11,10 @@
  * because the subject under test is the backup, not the screens that create
  * records.
  *
+ * Then "Delete all my data" (V1): cancelling changes nothing; confirming removes
+ * every entry this app made, in this tab and for another open tab, and nothing
+ * that belongs to something else; and it is all still gone after a reload.
+ *
  * Signed-out only: an account workspace needs a real sign-in, which this
  * harness does not do. Persistence is whatever the engine answers; nothing is
  * stubbed. Playwright's WebKit is the WebKit engine, not Safari.
@@ -393,6 +397,129 @@ async function runEngine(engineName) {
         }
       },
     );
+
+    /* Every entry in this browser, whoever made it. */
+    const everything = () =>
+      page.evaluate(async () => {
+        const db = await new Promise((ok, fail) => {
+          const open = indexedDB.open('keyval-store');
+          open.onsuccess = () => ok(open.result);
+          open.onerror = () => fail(open.error);
+        });
+        const store = db.transaction('keyval').objectStore('keyval');
+        const read = (method) =>
+          new Promise((ok) => {
+            const req = store[method]();
+            req.onsuccess = () => ok(req.result);
+          });
+        const [keys, values] = [await read('getAllKeys'), await read('getAll')];
+        db.close();
+        return {
+          records: Object.fromEntries(keys.map((key, i) => [String(key), values[i]])),
+          local: Object.fromEntries(Object.entries(globalThis.localStorage).sort()),
+        };
+      });
+    const openDelete = async () => {
+      await openDataPage(page);
+      await page.getByRole('button', { name: 'Delete all my data' }).click();
+      return page.getByRole('alertdialog');
+    };
+    /* Another app's entries, a former account's, and settings. */
+    await page.evaluate(async () => {
+      const db = await new Promise((ok) => {
+        const open = indexedDB.open('keyval-store');
+        open.onsuccess = () => ok(open.result);
+      });
+      await new Promise((ok) => {
+        const tx = db.transaction('keyval', 'readwrite');
+        tx.objectStore('keyval').put('keep', 'other-app:note');
+        tx.objectStore('keyval').put([{ id: 'r1' }], 'gradtools:v1:u:user_old:results');
+        tx.oncomplete = ok;
+      });
+      db.close();
+      globalThis.localStorage.setItem('other-app:setting', 'keep');
+      globalThis.localStorage.setItem('gradtools:v1:attendance-criteria', '80');
+      globalThis.localStorage.setItem('gradtools:haptics', 'off');
+      globalThis.localStorage.setItem('sb-synthetic-auth-token', '{}');
+    });
+
+    await check(engineName, 'Delete: says what goes, and waits for the tick', async () => {
+      const dialog = await openDelete();
+      const text = (await dialog.textContent()) ?? '';
+      for (const word of ['USN', 'marks', 'Attendance', 'timetable', 'theme', 'cannot be undone'])
+        assert(text.includes(word), `the dialog does not mention ${word}`);
+      assert(/account you once signed in to/.test(text), 'former account records not mentioned');
+      assert(
+        await dialog.getByRole('button', { name: 'Delete everything' }).isDisabled(),
+        'can delete without the tick',
+      );
+      const [download] = await Promise.all([
+        page.waitForEvent('download', { timeout: 15_000 }),
+        dialog.getByRole('button', { name: 'Save a backup first' }).click(),
+      ]);
+      const saved = JSON.parse(await readFile(await download.path(), 'utf8'));
+      assert(saved.collections.attendanceLedger?.length === 2, 'the offered backup lacks records');
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
+    });
+
+    await check(engineName, 'Delete: cancelling, or Escape, deletes nothing', async () => {
+      for (const leave of ['Cancel', 'Escape']) {
+        const before = JSON.stringify(await everything());
+        const dialog = await openDelete();
+        await dialog.getByRole('checkbox').click();
+        if (leave === 'Cancel') await dialog.getByRole('button', { name: 'Cancel' }).click();
+        else await page.keyboard.press('Escape');
+        await dialog.waitFor({ state: 'hidden' });
+        assert(JSON.stringify(await everything()) === before, `${leave} changed stored data`);
+        await page.reload();
+        assert(JSON.stringify(await everything()) === before, `data changed after ${leave}`);
+      }
+    });
+
+    await check(engineName, 'Delete: everything is gone, also after a reload', async () => {
+      const other = await context.newPage();
+      await other.goto(`${BASE}/timetable`);
+      await other.getByText('BCS401').first().waitFor({ timeout: 30_000 });
+      const dialog = await openDelete();
+      await dialog.getByRole('checkbox').click();
+      await dialog.getByRole('button', { name: 'Delete everything' }).click();
+      for (const tab of [page, other])
+        await tab.waitForURL((url) => url.pathname === '/terms', { timeout: 30_000 });
+      const look = async (when) => {
+        const { records, local } = await everything();
+        assert(records['other-app:note'] === 'keep', `${when}: another app's record was removed`);
+        assert(local['other-app:setting'] === 'keep', `${when}: another app's setting was removed`);
+        /* Opening the app writes empty placeholders and its default theme; no record may be back. */
+        const text = JSON.stringify({ records, local });
+        for (const trace of [
+          'Synthetic Student',
+          'BCS401',
+          'user_old',
+          'haptics',
+          'criteria',
+          'sb-',
+        ])
+          assert(!text.includes(trace), `${when}: ${trace} is still stored`);
+        const left = Object.entries(records).filter(
+          ([key, value]) =>
+            key.startsWith('gradtools:') &&
+            !key.endsWith(':schemaVersion') &&
+            !(Array.isArray(value) && value.length === 0),
+        );
+        assert(left.length === 0, `${when}: left ${left.map(([key]) => key).join(', ')}`);
+        return Object.keys({ ...records, ...local }).filter((key) => key.startsWith('gradtools:'));
+      };
+      await look('at once');
+      await page.reload();
+      await page.getByRole('button', { name: /continue to gradtools/i }).click();
+      await page.getByText(/No results are saved yet/).waitFor({ timeout: 30_000 });
+      await page.goto(`${BASE}/timetable`);
+      await page.waitForTimeout(1000);
+      assert((await page.getByText('BCS401').count()) === 0, 'the timetable still shows a course');
+      const keys = await look('after a reload');
+      await other.close();
+      return `empty placeholders after reopening: ${keys.join(', ') || 'none'}`;
+    });
 
     await check(engineName, 'No uncaught page errors during the run', async () => {
       assert(errors.length === 0, errors.join(' | '));

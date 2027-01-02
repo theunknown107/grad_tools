@@ -130,6 +130,8 @@ export function ConfirmDialog({
   busy = false,
   error,
   pendingStatus,
+  confirmDisabled = false,
+  children,
 }: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
@@ -143,6 +145,10 @@ export function ConfirmDialog({
   readonly error?: ReactNode;
   /** Announced once, politely, while `busy` ("Deleting your account…"). */
   readonly pendingStatus?: string;
+  /** Holds the confirm button until something in `children` is done. */
+  readonly confirmDisabled?: boolean;
+  /** Shown between the description and the buttons. */
+  readonly children?: ReactNode;
 }) {
   const returnFocus = useReturnFocus();
   const confirmRef = useRef<HTMLButtonElement>(null);
@@ -170,7 +176,7 @@ export function ConfirmDialog({
             onEscapeKeyDown={(event) => {
               if (busy) event.preventDefault();
             }}
-            className="pointer-events-auto w-full max-w-md gt-overlay rounded-2xl border border-line bg-panel p-5 shadow-e3 outline-none data-[state=open]:animate-pop"
+            className="pointer-events-auto max-h-[calc(100dvh-2rem)] w-full max-w-md gt-overlay overflow-y-auto rounded-2xl border border-line bg-panel p-5 shadow-e3 outline-none data-[state=open]:animate-pop"
           >
             <AlertDialogPrimitive.Title className="text-[16px] font-semibold tracking-[-0.01em] text-ink">
               {title}
@@ -178,6 +184,7 @@ export function ConfirmDialog({
             <AlertDialogPrimitive.Description className="mt-1.5 text-[13px] leading-relaxed text-ink-2">
               {description}
             </AlertDialogPrimitive.Description>
+            {children}
             {hasError && (
               <Callout tone="danger" role="alert" className="mt-4">
                 {error}
@@ -198,6 +205,7 @@ export function ConfirmDialog({
                 ref={confirmRef}
                 variant={destructive ? 'destructive' : 'primary'}
                 icon={busy ? <Spinner /> : undefined}
+                disabled={confirmDisabled}
                 {...busyProps}
                 {...(busy ? { 'aria-busy': true } : {})}
                 onClick={() => {

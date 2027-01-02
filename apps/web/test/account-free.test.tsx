@@ -92,6 +92,17 @@ describe('a build without accounts', () => {
     expect(screen.queryByText(/sign in/i)).toBeNull();
   });
 
+  it('names Google as the mailbox provider and covers the Android app', () => {
+    const policy = V1_PRIVACY_POLICY.sections.flatMap((section) => section.body).join(' ');
+    expect(policy).toContain('Our mailbox is Gmail, provided by Google');
+    expect(V1_PRIVACY_POLICY.sections.map((section) => section.heading)).toContain(
+      'The Android app',
+    );
+    expect(V1_PRIVACY_POLICY.sections.map((section) => section.n)).toEqual(
+      V1_PRIVACY_POLICY.sections.map((_, index) => index + 1),
+    );
+  });
+
   it('offers no buttons while the address is a placeholder', () => {
     renderWith(<EmailReport address="[support email: to be supplied]" />);
     expect(screen.getByText(/has not been set up yet/)).toBeTruthy();

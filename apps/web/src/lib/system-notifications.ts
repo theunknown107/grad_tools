@@ -237,6 +237,11 @@ export async function postAttendanceAlert(title: string, body: string): Promise<
   return true;
 }
 
+/** Takes this app's notifications off the phone; an attendance alert names a course. */
+export async function clearShownNotifications(): Promise<void> {
+  if (Capacitor.isNativePlatform()) await LocalNotifications.removeAllDeliveredNotifications();
+}
+
 /** Calls `open` with the screen to show when the student taps a notification. */
 export function onNoticeTapped(open: (route: string) => void): () => void {
   if (!Capacitor.isNativePlatform()) return () => undefined;
