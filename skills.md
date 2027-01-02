@@ -197,10 +197,14 @@ Keep these layers separate; do not collapse them into one component.
 
 ## Deployment and Android (docs/48)
 
-- **No write route without a guard.** `/api/v1/me/*` uses the Supabase JWT
-  `guard`; announcement entry/publish need `OPERATOR_TOKEN` (bearer, ≥32
+- **V1 has no accounts.** Records stay on the device and move by backup file;
+  the V1 build calls no server. Sign-in, sync and AI reading are V2, built only
+  with `VITE_ACCOUNTS=on` (docs/32, docs/operations/ACCOUNT_FREE_V1.md).
+- **No write route without a guard.** `/api/v1/me/*` uses `requireSession`:
+  Clerk when its keys are set, otherwise the legacy Supabase verifier, never
+  both. Announcement entry/publish need `OPERATOR_TOKEN` (bearer, ≥32
   chars, constant-time) and are not mounted without it. The bind address and
-  CORS are not controls (DEC-051); `ALLOW_PUBLIC_BIND` no longer exists.
+  CORS are not controls (DEC-051).
   `APP_ENV=staging|alpha` refuses a missing or non-https `WEB_ORIGIN`.
 - **Browser config is `apps/web/.env*`, never the root.** `VITE_API_URL` is
   required off-origin; a production build never falls back to localhost.
@@ -256,17 +260,16 @@ Keep these layers separate; do not collapse them into one component.
 
 ## Working checkout
 
-- The authoritative checkout for `feat/figma-frontend` is `D:/gradtools-audit`:
-  branch `feat/figma-frontend`, remote `origin` (GitHub).
-- These other local checkouts are **not** authoritative for current
-  `feat/figma-frontend` work: `D:\GradTools`, `D:/gradtools-rewritten` and
-  `D:/gradtools-final`. The first two hold history from before the privacy
-  rewrite; `D:/gradtools-final` is stale relative to the published branch (its
-  `origin` is a local mirror, not GitHub). Do not push or do branch work from
-  any of them unless it has been explicitly revalidated first.
-- Before making or pushing changes on this branch, verify that:
-  1. the working directory is `D:/gradtools-audit`;
-  2. the branch is `feat/figma-frontend`;
+- Work lands on `master`; GitHub `origin/master` is the source of truth.
+  Pushing `feat/figma-frontend` deploys production.
+- Do not create new branches unless the owner asks.
+- Older local checkouts and branches (including `D:\GradTools`,
+  `D:/gradtools-rewritten` and `D:/gradtools-final`) can hold history from
+  before the privacy rewrites. Do not push or do branch work from any of them
+  unless it has been explicitly revalidated first.
+- Before making or pushing changes, verify that:
+  1. `origin` is GitHub, not a local mirror;
+  2. `HEAD` is based on the current `origin/master`;
   3. the working tree is clean, or its changes are understood;
   4. `HEAD` and the remote branch (`git ls-remote origin`) are checked before
      any history-sensitive operation (push, rebase, reset, tag).
