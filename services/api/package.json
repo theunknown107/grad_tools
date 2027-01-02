@@ -28,21 +28,21 @@
     "vtu:validate": "tsx scripts/vtu-validate.ts"
   },
   "dependencies": {
-    "@clerk/express": "2.1.77",
-    "@google/genai": "^2.24.0",
+    "@clerk/express": "2.1.112",
+    "@google/genai": "^2.32.0",
     "@gradtools/academic-rules": "workspace:*",
     "@gradtools/shared-types": "workspace:*",
     "@gradtools/vtu-catalogue": "workspace:*",
-    "@vercel/functions": "4.0.8",
+    "@vercel/functions": "4.0.9",
     "cors": "^2.8.6",
     "express": "^5.3.0",
     "express-rate-limit": "^7.5.1",
-    "helmet": "^8.2.0",
-    "jose": "^6.2.19",
+    "helmet": "^8.3.1",
+    "jose": "^6.3.1",
     "pdfjs-dist": "^6.5.438",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
-    "postgres": "^3.4.10",
+    "postgres": "^3.4.12",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -51,7 +51,7 @@
     "@types/supertest": "^7.2.1",
     "esbuild": "0.28.2",
     "supertest": "^7.3.2",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.18"
   },
   "license": "MIT"
 }
