@@ -9,7 +9,7 @@
 
 import express from 'express';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import postgres from 'postgres';
 import { loadConfig } from '../src/config.js';
 import { runMigrations } from '../src/db/migrate.js';
@@ -60,15 +60,18 @@ describe('the telemetry budget', () => {
 
 describe('the anonymous report window', () => {
   it('lets a client back in once the window has passed', async () => {
+    /* Only the date is faked, so a slow machine cannot outlast the window between two requests. */
+    vi.useFakeTimers({ toFake: ['Date'] });
+    onTestFinished(() => void vi.useRealTimers());
     const app = express();
     app.set('trust proxy', 1);
-    app.post('/r', createAnonymousReportLimiter({ limit: 1, windowMs: 60 }), (_req, res) => {
+    app.post('/r', createAnonymousReportLimiter({ limit: 1, windowMs: 60_000 }), (_req, res) => {
       res.json({ ok: true });
     });
     app.use(errorHandler);
     expect((await request(app).post('/r')).status).toBe(200);
     expect((await request(app).post('/r')).status).toBe(429);
-    await new Promise((resolve) => setTimeout(resolve, 80));
+    vi.setSystemTime(Date.now() + 60_001);
     expect((await request(app).post('/r')).status).toBe(200);
   });
 });
@@ -134,6 +137,8 @@ describeDb('what an anonymous client can write', () => {
       ).status;
     }
     expect(last).toBe(429);
+    /* The signal is written in the background. Left running, it lands in the next test's count. */
+    while ((await rows()) === 0) await settled();
   });
 
   it('records a tripped limit once, however many requests are rejected', async () => {
