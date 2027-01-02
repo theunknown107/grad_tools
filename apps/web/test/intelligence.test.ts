@@ -1,7 +1,7 @@
 /**
  * M10A — deterministic academic intelligence.
  *
- * Authority: docs/16 §16.12, M10A §6, §7, §19, §20, §21, §45, §46
+ * Authority: docs/specs/16 §16.12, M10A §6, §7, §19, §20, §21, §45, §46
  *
  * These tests exist to pin the REFUSALS as much as the calculations. Most of
  * the ways an analytics layer goes wrong are not arithmetic errors — they are

@@ -1,8 +1,8 @@
 /**
  * Grade-card mark rows: structure and internal consistency.
  *
- * Authority: docs/16_ACADEMIC_RULES_ENGINE.md §16.5 (22OB 4.1(4)), §16.6 (22OB 6.3)
- * Corroborated against a real VTU provisional result (docs/32 OQ-024).
+ * Authority: docs/specs/16_ACADEMIC_RULES_ENGINE.md §16.5 (22OB 4.1(4)), §16.6 (22OB 6.3)
+ * Corroborated against a real VTU provisional result (docs/specs/32 OQ-024).
  *
  * WHAT A REAL GRADE CARD ACTUALLY PRINTS
  *
@@ -81,7 +81,7 @@ export interface ValidatedCourseMarks extends CourseMarks {
  * for Physical Education — an internal ABOVE the ordinary CIE maximum of 50,
  * an external of 0, and a printed P — a combination the ordinary maximum would
  * otherwise reject as impossible. The marks themselves are not reproduced
- * here; the shape is what the code needs (docs/12).
+ * here; the shape is what the code needs (docs/specs/12).
  *
  * This checks that a row is *internally consistent and in range*. It does not
  * decide pass or fail; that is three separate thresholds (22OB 6.3) applied to

@@ -1,6 +1,6 @@
 -- 0005_gate_hardening.sql
 --
--- Authority: docs/14 §14.3 · docs/17 §17.3, §17.11 · M5.1 §1, §2
+-- Authority: docs/specs/14 §14.3 · docs/specs/17 §17.3, §17.11 · M5.1 §1, §2
 --
 -- Forward-only. 0001–0004 are not edited.
 --

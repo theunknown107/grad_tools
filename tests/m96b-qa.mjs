@@ -1,7 +1,7 @@
 /**
  * M9.6B sweep: every page, every required width, both themes.
  *
- * Authority: docs/22 §22.32 · M9.6B §38, §40
+ * Authority: docs/specs/22 §22.32 · M9.6B §38, §40
  *
  * Seeds a synthetic student so the pages render with DATA in them — an empty
  * dashboard exercises none of the metric, table or chart styling, which is

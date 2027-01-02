@@ -1,7 +1,7 @@
 /**
  * Every internal link points at a route that exists.
  *
- * Authority: docs/22 §22.35 (M9.6F)
+ * Authority: docs/specs/22 §22.35 (M9.6F)
  *
  * ---------------------------------------------------------------------------
  * WHY THIS TEST EXISTS

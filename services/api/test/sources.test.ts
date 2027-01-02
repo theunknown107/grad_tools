@@ -1,7 +1,7 @@
 /**
  * Source adapters, gating and change detection.
  *
- * Authority: docs/14 §14.2, §14.3, §14.6, §14.7 · docs/13 §T-11 · M5 §10–§14, §21
+ * Authority: docs/specs/14 §14.2, §14.3, §14.6, §14.7 · docs/specs/13 §T-11 · M5 §10–§14, §21
  *
  * No network and no database. `parse`, `normalize` and `validate` are pure, and
  * the permission check is a function of a source row — so the entire adapter

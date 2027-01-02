@@ -1,11 +1,11 @@
 -- 0007_extracted_questions.sql
 --
--- Authority: docs/08 §8.9 · docs/09 §9.8 · docs/17 §17.17 · M5A.5 §3–§6, §15
+-- Authority: docs/specs/08 §8.9 · docs/specs/09 §9.8 · docs/specs/17 §17.17 · M5A.5 §3–§6, §15
 --
 -- Forward-only. 0001–0006 are not edited.
 --
 -- M5A.4 proved that positional extraction recovers question structure
--- deterministically (docs/17 §17.16). This makes that output DURABLE and
+-- deterministically (docs/specs/17 §17.16). This makes that output DURABLE and
 -- REVIEWABLE, which is the difference between a prototype and academic data
 -- anything may be built on.
 --
@@ -25,13 +25,13 @@
 -- Enums
 -- ---------------------------------------------------------------------------
 
--- Where the geometry came from. Both feed one parser (docs/17 §17.16), but the
+-- Where the geometry came from. Both feed one parser (docs/specs/17 §17.16), but the
 -- distinction is real provenance: a native token stream is the publisher's own
 -- typesetting, an OCR one is our best reading of an image.
 CREATE TYPE extraction_source AS ENUM ('native', 'ocr');
 
 -- STRUCTURAL confidence, never an accuracy score. There is no ground truth for
--- character accuracy, so no number is invented (docs/32 ED-46); these states
+-- character accuracy, so no number is invented (docs/specs/32 ED-46); these states
 -- describe how much of the structure agreed, which is answerable.
 CREATE TYPE structural_confidence AS ENUM ('high', 'medium', 'low', 'review_required');
 
@@ -60,7 +60,7 @@ CREATE TABLE extracted_papers (
 
   -- `unknown` is a real outcome and is stored as one. Forcing it into
   -- 'descriptive' is exactly the error that scored four correctly-read papers
-  -- as failures during qualification (docs/17 §17.11d, M5A.5 §10).
+  -- as failures during qualification (docs/specs/17 §17.11d, M5A.5 §10).
   paper_format  paper_format NOT NULL,
   extraction_source extraction_source NOT NULL,
 
@@ -134,7 +134,7 @@ CREATE TABLE extracted_questions (
    * 'descriptive' and the FK ties it to the paper's own format, so an MCQ or
    * unknown paper CANNOT have descriptive questions attached — a rule that
    * would otherwise live in application code and hold only until someone wrote
-   * different application code (docs/14 §14.3).
+   * different application code (docs/specs/14 §14.3).
    */
   paper_format  paper_format NOT NULL CHECK (paper_format = 'descriptive'),
 

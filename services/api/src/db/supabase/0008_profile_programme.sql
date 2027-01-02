@@ -29,7 +29,7 @@
 --
 -- NOTE FOR WHOEVER PICKS THIS UP: the frontend is frozen and does not yet ask
 -- for this. The column and the API accept it; nothing collects it. That gap is
--- recorded in docs/42 rather than hidden behind a default.
+-- recorded in docs/specs/42 rather than hidden behind a default.
 -- ===========================================================================
 
 ALTER TABLE student_profiles

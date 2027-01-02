@@ -1,10 +1,10 @@
 /**
  * Reference-data repository.
  *
- * Authority: M5a §12, docs/07 §The repository boundary
+ * Authority: M5a §12, docs/specs/07 §The repository boundary
  *
  * This is the FIRST repository that actually crosses the network. Student
- * repositories stay local and unchanged (docs/33 §33.3): the split is the
+ * repositories stay local and unchanged (docs/specs/33 §33.3): the split is the
  * point, not an accident of implementation order.
  *
  *   Reference data (public)   ->  API  ->  PostgreSQL
@@ -51,7 +51,7 @@ export interface ReferenceRepository {
  *
  * `kind` separates "we could not reach the server" from "the server said no",
  * because the two deserve different copy and only the first is worth a retry
- * button (docs/04 §4.6).
+ * button (docs/specs/04 §4.6).
  */
 export class ReferenceError extends Error {
   readonly kind: 'network' | 'server' | 'contract' | 'unconfigured';

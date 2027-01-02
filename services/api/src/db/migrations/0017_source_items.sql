@@ -2,7 +2,7 @@
 -- 0017 — what the monitored VTU sources have said, and what we made of it
 -- ===========================================================================
 --
--- Authority: Phase 7B.3 §9, §12–§18, §49–§57, §60 · docs/41
+-- Authority: Phase 7B.3 §9, §12–§18, §49–§57, §60 · docs/specs/41
 --
 -- Forward-only. 0001–0016 are released and are not edited.
 --
@@ -22,7 +22,7 @@
 --
 -- Nothing here is student data. It is what a public source published, and it
 -- is identical for everybody — which is why it belongs in this database and
--- the fact that a particular student was told about it does not (docs/33
+-- the fact that a particular student was told about it does not (docs/specs/33
 -- §33.3, Supabase 0007).
 --
 -- ---------------------------------------------------------------------------
@@ -123,7 +123,7 @@ CREATE TABLE monitor_runs (
   run_id         text PRIMARY KEY CHECK (length(run_id) BETWEEN 1 AND 64),
   family         text NOT NULL CHECK (length(family) BETWEEN 1 AND 40),
   -- How the bytes were obtained. `live` is unreachable while terms are
-  -- unknown, and recording the mode is what makes that auditable (docs/41).
+  -- unknown, and recording the mode is what makes that auditable (docs/specs/41).
   mode           text NOT NULL CHECK (mode IN ('live', 'fixture', 'supplied')),
   dry_run        boolean NOT NULL DEFAULT false,
 

@@ -1,7 +1,7 @@
 /**
  * Copies the text recogniser's networks onto our own origin.
  *
- * Authority: docs/12 §12.x · M10A.6B §5, §7, §38 ·
+ * Authority: docs/specs/12 §12.x · M10A.6B §5, §7, §38 ·
  * docs/architecture/DOCUMENT_PROCESSING_ENGINE_DECISION.md
  *
  * The page that fetches them has a student's marks open in it, so they are

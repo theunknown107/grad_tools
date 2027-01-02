@@ -1,7 +1,7 @@
 /**
  * Upload, review, correct, confirm — and only then a saved result.
  *
- * Authority: docs/22 §22.50 · M10A.6 §15, §16, §17, §18, §19, §37
+ * Authority: docs/specs/22 §22.50 · M10A.6 §15, §16, §17, §18, §19, §37
  *
  * The pipeline below is driven through the SCREEN, with the PDF read replaced
  * by a stub. What the extraction layer produces is already proved against a

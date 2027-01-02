@@ -31,7 +31,7 @@ be guesses.
 | --- | --- |
 | Automatic VTU notice monitoring | A recorded review of VTU's terms of use. Until then the fetch gate stays closed by design |
 | Autonomous colleges | Each college's own regulations, sourced and verified |
-| Institutional pilot | A partner college, consent process and data agreement (see `docs/29_INSTITUTIONAL_PILOT_PLAN.md`) |
+| Institutional pilot | A partner college, consent process and data agreement (see `docs/specs/29_INSTITUTIONAL_PILOT_PLAN.md`) |
 
 ## Not planned
 

@@ -1,7 +1,7 @@
 /**
  * Auth state, and the storage scope that follows from it.
  *
- * Authority: docs/11 §11.13 · docs/12 §12.14 · M9 §37, §38, §39
+ * Authority: docs/specs/11 §11.13 · docs/specs/12 §12.14 · M9 §37, §38, §39
  *
  * ---------------------------------------------------------------------------
  * SIGNING IN CHANGES WHICH DATA THE APP IS LOOKING AT

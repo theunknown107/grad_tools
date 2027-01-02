@@ -1,7 +1,7 @@
 /**
  * Source, rights and document contracts.
  *
- * Authority: docs/14 §14.3, §14.7, §14.10 · docs/17 §17.3, §17.11 · M5 §3–§5
+ * Authority: docs/specs/14 §14.3, §14.7, §14.10 · docs/specs/17 §17.3, §17.11 · M5 §3–§5
  *
  * ONE source model, shared by both M5 tracks. The document pipeline and the
  * external-source pipeline do not get to invent their own notion of "where did
@@ -56,7 +56,7 @@ export type AccessMethod = z.infer<typeof accessMethodSchema>;
  * What the site's robots.txt says about the paths we would read.
  *
  * `unknown` is the default and is NOT permission. A source cannot be enabled
- * from `unknown` any more than from `disallowed` (docs/14 §14.3).
+ * from `unknown` any more than from `disallowed` (docs/specs/14 §14.3).
  */
 export const robotsStatusSchema = z.enum(['unknown', 'allowed', 'disallowed']);
 export type RobotsStatus = z.infer<typeof robotsStatusSchema>;
@@ -148,7 +148,7 @@ export type Source = z.infer<typeof sourceSchema>;
 
 export const documentStateSchema = z.enum(['quarantined', 'validated', 'rejected', 'extracted']);
 
-/** Detected question-paper format. `unknown` is a real outcome (docs/17 section 17.12). */
+/** Detected question-paper format. `unknown` is a real outcome (docs/specs/17 section 17.12). */
 export const paperFormatSchema = z.enum(['descriptive', 'mcq', 'unknown']);
 export type PaperFormat = z.infer<typeof paperFormatSchema>;
 export type DocumentState = z.infer<typeof documentStateSchema>;
@@ -366,7 +366,7 @@ export type DocumentStatus = z.infer<typeof documentStatusSchema>;
 /**
  * Where the geometry came from.
  *
- * Both feed one parser (docs/17 §17.16), but the distinction is real
+ * Both feed one parser (docs/specs/17 §17.16), but the distinction is real
  * provenance: a native token stream is the publisher's own typesetting, an OCR
  * one is our best reading of an image.
  */
@@ -383,7 +383,7 @@ export type ExtractionSource = z.infer<typeof extractionSourceSchema>;
  * Any of them can be high while the next is low. A crisp scan of a table the
  * parser misread; a perfectly parsed row whose mathematics is nonsense. None of
  * them is a numeric accuracy score, because there is no ground truth to measure
- * one against (docs/32 ED-46).
+ * one against (docs/specs/32 ED-46).
  */
 export const structuralConfidenceSchema = z.enum(['high', 'medium', 'low', 'review_required']);
 export type StructuralConfidence = z.infer<typeof structuralConfidenceSchema>;
@@ -830,7 +830,7 @@ export const announcementSchema = z.object({
   /** Who ISSUED the notice. Always present. */
   publisher: z.string(),
   title: z.string(),
-  /** PLAIN TEXT. Rendered as text, never as markup (docs/13 §T-21). */
+  /** PLAIN TEXT. Rendered as text, never as markup (docs/specs/13 §T-21). */
   body: z.string().nullable(),
   category: announcementCategorySchema,
   canonicalUrl: z.string().nullable(),

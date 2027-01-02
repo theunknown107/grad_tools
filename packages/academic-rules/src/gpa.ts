@@ -1,7 +1,7 @@
 /**
  * SGPA and CGPA.
  *
- * Authority: docs/16_ACADEMIC_RULES_ENGINE.md §16.8 (22OB 6.6)
+ * Authority: docs/specs/16_ACADEMIC_RULES_ENGINE.md §16.8 (22OB 6.6)
  *
  *   SGPA = Sum(Ci x Gi) / Sum(Ci)      22OB 6.6(2a)
  *   CGPA = Sum(Ci x Si) / Sum(Ci)      22OB 6.6(2b)

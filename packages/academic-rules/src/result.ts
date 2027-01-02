@@ -1,7 +1,7 @@
 /**
  * Result constructors and rule-set guards.
  *
- * Authority: docs/16_ACADEMIC_RULES_ENGINE.md §16.10
+ * Authority: docs/specs/16_ACADEMIC_RULES_ENGINE.md §16.10
  */
 
 import type {
@@ -46,7 +46,7 @@ export function fail(reason: FailureReason, detail: string, explanation: Explana
  * Guards every public entry point.
  *
  * Mirrors the database constraint `rule_set_active_requires_verification`
- * (docs/09 §9.4): an unverified or inactive rule set can never compute a
+ * (docs/specs/09 §9.4): an unverified or inactive rule set can never compute a
  * student-facing number.
  */
 export function assertUsableRuleSet(

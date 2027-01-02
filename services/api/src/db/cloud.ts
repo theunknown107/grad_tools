@@ -1,7 +1,7 @@
 /**
  * The student cloud connection.
  *
- * Authority: docs/09 §9.18 · docs/13 §13.17 · docs/25 §25.15 · M9 §15, §16, §44
+ * Authority: docs/specs/09 §9.18 · docs/specs/13 §13.17 · docs/specs/25 §25.15 · M9 §15, §16, §44
  *
  * ---------------------------------------------------------------------------
  * EVERY STUDENT QUERY RUNS AS THE STUDENT
@@ -37,7 +37,7 @@
  * as such: it must log in as a role with no `bypassrls` and no inherited
  * privileges — the Supabase `authenticator` role, or a dedicated login role
  * (e.g. `gradtools_runtime`) granted membership in `authenticated` where the
- * host reserves `authenticator` (docs/48). `postgres` and `service_role` both
+ * host reserves `authenticator` (docs/specs/48). `postgres` and `service_role` both
  * bypass RLS and would silently turn every policy in the schema into decoration.
  */
 
@@ -87,7 +87,7 @@ export async function assertCloudRoleIsSafe(sql: Sql): Promise<void> {
   if (row.bypass || row.superuser) {
     throw new Error(
       `The student cloud connection uses "${row.role}", which bypasses row-level security. ` +
-        'Use an `authenticator` connection string; RLS is the authorization model (docs/13 §13.17).',
+        'Use an `authenticator` connection string; RLS is the authorization model (docs/specs/13 §13.17).',
     );
   }
 }

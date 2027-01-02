@@ -1,7 +1,7 @@
 /**
  * Reference-data queries.
  *
- * Authority: docs/10_API_SPECIFICATION.md §10.7, docs/14 §14.10
+ * Authority: docs/specs/10_API_SPECIFICATION.md §10.7, docs/specs/14 §14.10
  *
  * TWO INVARIANTS, ENFORCED HERE AND IN THE DATABASE
  * -------------------------------------------------
@@ -16,7 +16,7 @@
  *    here rather than reaching a student's screen.
  *
  * There are no student-data queries in this file, and none may be added while
- * Stage 1 holds (docs/33 §33.3).
+ * Stage 1 holds (docs/specs/33 §33.3).
  */
 
 import {
@@ -265,7 +265,7 @@ const SUBJECT_COLUMNS = (sql: Sql) => sql`
  *
  * Filters are an explicit allowlist of three parameters rather than arbitrary
  * field filtering, which would be both an injection and a performance surface
- * (docs/10 §10.4).
+ * (docs/specs/10 §10.4).
  */
 export async function listSubjects(sql: Sql, query: SubjectQuery): Promise<Subject[]> {
   const rows = await sql`
@@ -357,7 +357,7 @@ const SOURCE_COLUMNS = (sql: Sql) => sql`
  *
  * Publishing what GradTools reads, whether it is allowed to, and whether it is
  * switched on is a trust feature: a student or a college can check the claim
- * rather than take it on faith (docs/14 §14.7.1).
+ * rather than take it on faith (docs/specs/14 §14.7.1).
  */
 export async function listSources(sql: Sql): Promise<Source[]> {
   const rows = await sql`

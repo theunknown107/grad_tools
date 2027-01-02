@@ -1,7 +1,7 @@
 /**
  * Relevance, priority and deadlines — computed on the device.
  *
- * Authority: docs/12 §12.12 · docs/28 §28.11 · M7 §13, §14, §17, §18
+ * Authority: docs/specs/12 §12.12 · docs/specs/28 §28.11 · M7 §13, §14, §17, §18
  *
  * ---------------------------------------------------------------------------
  * THE STUDENT'S CONTEXT NEVER LEAVES THE DEVICE

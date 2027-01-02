@@ -4,7 +4,7 @@
 production to the same shape as the staging Preview: website and API in one Vercel deployment,
 Supabase project `grad_tools` (`pvlplnasgufkedpozfhp`), Clerk for sign-in.
 
-**This is the V2 plan.** V1 launches without accounts (docs/32, 2026-12-26) and needs none of these
+**This is the V2 plan.** V1 launches without accounts (docs/specs/32, 2026-12-26) and needs none of these
 steps. When V2 starts, the web build also needs `VITE_ACCOUNTS=on`.
 
 ## Where production is today
@@ -34,7 +34,7 @@ Read on 2026-12-25, without changing anything:
 | 2 | Create the role and schema `gradtools_reference`, as on staging | The role is not a superuser and cannot bypass row security | Drop both; they are empty |
 | 3 | Load the reference data with the same 20 migrations and seed | 20 applied; 1 university, 1 scheme, 56 branches, 57 subjects | Drop that schema; it holds no student data |
 | 4 | Apply Supabase migrations 0010 to 0014 in order. 0014 has [its own plan](PRODUCTION_0014_PLAN.md). Then 0015, which erases hidden rows for good and also has [its own plan](PRODUCTION_0015_PLAN.md) | Policies, grants and constraints match staging | `rollback/0015_down.sql`, `rollback/0014_down.sql`, then `rollback/0012_down.sql`, in that order. For the rest, use the backup |
-| 5 | Create the Clerk production instance ([docs/49](../49_CLERK_CUTOVER.md)) | Sign-up email arrives | Remove the keys |
+| 5 | Create the Clerk production instance ([docs/specs/49](../specs/49_CLERK_CUTOVER.md)) | Sign-up email arrives | Remove the keys |
 | 6 | Add `GRADTOOLS_REFERENCE_DB_URL`, `SUPABASE_DB_URL`, `CLERK_SECRET_KEY` and `VITE_CLERK_PUBLISHABLE_KEY` to the **Production** scope | Names and scope only | Delete them |
 | 7 | Merge to `feat/figma-frontend`. **That push deploys production** | Runbook step 4, on the production address | Promote `dpl_xttK6VP7CF1NxDaAjuhiQjYDbM64` |
 | 8 | Publish an Android build that names the production address | Sign in and sync on a phone | Publish the previous build |

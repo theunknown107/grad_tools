@@ -1,7 +1,7 @@
 /**
  * Turning OCR word boxes into the rows a result parser can read.
  *
- * Authority: docs/22 §22.51 · M10A.6B §12, §13, §37
+ * Authority: docs/specs/22 §22.51 · M10A.6B §12, §13, §37
  *
  * ---------------------------------------------------------------------------
  * THE BUG THIS FILE EXISTS TO PREVENT

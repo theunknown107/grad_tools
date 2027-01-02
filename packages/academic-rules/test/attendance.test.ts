@@ -1,7 +1,7 @@
 /**
  * Attendance, bunk planning and recovery.
  *
- * Authority: docs/16 §16.7 (22OB 3.7), §16.9 worked table
+ * Authority: docs/specs/16 §16.7 (22OB 3.7), §16.9 worked table
  */
 
 import { describe, expect, it } from 'vitest';
@@ -88,7 +88,7 @@ describe('calculateAttendance', () => {
   });
 });
 
-describe('calculateClassesCanMiss — the docs/16 §16.9 worked table', () => {
+describe('calculateClassesCanMiss — the docs/specs/16 §16.9 worked table', () => {
   it.each([
     [45, 50, rs, 2],
     [42, 50, rs, 0],
@@ -152,7 +152,7 @@ describe('calculateClassesCanMiss — the docs/16 §16.9 worked table', () => {
   });
 });
 
-describe('calculateClassesMustAttend — the docs/16 §16.9 worked table', () => {
+describe('calculateClassesMustAttend — the docs/specs/16 §16.9 worked table', () => {
   it.each([
     [45, 50, rs, 0],
     [42, 50, rs, 4],

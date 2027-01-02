@@ -1,7 +1,7 @@
 /**
  * Reading VTU scheme documents into a normalized course catalogue.
  *
- * Authority: docs/38_VTU_INGESTION.md · Phase 7D §26, §27
+ * Authority: docs/specs/38_VTU_INGESTION.md · Phase 7D §26, §27
  *
  * The crawler writes the catalogue and the app reads it. Both go through this
  * package so there is exactly one implementation of what a VTU scheme says.

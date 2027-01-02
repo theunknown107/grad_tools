@@ -1,7 +1,7 @@
 /**
  * The sync rules.
  *
- * Authority: docs/07 §7.16 · M9 §28, §62, §68
+ * Authority: docs/specs/07 §7.16 · M9 §28, §62, §68
  *
  * These guard the decisions that lose data when they are wrong. Every test
  * below fails loudly if somebody later "simplifies" the conflict handling into

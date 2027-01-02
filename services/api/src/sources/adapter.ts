@@ -1,7 +1,7 @@
 /**
  * The source adapter contract.
  *
- * Authority: docs/14 §14.2, §14.3, §14.7 · M5 §13
+ * Authority: docs/specs/14 §14.2, §14.3, §14.7 · M5 §13
  *
  * THE SHAPE, AND WHY IT IS THIS SHAPE
  *
@@ -20,7 +20,7 @@
  * FETCHING IS GATED, NOT ASSUMED. `fetch` is separated so it can be refused.
  * An adapter is a description of how to read a source, not permission to read
  * it — the permission lives in the `sources` row and its database constraint
- * (docs/14 §14.3, M5 §10).
+ * (docs/specs/14 §14.3, M5 §10).
  */
 
 import { createHash } from 'node:crypto';

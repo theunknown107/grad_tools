@@ -1,7 +1,7 @@
 /**
  * Reading what an academic source document declares about itself.
  *
- * Authority: docs/22 §22.45 · docs/32 OQ-053 · M10A.3 §3, §8, §13, §14
+ * Authority: docs/specs/22 §22.45 · docs/specs/32 OQ-053 · M10A.3 §3, §8, §13, §14
  *
  * Pure functions over text. Nothing here opens a file, touches a database or
  * decides that anything is true — it reports what a page says, so that a human

@@ -1,7 +1,7 @@
 /**
  * SYNTHETIC grade-card fixture.
  *
- * Authority: docs/32 OQ-024 · docs/16 §16.11
+ * Authority: docs/specs/32 OQ-024 · docs/specs/16 §16.11
  *
  * ---------------------------------------------------------------------------
  * EVERY NUMBER BELOW IS INVENTED. THIS IS NOT A REAL STUDENT'S RESULT.
@@ -10,7 +10,7 @@
  * This fixture replaces one that carried a real VTU provisional result — the
  * project owner's own semester-4 record, subject by subject — in a PUBLIC
  * repository. The engineering finding that record produced is worth keeping.
- * The record is not. See docs/12 for the privacy boundary this enforces:
+ * The record is not. See docs/specs/12 for the privacy boundary this enforces:
  *
  *   a real artifact may be used for PRIVATE validation
  *   only synthetic data may be committed for PUBLIC tests
@@ -27,7 +27,7 @@
  * refactor cannot silently reverse them. It does NOT independently corroborate
  * them: invented data cannot be evidence about what VTU prints. The
  * corroboration happened once, privately, against the real artifact, and is
- * recorded in docs/16 §16.11 as a historical finding rather than re-derived
+ * recorded in docs/specs/16 §16.11 as a historical finding rather than re-derived
  * here. Any test below that reads like proof is a REGRESSION GUARD.
  *
  * CONSTRUCTION RULES (why these particular numbers)

@@ -1,7 +1,7 @@
 /**
  * What kind of course this is, and which sitting a result came from.
  *
- * Authority: Phase 7B §8 · 22OB 6.1 · DEC-037 · docs/37 (never invent)
+ * Authority: Phase 7B §8 · 22OB 6.1 · DEC-037 · docs/specs/37 (never invent)
  *
  * ---------------------------------------------------------------------------
  * THE GAP THIS FILLS

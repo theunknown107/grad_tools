@@ -2,7 +2,7 @@
  * CGPA reconstructed from grade-card SGPAs — only where the regulation is
  * unambiguous about how.
  *
- * Authority: docs/53 · 22OB 2.16, 3.3(2), 6.6(2), 6.9(1), Annexure-I
+ * Authority: docs/specs/53 · 22OB 2.16, 3.3(2), 6.6(2), 6.9(1), Annexure-I
  *
  * ---------------------------------------------------------------------------
  * WHY THIS REFUSES SOME STUDENTS

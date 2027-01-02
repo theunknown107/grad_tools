@@ -1,7 +1,7 @@
 /**
  * Browser storage adapter.
  *
- * Authority: docs/33 §33.3 · docs/12 §12.14 · M9 §37, §38
+ * Authority: docs/specs/33 §33.3 · docs/specs/12 §12.14 · M9 §37, §38
  *
  * The ONLY module in the app permitted to touch browser storage. Components
  * and hooks go through repositories; nothing calls idb-keyval or localStorage
@@ -77,9 +77,9 @@ export type StorageKey =
   | 'schemeCourses'
   | 'examTimetables'
   | 'examEvents'
-  /** Grade-card SGPAs and credit totals the student typed (docs/53). Device-local. */
+  /** Grade-card SGPAs and credit totals the student typed (docs/specs/53). Device-local. */
   | 'gradeCards'
-  /** Later sittings of courses not passed (docs/53). Device-local. */
+  /** Later sittings of courses not passed (docs/specs/53). Device-local. */
   | 'courseAttempts'
   /** Sync bookkeeping: the cursor and the pending queue (M9 §40). */
   | 'syncState'
@@ -118,7 +118,7 @@ function fullKey(scope: AccountScope, key: StorageKey): string {
  *
  * Private browsing, disabled site data and storage pressure all make
  * IndexedDB throw. The product must keep working when it does: calculators
- * are pure functions and need no persistence at all (docs/03 UF-02 edge
+ * are pure functions and need no persistence at all (docs/specs/03 UF-02 edge
  * cases). A read failure therefore degrades to "nothing saved yet" rather
  * than crashing the screen.
  */
@@ -147,7 +147,7 @@ export async function writeValue<T>(
 }
 
 /* -------------------------------------------------------------------------- */
-/* Persistent storage (docs/51)                                               */
+/* Persistent storage (docs/specs/51)                                               */
 /* -------------------------------------------------------------------------- */
 
 let persistenceRequested = false;
@@ -216,7 +216,7 @@ export async function clearScope(scope: AccountScope): Promise<boolean> {
 
 /**
  * Deletes and writes keys of ONE scope in a single IndexedDB transaction: all of
- * it commits, or none of it does (docs/51 restore rule 4). Throws on failure.
+ * it commits, or none of it does (docs/specs/51 restore rule 4). Throws on failure.
  *
  * idb-keyval's own database and store, opened directly, because its helpers
  * each run their own transaction. A request that throws synchronously does not

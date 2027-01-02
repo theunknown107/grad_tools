@@ -1,7 +1,7 @@
 /**
  * Core types for the GradTools academic rules engine.
  *
- * Authority: docs/16_ACADEMIC_RULES_ENGINE.md
+ * Authority: docs/specs/16_ACADEMIC_RULES_ENGINE.md
  *
  * Design rule (16 §16.2.3): rules are DATA, not code. Every threshold, band and
  * formula lives on a RuleSet, so a different scheme is a different row rather
@@ -20,8 +20,8 @@ export type FailureReason =
    * yet verified, so the engine refuses to guess.
    *
    * Currently reached only by the `AB` grade, whose grade-point behaviour is
-   * unresolved (docs/32 OQ-018, docs/16 A-16.4). Added during M3 implementation —
-   * see docs/16 §16.10.
+   * unresolved (docs/specs/32 OQ-018, docs/specs/16 A-16.4). Added during M3 implementation —
+   * see docs/specs/16 §16.10.
    */
   | 'unverified_rule';
 
@@ -134,7 +134,7 @@ export interface RuleSet {
   /**
    * ISO date the rules were verified against the cited source document.
    * A rule set with `verifiedAt === null` can never compute a student-facing
-   * number (mirrors the database constraint in docs/09 §9.4).
+   * number (mirrors the database constraint in docs/specs/09 §9.4).
    */
   readonly verifiedAt: string | null;
   readonly sourceUrl: string;
@@ -208,7 +208,7 @@ export type BindingConstraint = 'see_minimum' | 'overall_target';
 /**
  * The answer to "what do I need in the SEE?", stated on BOTH scales.
  *
- * Authority: docs/16 §16.5, A-16.7 · M4.1 §4
+ * Authority: docs/specs/16 §16.5, A-16.7 · M4.1 §4
  *
  * There are two different numbers for the same performance, and confusing them
  * doubles or halves a student's answer:
@@ -220,7 +220,7 @@ export type BindingConstraint = 'see_minimum' | 'overall_target';
  *   PRINTED EXTERNAL the contribution printed in the `External` column of a VTU
  *                    grade card, out of `printedExternalMaximum` (50). This is
  *                    the only number a student can read off their own document,
- *                    verified against a real grade card (docs/32 OQ-024).
+ *                    verified against a real grade card (docs/specs/32 OQ-024).
  *
  * A raw SEE of 58/100 is a printed external of 29/50. Both fields are returned,
  * always, so no caller has to remember which scale it is holding — the previous

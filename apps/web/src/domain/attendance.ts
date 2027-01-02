@@ -1,14 +1,14 @@
 /**
  * Recording that a class happened.
  *
- * Authority: docs/08 §8.9 · docs/16 §16.9 · core product §12, §32
+ * Authority: docs/specs/08 §8.9 · docs/specs/16 §16.9 · core product §12, §32
  *
  * ---------------------------------------------------------------------------
  * THE ACTION THE PRODUCT IS USED FOR MOST, AND HAD NO BUTTON
  * ---------------------------------------------------------------------------
  *
  * Attendance is stored as two counts — attended and conducted — which is the
- * right shape (docs/08 §8.9) and gave the screen only two operations: add a
+ * right shape (docs/specs/08 §8.9) and gave the screen only two operations: add a
  * subject with both totals typed in, or delete it. A student who went to five
  * classes today had to retype five subject codes and ten numbers to record it.
  *

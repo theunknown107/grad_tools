@@ -2,7 +2,7 @@
 -- Supabase 0006 — what a student has declared their row to be
 -- ===========================================================================
 --
--- Authority: docs/08 §8.19 · Phase 7B.1-final §5–§10
+-- Authority: docs/specs/08 §8.19 · Phase 7B.1-final §5–§10
 --
 -- Forward-only. 0001–0005 are released and are not edited. The column is
 -- nullable with no default, so every existing row reads as what it is: nobody

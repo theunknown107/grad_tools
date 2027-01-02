@@ -1,7 +1,7 @@
 /**
  * Running a sync.
  *
- * Authority: docs/07 §7.16 · docs/10 §10.16 · M9 §26, §40, §41, §68
+ * Authority: docs/specs/07 §7.16 · docs/specs/10 §10.16 · M9 §26, §40, §41, §68
  *
  * The thin layer between the pure rules (domain/sync.ts) and the network. It
  * decides nothing about conflicts — it carries what the rules decided.

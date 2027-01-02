@@ -1,13 +1,13 @@
 /**
  * Read-only reference-data routes.
  *
- * Authority: docs/10_API_SPECIFICATION.md §10.7
+ * Authority: docs/specs/10_API_SPECIFICATION.md §10.7
  *
  * Everything here is public, read-only, cacheable academic reference data.
  * There are no write endpoints and no student-scoped endpoints in this
  * milestone, which is why there is no authorization guard: there is nothing
  * to authorize. The moment a student-scoped route is added, the guard rules in
- * docs/11 §11.5 and the authorization test matrix in docs/22 §22.4 apply.
+ * docs/specs/11 §11.5 and the authorization test matrix in docs/specs/22 §22.4 apply.
  */
 
 import { Router, type Request, type Response } from 'express';
@@ -28,7 +28,7 @@ import { notFound } from '../http/errors.js';
  *
  * Reference data changes once per scheme revision, so a short max-age with a
  * long stale-while-revalidate gives near-instant repeat loads with bounded
- * staleness (docs/07 §7.8). `public` is correct precisely because none of this
+ * staleness (docs/specs/07 §7.8). `public` is correct precisely because none of this
  * is student-specific — a student-scoped response would be `private, no-store`.
  */
 const REFERENCE_CACHE = 'public, max-age=300, stale-while-revalidate=3600';
@@ -62,7 +62,7 @@ export function createReferenceRouter(sql: Sql): Router {
    *
    * Publishing the rule set is itself a trust feature: it lets the client show
    * which thresholds and clause citations produced a number, without the
-   * client hard-coding any of them (docs/10 §10.7).
+   * client hard-coding any of them (docs/specs/10 §10.7).
    *
    * The server does not compute anything here. Calculation stays in
    * @gradtools/academic-rules on the caller's side.
@@ -132,7 +132,7 @@ export function createReferenceRouter(sql: Sql): Router {
    *
    * Showing what GradTools reads, whether robots and terms permit it, and
    * whether it is switched on turns a claim into something a student or a
-   * college can check (docs/14 §14.7.1). Every seeded source is currently
+   * college can check (docs/specs/14 §14.7.1). Every seeded source is currently
    * disabled, and this endpoint is how that is verifiable from outside.
    */
   router.get(SOURCE_ROUTES.sources, async (_req: Request, res: Response) => {

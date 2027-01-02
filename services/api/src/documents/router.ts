@@ -41,7 +41,7 @@ export interface ProviderPolicy {
    * pricing on every call (OpenRouter). `deployment-approved` is what a mere
    * boolean flag would assert — an operator's word, not a mechanical guarantee —
    * and the router treats it as INELIGIBLE. Unknown/unprovable cost never routes
-   * (docs/13 §13.31). A provider (e.g. Gemini) that cannot prove $0 per request
+   * (docs/specs/13 §13.31). A provider (e.g. Gemini) that cannot prove $0 per request
    * therefore cannot be selected, no matter what any flag says.
    */
   readonly zeroCost: 'verified-per-read' | 'deployment-approved';
@@ -129,7 +129,7 @@ export function createProviderRouter(
   // Eligibility is fail-closed: a provider must be enabled, take an image and
   // produce structured output, AND prove $0 per read. A provider whose cost is
   // only flag-asserted (`deployment-approved`) is never selected — a boolean can
-  // never establish zero-cost (docs/13 §13.31).
+  // never establish zero-cost (docs/specs/13 §13.31).
   const candidates = providers
     .filter(
       (p) =>

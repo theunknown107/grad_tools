@@ -1,7 +1,7 @@
 /**
  * Repository interfaces — the storage boundary.
  *
- * Authority: docs/33 §33.3, M3 continuation §6, §21, §22.
+ * Authority: docs/specs/33 §33.3, M3 continuation §6, §21, §22.
  *
  * ---------------------------------------------------------------------------
  * WHY THESE ARE ASYNC IN A LOCAL-FIRST APP
@@ -167,14 +167,14 @@ export interface ExamTimetableRepository {
   remove(id: string): Promise<void>;
 }
 
-/** Grade-card SGPAs and credit totals the student typed (docs/53). */
+/** Grade-card SGPAs and credit totals the student typed (docs/specs/53). */
 export interface GradeCardRepository {
   list(): Promise<GradeCardSemester[]>;
   upsert(record: GradeCardSemester): Promise<void>;
   remove(id: string): Promise<void>;
 }
 
-/** Later sittings of courses not passed (docs/53). */
+/** Later sittings of courses not passed (docs/specs/53). */
 export interface CourseAttemptRepository {
   list(): Promise<CourseAttempt[]>;
   upsert(record: CourseAttempt): Promise<void>;

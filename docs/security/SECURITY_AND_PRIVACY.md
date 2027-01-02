@@ -1,6 +1,6 @@
 # Security and privacy
 
-The threat model is `docs/13`; data governance is `docs/12`. This page is the
+The threat model is `docs/specs/13`; data governance is `docs/specs/12`. This page is the
 short version, plus what any hosting change must not lose.
 
 ## Where a student's data is

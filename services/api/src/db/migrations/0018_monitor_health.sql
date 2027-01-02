@@ -25,7 +25,7 @@
 -- `outcome = 'unauthorized'` is deliberately its own thing rather than a
 -- failure: while VTU's terms are unreviewed, being refused is the system
 -- working exactly as designed, and paging somebody about it every hour would
--- train them to ignore the alert that matters (docs/41).
+-- train them to ignore the alert that matters (docs/specs/41).
 -- ===========================================================================
 
 CREATE VIEW monitor_health AS

@@ -32,7 +32,7 @@ Thumbs.db
 fixtures/private/
 
 # Document object storage. The configured root lives OUTSIDE the repository
-# (docs/25 section 25.6.3); this is a guard in case someone points it inside.
+# (docs/specs/25 section 25.6.3); this is a guard in case someone points it inside.
 storage/
 *.storage/
 
@@ -45,7 +45,7 @@ qpapers_and solutions_sample/
 # M9.4 design references — third-party work, licensing unknown. Local only.
 GradTools_M9.4_Reference_Images/
 
-# Seeded visual-QA output (docs/22 §22.21). Screenshots of synthetic data.
+# Seeded visual-QA output (docs/specs/22 §22.21). Screenshots of synthetic data.
 # Local QA output: screenshots and reports from the browser harnesses. One
 # glob rather than a line per milestone -- M10B.2 added a directory, the line
 # that would have ignored it was skipped by a failed && chain, and two PNGs
@@ -57,7 +57,7 @@ GradTools_M9.4_Reference_Images/
 .qa/
 
 # Supplied academic reference images. REAL student/institutional PII —
-# inspected locally, never committed (see docs/12, docs/30).
+# inspected locally, never committed (see docs/specs/12, docs/specs/30).
 GradTools_Academic_References_5_Images/
 # Real academic documents the owner supplied as parser references. A result
 # card, a calendar and a timetable carry names, seat numbers, marks, faculty
@@ -120,7 +120,7 @@ packages/*/data/*.d.ts.map
 desktop.ini
 
 # Local database material. The disposable test cluster lives OUTSIDE the
-# repository (skills.md, Database tests); a dump or data directory never
+# repository (docs/ai/skills.md, Database tests); a dump or data directory never
 # belongs here.
 *.sqlite
 *.sqlite3

@@ -1,7 +1,7 @@
 /**
  * Gated source fetching.
  *
- * Authority: docs/14 §14.4, §14.7 · docs/13 §T-11 (SSRF) · M5 §10, §22
+ * Authority: docs/specs/14 §14.4, §14.7 · docs/specs/13 §T-11 (SSRF) · M5 §10, §22
  *
  * Fetching is deliberately NOT a method on an adapter. An adapter describes how
  * to read a source; it does not carry permission to read it. Permission lives
@@ -27,7 +27,7 @@
 import { lookup } from 'node:dns/promises';
 import type { Source } from '@gradtools/shared-types';
 
-/** docs/14 §14.4. */
+/** docs/specs/14 §14.4. */
 export const FETCH_TIMEOUT_MS = 30_000;
 export const MAX_RESPONSE_BYTES = 10 * 1024 * 1024;
 export const USER_AGENT = 'GradTools/0.1 (student academic utility; +https://github.com/gradtools)';

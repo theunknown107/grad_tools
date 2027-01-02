@@ -1,7 +1,7 @@
 /**
  * Recording a class, and what that must never do to the ratio.
  *
- * Authority: docs/22 §22.47 · core product §12, §32
+ * Authority: docs/specs/22 §22.47 · core product §12, §32
  *
  * Attendance is a RATIO, and the two ways of getting it wrong are symmetrical:
  * counting a present day as `attended` only quietly improves the percentage,

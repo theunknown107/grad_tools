@@ -116,7 +116,7 @@ describe('dashboard', () => {
       repositories: createMemoryRepositories({ profile: emptyProfile() }).bundle,
     });
     await screen.findByText(/no results are saved yet/i);
-    // Invented engagement metrics are prohibited by docs/05 §Anti-patterns.
+    // Invented engagement metrics are prohibited by docs/specs/05 §Anti-patterns.
     expect(screen.queryByText(/streak/i)).toBeNull();
     expect(screen.queryByText(/score/i)).toBeNull();
     expect(screen.queryByText(/productivity/i)).toBeNull();
@@ -526,7 +526,7 @@ describe('attendance', () => {
     expect((await screen.findAllByText('90.0%')).length).toBeGreaterThan(0);
 
     await openPlanner();
-    // 45/50 at an 85% requirement allows exactly 2 more (docs/16 §16.9).
+    // 45/50 at an 85% requirement allows exactly 2 more (docs/specs/16 §16.9).
     expect(await screen.findByText(/margin of 2 classes/i)).toBeTruthy();
     expect(screen.getAllByText(/45 of 50 classes/).length).toBeGreaterThan(0);
   });
@@ -821,7 +821,7 @@ describe('timetable', () => {
      * The approved design replaced the prev/next agenda pair with a day PICKER
      * — every day is one press away rather than several. The guarantee under
      * test is unchanged and is what actually matters: reaching another day
-     * must be possible with BUTTONS, never with a swipe alone (docs/27 §27.8).
+     * must be possible with BUTTONS, never with a swipe alone (docs/specs/27 §27.8).
      */
     await userEvent.click(await screen.findByRole('radio', { name: /^day$/i }));
     const days = within(screen.getByRole('radiogroup', { name: /^day$/i }));
@@ -843,7 +843,7 @@ describe('navigation', () => {
    * M9.5 replaced the sidebar with a horizontal bar in two tiers, so this reads
    * the whole shell rather than one <nav>. The property under test has not
    * changed: every built destination is reachable from the shell, and nothing
-   * unbuilt appears as a dead link (docs/04 §4.3).
+   * unbuilt appears as a dead link (docs/specs/04 §4.3).
    */
   it('reaches every built destination and omits unbuilt ones', () => {
     renderWith(<App />);

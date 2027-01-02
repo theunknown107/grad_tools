@@ -1,7 +1,7 @@
 /**
  * Deciding what to send, what to take, and what to ask about.
  *
- * Authority: docs/07 §7.16 · M9 §26, §28, §40, §68
+ * Authority: docs/specs/07 §7.16 · M9 §26, §28, §40, §68
  *
  * PURE FUNCTIONS ONLY. Nothing here fetches, stores or knows a provider exists,
  * which is what makes the difficult part — the conflict rules — testable

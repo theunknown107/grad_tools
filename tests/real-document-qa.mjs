@@ -1,7 +1,7 @@
 /**
  * The import pipeline, against a REAL result card, privately.
  *
- * Authority: docs/22 §22.55 · docs/12 §12.18 · M10A.6C §3, §4, §5, §35
+ * Authority: docs/specs/22 §22.55 · docs/specs/12 §12.18 · M10A.6C §3, §4, §5, §35
  *
  * ---------------------------------------------------------------------------
  * THIS FILE CONTAINS NO STUDENT DATA, AND MUST NOT ACQUIRE ANY

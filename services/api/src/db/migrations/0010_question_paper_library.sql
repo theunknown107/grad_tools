@@ -2,7 +2,7 @@
 -- 0010 — The question-paper library
 -- ===========================================================================
 --
--- Authority: docs/08 §8.16 · docs/09 §9.17 · docs/17 §17.13 · M8 §7, §37
+-- Authority: docs/specs/08 §8.16 · docs/specs/09 §9.17 · docs/specs/17 §17.13 · M8 §7, §37
 --
 -- NO SECOND DOCUMENT MODEL (M8 §4).
 --
@@ -50,7 +50,7 @@ ALTER TABLE documents
 --                      about the paper is recorded directly
 --
 -- The catalogue is deliberately incomplete — syllabus content is entered only
--- where a verified source exists (docs/32 OQ-016) — so a real paper for a
+-- where a verified source exists (docs/specs/32 OQ-016) — so a real paper for a
 -- subject nobody has transcribed yet must still be findable. Without the loose
 -- columns such a paper would have to either invent a subject row or carry no
 -- taxonomy at all.
@@ -85,7 +85,7 @@ ALTER TABLE documents
    * Free text, not an enum. VTU labels sittings inconsistently ("June/July
    * 2024", "Model Question Paper", "Supplementary"), and an enum would force
    * every unanticipated label into a wrong bucket — the same mistake that
-   * scored four correctly-read papers as failures in M5A (docs/17 §17.11d).
+   * scored four correctly-read papers as failures in M5A (docs/specs/17 §17.11d).
    */
   ADD COLUMN exam_session text CHECK (exam_session IS NULL OR length(exam_session) BETWEEN 1 AND 60),
 
@@ -108,7 +108,7 @@ COMMENT ON COLUMN documents.exam_year IS
 -- narrows that same result set.
 --
 -- Deliberately NOT added (M8 §37): a per-column index for each filter, and a
--- trigram index for search. At the sizes measured in docs/23 §23.14 the planner
+-- trigram index for search. At the sizes measured in docs/specs/23 §23.14 the planner
 -- has no use for them, and an index nobody's query reaches is write cost with
 -- no read benefit. They go in when a measurement asks for them.
 

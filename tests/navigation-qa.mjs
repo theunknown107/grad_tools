@@ -1,7 +1,7 @@
 /**
  * Navigation and control QA — a real browser operating the shell.
  *
- * Authority: Phase 7C §24, §25 · docs/22 §22.36
+ * Authority: Phase 7C §24, §25 · docs/specs/22 §22.36
  *
  * ---------------------------------------------------------------------------
  * WHAT THIS IS, AND WHAT IT IS NOT

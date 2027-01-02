@@ -1,7 +1,7 @@
 /**
  * The auth and account screens, and account-bound local storage.
  *
- * Authority: docs/12 §12.14 · docs/28 §28.13 · M9 §23, §36, §37, §38, §62
+ * Authority: docs/specs/12 §12.14 · docs/specs/28 §28.13 · M9 §23, §36, §37, §38, §62
  *
  * SYNTHETIC ACCOUNTS ONLY. No real address, no real password — and there is no
  * password anywhere in GradTools to test, because the identity provider owns

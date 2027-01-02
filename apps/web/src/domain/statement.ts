@@ -1,7 +1,7 @@
 /**
  * The printable academic summary, assembled from what the app already knows.
  *
- * Authority: docs/53 (result statement) · OQ-049 (missing is not zero) · 22OB 6.6–6.8
+ * Authority: docs/specs/53 (result statement) · OQ-049 (missing is not zero) · 22OB 6.6–6.8
  *
  * NOTHING HERE CALCULATES. Every figure is read from the same sources the
  * results and academics screens use: SGPA, CGPA, percentage and credits from

@@ -1,7 +1,7 @@
 /**
  * Did this course pass, and is it a backlog?
  *
- * Authority: 22OB 6.3 · docs/16 §16.13
+ * Authority: 22OB 6.3 · docs/specs/16 §16.13
  *
  * ---------------------------------------------------------------------------
  * WHY THIS LIVES HERE AND NOWHERE ELSE

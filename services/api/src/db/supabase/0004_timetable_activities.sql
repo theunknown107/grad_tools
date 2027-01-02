@@ -2,7 +2,7 @@
 -- Supabase 0004 — a timetable schedules more than courses
 -- ===========================================================================
 --
--- Authority: docs/08 §8.19 · Phase 7E Workstream B §21–§28
+-- Authority: docs/specs/08 §8.19 · Phase 7E Workstream B §21–§28
 --
 -- Forward-only. 0001–0003 are released and are not edited. Nothing is dropped
 -- and nothing is rewritten: every existing row is a course, keeps its

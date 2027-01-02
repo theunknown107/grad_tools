@@ -1,7 +1,7 @@
 /**
  * What academic source material is actually on this machine, and what it can prove.
  *
- * Authority: docs/22 §22.45 · docs/32 OQ-053 · M10A.3 §3, §4, §7
+ * Authority: docs/specs/22 §22.45 · docs/specs/32 OQ-053 · M10A.3 §3, §4, §7
  *
  * ---------------------------------------------------------------------------
  * WHY THIS EXISTS BEFORE ANY INGESTION CODE

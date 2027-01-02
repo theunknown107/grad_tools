@@ -1,17 +1,17 @@
 -- ===========================================================================
 -- 0001 — Reference data foundation
 --
--- Authority: docs/08_DATA_MODEL.md §8.3, docs/09_DATABASE_SCHEMA.md §9.4
+-- Authority: docs/specs/08_DATA_MODEL.md §8.3, docs/specs/09_DATABASE_SCHEMA.md §9.4
 --
 -- SCOPE: public academic reference data ONLY.
 --
 -- There are deliberately NO student tables in this migration. Stage 1 keeps
--- every student record in the browser (docs/33 §33.3), and creating empty
+-- every student record in the browser (docs/specs/33 §33.3), and creating empty
 -- student tables "ready for later" would undercut the privacy claim that the
 -- server holds no student data. They arrive with the milestone that needs them.
 --
 -- Forward-only. A mistake is corrected by a new migration, never by editing
--- this file (docs/09 §9.10).
+-- this file (docs/specs/09 §9.10).
 -- ===========================================================================
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -22,7 +22,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- Verification is a three-state lifecycle, not a boolean, because "we have not
 -- looked at this yet" and "we looked and could not confirm it" are different
--- facts with different remedies (docs/14 §14.7.1 uses the same distinction for
+-- facts with different remedies (docs/specs/14 §14.7.1 uses the same distinction for
 -- sources).
 CREATE TYPE verification_state AS ENUM ('draft', 'unverified', 'verified');
 
@@ -56,7 +56,7 @@ CREATE TABLE colleges (
   -- Present from day one even though only non-autonomous colleges are
   -- supported. An autonomous college sets its own internal rules, and this
   -- flag is what lets the rules engine refuse to apply VTU defaults to one
-  -- (docs/08 §College).
+  -- (docs/specs/08 §College).
   is_autonomous boolean NOT NULL DEFAULT false,
   city          text,
   active        boolean NOT NULL DEFAULT true,
@@ -78,7 +78,7 @@ CREATE TABLE schemes (
   effective_from     date NOT NULL,
   effective_to       date,
 
-  -- Provenance. Mandatory for anything externally derived (docs/14 §14.10).
+  -- Provenance. Mandatory for anything externally derived (docs/specs/14 §14.10).
   source_url         text NOT NULL CHECK (source_url ~ '^https?://'),
   source_clause      text,
   verification       verification_state NOT NULL DEFAULT 'draft',
@@ -123,7 +123,7 @@ CREATE TABLE branches (
 --
 -- Stores the rule DATA. It does NOT implement the rules: every calculation
 -- lives in @gradtools/academic-rules and the client calls that package
--- (M5a §9, docs/16). The API exposes this row as metadata so a caller can see
+-- (M5a §9, docs/specs/16). The API exposes this row as metadata so a caller can see
 -- which formula identifiers and thresholds apply, and can cite the clause.
 -- ---------------------------------------------------------------------------
 
@@ -138,7 +138,7 @@ CREATE TABLE rule_sets (
 
   -- Formula IDENTIFIERS, never expressions. The rules engine resolves them
   -- against its own registry, so a scheme with a different conversion is a
-  -- new row rather than a branch in a calculator (docs/16 §16.8).
+  -- new row rather than a branch in a calculator (docs/specs/16 §16.8).
   sgpa_formula_id       text NOT NULL,
   cgpa_formula_id       text NOT NULL,
   percentage_formula_id text NOT NULL,
@@ -174,7 +174,7 @@ CREATE TABLE rule_sets (
   CONSTRAINT rule_sets_course_max_exceeds_cie CHECK (course_max > cie_max),
 
   -- An unverified rule set can never compute a student-facing number
-  -- (docs/09 §9.4, docs/16 §16.13).
+  -- (docs/specs/09 §9.4, docs/specs/16 §16.13).
   CONSTRAINT rule_sets_active_requires_verification CHECK (
     active = false OR (verification = 'verified' AND verified_at IS NOT NULL)
   ),
@@ -195,7 +195,7 @@ CREATE UNIQUE INDEX rule_sets_scheme_college_version
   );
 
 -- At most one ACTIVE rule set per (scheme, college), for the same reason
--- (docs/09 §9.4).
+-- (docs/specs/09 §9.4).
 CREATE UNIQUE INDEX one_active_rule_set
   ON rule_sets (scheme_id, COALESCE(college_id, '00000000-0000-0000-0000-000000000000'::uuid))
   WHERE active;
@@ -216,7 +216,7 @@ CREATE TABLE subjects (
 
   -- Per-subject because the regulation permits courses with no SEE, where CIE
   -- alone determines the grade (22OB 6.1(3)). A model assuming 50/50
-  -- universally computes labs and mandatory courses wrongly (docs/08 §Subject).
+  -- universally computes labs and mandatory courses wrongly (docs/specs/08 §Subject).
   cie_max      numeric(5, 2) NOT NULL DEFAULT 50 CHECK (cie_max > 0),
   see_max      numeric(5, 2) NOT NULL DEFAULT 100 CHECK (see_max > 0),
   has_see      boolean NOT NULL DEFAULT true,

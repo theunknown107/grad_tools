@@ -1,7 +1,7 @@
 /**
  * Deterministic reference-data seed.
  *
- * Authority: docs/09 §9.11, M5a §15-§16
+ * Authority: docs/specs/09 §9.11, M5a §15-§16
  *
  * ===========================================================================
  * THE RULE THIS FILE OBEYS
@@ -190,11 +190,11 @@ export async function seed(sql: Sql): Promise<SeedSummary> {
 
   /*
    * The rule set. Every value is transcribed from a numbered clause; see
-   * docs/16 §16.3-§16.8 for the clause-by-clause table.
+   * docs/specs/16 §16.3-§16.8 for the clause-by-clause table.
    *
    * college_id is NULL: these rules apply to every non-autonomous college
    * under the scheme, which is why no college row is required for the data to
-   * be correct (docs/08 §RuleSet).
+   * be correct (docs/specs/08 §RuleSet).
    *
    * percentage_formula_id is `cgpa_x_10` (22OB 6.7). It is an IDENTIFIER the
    * rules engine resolves, not an expression the database evaluates.
@@ -417,7 +417,7 @@ export async function seed(sql: Sql): Promise<SeedSummary> {
       'unknown',
       'Terms of use have NOT been reviewed (OQ-006). Automated retrieval is NOT authorised. Documents reach GradTools only when a student uploads one they already hold.',
       'unknown', 'draft', false,
-      'Exam time tables are read from user-supplied documents. See docs/40.'
+      'Exam time tables are read from user-supplied documents. See docs/specs/40.'
     )
     ON CONFLICT (id) DO UPDATE SET
       access_method = EXCLUDED.access_method,

@@ -1,7 +1,7 @@
 /**
  * Reference-data hooks.
  *
- * Authority: M5a §21, docs/04 §4.4-§4.6
+ * Authority: M5a §21, docs/specs/04 §4.4-§4.6
  *
  * Every server-backed screen must handle loading, success, empty, network
  * error, server error and retry. This hook models all of them explicitly as a

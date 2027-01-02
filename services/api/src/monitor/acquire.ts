@@ -1,7 +1,7 @@
 /**
  * Getting a snapshot: the only step in the pipeline that the law touches.
  *
- * Authority: Phase 7B.3 §5, §19, §113, §114 · docs/41
+ * Authority: Phase 7B.3 §5, §19, §113, §114 · docs/specs/41
  *
  * ---------------------------------------------------------------------------
  * TWO IMPLEMENTATIONS, ONE INTERFACE, AND ONLY ONE OF THEM IS BUILT
@@ -36,7 +36,7 @@ import type { Sql } from '../db/client.js';
 import { acquisitionMode } from '../sources/acquire.js';
 import type { Snapshot, SourceFamily } from './run.js';
 
-/** The registry id each family is registered under (docs/41). */
+/** The registry id each family is registered under (docs/specs/41). */
 export const FAMILY_SOURCE_ID: Readonly<Record<SourceFamily, string>> = {
   administration: 'vtu-administration',
   examination: 'vtu-examination',

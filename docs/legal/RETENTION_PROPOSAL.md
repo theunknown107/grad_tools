@@ -4,7 +4,7 @@
 
 ## The gap
 
-An account and its synced records stay until the student deletes the account. `docs/12` once planned to delete accounts after 24 months without a sign-in, but that was never built. The draft Privacy Policy says so.
+An account and its synced records stay until the student deletes the account. `docs/specs/12` once planned to delete accounts after 24 months without a sign-in, but that was never built. The draft Privacy Policy says so.
 
 The database also does not know when someone last signed in or opened the app. It knows when an account was created, when Terms were accepted, and when a record or profile last changed. Clerk, the sign-in provider, holds sign-in times.
 

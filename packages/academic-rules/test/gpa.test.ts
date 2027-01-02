@@ -1,7 +1,7 @@
 /**
  * SGPA and CGPA.
  *
- * Authority: docs/16 §16.8 (22OB 6.6), docs/33 §33.6 test matrix
+ * Authority: docs/specs/16 §16.8 (22OB 6.6), docs/specs/33 §33.6 test matrix
  */
 
 import { describe, expect, it } from 'vitest';

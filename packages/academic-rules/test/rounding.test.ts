@@ -1,7 +1,7 @@
 /**
  * Rounding.
  *
- * Authority: docs/16 §16.8 (22OB 6.6(2b)) — "rounded off to 2 decimal points",
+ * Authority: docs/specs/16 §16.8 (22OB 6.6(2b)) — "rounded off to 2 decimal points",
  * applied once at the end, with intermediate values keeping full precision.
  */
 

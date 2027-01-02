@@ -2,7 +2,7 @@
  * The acquisition boundary: the one door every outbound source fetch goes
  * through.
  *
- * Authority: Phase 7C §1–§4, §87, §100, §102 · docs/40
+ * Authority: Phase 7C §1–§4, §87, §100, §102 · docs/specs/40
  *
  * ---------------------------------------------------------------------------
  * THE GATE EXISTED AND NOTHING CALLED IT

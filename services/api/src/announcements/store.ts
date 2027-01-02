@@ -1,7 +1,7 @@
 /**
  * Announcement persistence, deduplication and the publication gate.
  *
- * Authority: docs/09 §9.16 · docs/14 §14.15 · M7 §10, §11, §12, §22
+ * Authority: docs/specs/09 §9.16 · docs/specs/14 §14.15 · M7 §10, §11, §12, §22
  *
  * ONE LOGICAL ANNOUNCEMENT PER NOTICE. Seeing the same item twice updates the
  * row; a genuine edit updates it and records the change. Neither produces a

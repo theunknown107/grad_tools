@@ -1,7 +1,7 @@
 /**
  * Grade resolution: marks percentage -> letter -> grade points.
  *
- * Authority: docs/16_ACADEMIC_RULES_ENGINE.md §16.3 (22OB 6.1), §16.4 (22OB 6.2)
+ * Authority: docs/specs/16_ACADEMIC_RULES_ENGINE.md §16.3 (22OB 6.1), §16.4 (22OB 6.2)
  */
 
 import { assertUsableRuleSet, buildExplanation, fail, isFiniteNumber, succeed } from './result.js';
@@ -32,7 +32,7 @@ export function findSpecialGrade(letter: string, ruleSet: RuleSet): SpecialGrade
  * Resolves a grade letter to points and GPA participation.
  *
  * Returns `unverified_rule` for a special grade whose behaviour the regulation
- * does not state (currently `AB` — docs/32 OQ-018). The engine refuses to guess
+ * does not state (currently `AB` — docs/specs/32 OQ-018). The engine refuses to guess
  * rather than inventing a number that would silently alter a student's CGPA.
  */
 export function resolveGrade(letter: string, ruleSet: RuleSet): RuleResult<ResolvedGrade> {
@@ -105,7 +105,7 @@ export function resolveGrade(letter: string, ruleSet: RuleSet): RuleResult<Resol
  *
  * Fractional percentages are truncated toward zero before band lookup: rounding
  * 89.5 up to 90 would award an "O" the student did not earn (assumption A-16.1,
- * docs/16 §16.3). VTU reports integer totals, so this arises only on manual entry.
+ * docs/specs/16 §16.3). VTU reports integer totals, so this arises only on manual entry.
  */
 export function gradeFromMarks(
   totalMarks: number,

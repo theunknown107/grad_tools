@@ -1,7 +1,7 @@
 /**
  * Getting positioned text out of a PDF, on the device.
  *
- * Authority: docs/12 §12.x · docs/13 §T-03 · M10A.6 §4, §6, §27, §34, §37
+ * Authority: docs/specs/12 §12.x · docs/specs/13 §T-03 · M10A.6 §4, §6, §27, §34, §37
  *
  * ---------------------------------------------------------------------------
  * THE FILE DOES NOT LEAVE THE DEVICE

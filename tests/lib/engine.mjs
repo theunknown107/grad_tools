@@ -7,7 +7,7 @@
  * A script that needs something Obscura cannot do says so where it opens the
  * browser: `openBrowser({ chromeBecause: '…' })`. The reason is printed on every
  * run. Nothing else reaches Chrome: a missing or broken Obscura is an error, not
- * a reason to use Chrome quietly. Setup and known gaps: docs/56_BROWSER_ENGINE.md.
+ * a reason to use Chrome quietly. Setup and known gaps: docs/specs/56_BROWSER_ENGINE.md.
  */
 /* global Element, HTMLSelectElement, HTMLTextAreaElement -- used in the page, not in Node. */
 import { chromium } from '@playwright/test';
@@ -91,7 +91,7 @@ async function openObscura() {
     stop();
     throw new Error(
       `Obscura did not start (${bin}): ${failure?.message ?? 'no address after 10 s'}. ` +
-        'See docs/56_BROWSER_ENGINE.md.',
+        'See docs/specs/56_BROWSER_ENGINE.md.',
     );
   }
   const browser = await chromium
@@ -124,7 +124,7 @@ export async function openBrowser({ chromeBecause, ...options } = {}) {
     throw new Error(`QA_ENGINE must be obscura or chrome, not ${engine}`);
   if (engine === 'obscura') {
     console.log(
-      `browser: Obscura ${OBSCURA_VERSION} (a colour or contrast pass here is not evidence: docs/56)`,
+      `browser: Obscura ${OBSCURA_VERSION} (a colour or contrast pass here is not evidence: docs/specs/56)`,
     );
     return openObscura();
   }

@@ -1,7 +1,7 @@
 /**
  * Who is making this request.
  *
- * Authority: docs/11 §11.13 · docs/13 §13.17 · M9 §41, §42, §46
+ * Authority: docs/specs/11 §11.13 · docs/specs/13 §13.17 · M9 §41, §42, §46
  *
  * ---------------------------------------------------------------------------
  * IDENTITY COMES FROM THE TOKEN, NEVER FROM THE REQUEST
@@ -40,7 +40,7 @@ import { ApiError } from '../http/errors.js';
 
 /** The verified identity of a request. Nothing here came from the client. */
 export interface Session {
-  /** `auth_user_id`. The only identity key in the system (docs/11 §11.10a). */
+  /** `auth_user_id`. The only identity key in the system (docs/specs/11 §11.10a). */
   readonly userId: string;
   /** The raw token, forwarded to PostgreSQL so RLS can see the same claims. */
   readonly token: string;

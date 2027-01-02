@@ -151,7 +151,7 @@ describeDb('the VTU monitoring pipeline', () => {
       }
     });
 
-    /* IT FAILS CLOSED. An unreachable registry is not permission (docs/41). */
+    /* IT FAILS CLOSED. An unreachable registry is not permission (docs/specs/41). */
     it('refuses live acquisition when there is no registry at all', async () => {
       const outcome = await acquireLive(null, 'examination');
       expect(outcome.ok).toBe(false);

@@ -1,7 +1,7 @@
 /**
  * Visual and accessibility QA against the REAL rendered application.
  *
- * Authority: M3 continuation §27-§28, docs/27 §27.13
+ * Authority: M3 continuation §27-§28, docs/specs/27 §27.13
  *
  * Serves the production build, drives Chromium at the required viewports,
  * captures screenshots and runs axe-core on every screen. Reports concrete

@@ -1,7 +1,7 @@
 /**
  * What the catalogue is allowed to not know.
  *
- * Authority: docs/09 §9.21 · docs/32 OQ-052 · M10A.2 §4, §27
+ * Authority: docs/specs/09 §9.21 · docs/specs/32 OQ-052 · M10A.2 §4, §27
  *
  * ---------------------------------------------------------------------------
  * THE DEFECT THESE TESTS EXIST FOR

@@ -3,16 +3,16 @@
  *
  * Zod schemas that ARE the API contract.
  *
- * Authority: docs/10_API_SPECIFICATION.md §10.1.3
+ * Authority: docs/specs/10_API_SPECIFICATION.md §10.1.3
  *
  * Both the API and the web app import these. A change that breaks the contract
  * fails to compile on both sides rather than failing silently at runtime, which
- * is the entire reason the package exists (docs/06 §6.5).
+ * is the entire reason the package exists (docs/specs/06 §6.5).
  *
  * Student record types arrived in M9, when cloud sync made them cross the
  * network for the first time — and only for students who signed in and said
  * yes. The local-first path is unchanged: without an account, nothing here is
- * ever sent (docs/12 §12.14).
+ * ever sent (docs/specs/12 §12.14).
  */
 
 import { z } from 'zod';
@@ -26,7 +26,7 @@ import { httpUrlSchema } from './url.js';
  * Every reference record carries where it came from.
  *
  * Non-optional by design: a record without provenance is not publishable
- * (docs/14 §14.10). The API cannot emit one because the schema forbids it.
+ * (docs/specs/14 §14.10). The API cannot emit one because the schema forbids it.
  */
 export const provenanceSchema = z.object({
   sourceUrl: httpUrlSchema,
@@ -41,7 +41,7 @@ export type Provenance = z.infer<typeof provenanceSchema>;
  *
  * Only `published` records reach the public API, and a record can only become
  * `published` once it is verified (enforced by a database CHECK constraint,
- * see docs/09 §9.4 and services/api/src/db/migrations).
+ * see docs/specs/09 §9.4 and services/api/src/db/migrations).
  */
 export const verificationStateSchema = z.enum(['draft', 'unverified', 'verified']);
 export type VerificationState = z.infer<typeof verificationStateSchema>;
@@ -136,7 +136,7 @@ export const subjectSchema = z.object({
    * Deliberately nullable rather than defaulted: five modules is the
    * 2022-scheme norm, not a verified property of any given subject, and
    * publishing a default next to an empty syllabus would state something the
-   * source does not support (docs/08 §8.3, docs/14 §14.10).
+   * source does not support (docs/specs/08 §8.3, docs/specs/14 §14.10).
    */
   moduleCount: z.number().int().min(1).max(10).nullable(),
   /**
@@ -171,7 +171,7 @@ export type SyllabusModule = z.infer<typeof syllabusModuleSchema>;
  *
  * The database stores what the rules are; it does not implement them. Every
  * calculation stays in @gradtools/academic-rules, and the client calls that
- * package rather than asking the server to compute (docs/16, M5a §9).
+ * package rather than asking the server to compute (docs/specs/16, M5a §9).
  *
  * `formulaIds` are identifiers the rules engine resolves against its own
  * registry. The API never returns an evaluated formula or a computed figure.
@@ -214,10 +214,10 @@ export function listResponseSchema<T extends z.ZodTypeAny>(item: T) {
 }
 
 /**
- * The error envelope from docs/10 §10.3.
+ * The error envelope from docs/specs/10 §10.3.
  *
  * `message` is safe to display. Internal detail never appears here; it is
- * logged against `reference` instead (docs/13 §T-16).
+ * logged against `reference` instead (docs/specs/13 §T-16).
  */
 export const errorCodeSchema = z.enum([
   'VALIDATION_FAILED',
@@ -260,7 +260,7 @@ export type ErrorResponse = z.infer<typeof errorResponseSchema>;
 /**
  * Liveness. Deliberately performs no dependency checks: a liveness probe that
  * fails when a non-essential dependency is down makes the platform restart a
- * working container (docs/10 §10.11).
+ * working container (docs/specs/10 §10.11).
  */
 export const healthResponseSchema = z.object({ status: z.literal('ok') });
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
@@ -279,7 +279,7 @@ export type ReadinessResponse = z.infer<typeof readinessResponseSchema>;
 /**
  * Reference identifiers are slugs (`vtu`, `vtu-2022`, `cse`) or UUIDs.
  * Constrained so a malformed identifier is rejected at the edge rather than
- * reaching the data layer (docs/13 §T-09).
+ * reaching the data layer (docs/specs/13 §T-09).
  */
 export const referenceIdSchema = z
   .string()

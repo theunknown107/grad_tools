@@ -1,7 +1,7 @@
 /**
  * Attendance, bunk planning and recovery.
  *
- * Authority: docs/16_ACADEMIC_RULES_ENGINE.md §16.7 (22OB 3.7), §16.9
+ * Authority: docs/specs/16_ACADEMIC_RULES_ENGINE.md §16.7 (22OB 3.7), §16.9
  *
  *   Required attendance     85%  (22OB 3.7(1))
  *   Maximum condonation     10 percentage points, DISCRETIONARY (22OB 3.7(1))
@@ -9,7 +9,7 @@
  *
  * These figures come from the rule set, never from constants in this file.
  *
- * Product constraint (docs/19 §19.11, docs/28 §28.6): this module reports
+ * Product constraint (docs/specs/19 §19.11, docs/specs/28 §28.6): this module reports
  * arithmetic. It never advises a student to skip a class.
  */
 

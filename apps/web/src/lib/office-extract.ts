@@ -1,7 +1,7 @@
 /**
  * Office, OpenDocument and plain-text files, as lines a result parser can read.
  *
- * Authority: docs/12 · multi-format ingestion milestone
+ * Authority: docs/specs/12 · multi-format ingestion milestone
  *
  * ---------------------------------------------------------------------------
  * AN EXTRACTION LAYER, NEVER AN AUTHORITY

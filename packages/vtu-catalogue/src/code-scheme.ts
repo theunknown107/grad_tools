@@ -1,7 +1,7 @@
 /**
  * The VTU scheme a course code's SHAPE belongs to.
  *
- *   1BMATC101   2025   (a leading 1B; docs/47)
+ *   1BMATC101   2025   (a leading 1B; docs/specs/47)
  *   BCS401      2022   (a leading B and a letter)
  *   21CS51      2021   (a two-digit year prefix, as 18CS51, 17CS51,
  *   18CS51      2018    15CS51 and 10CS51 are for their schemes)

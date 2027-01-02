@@ -186,7 +186,7 @@ export async function recipientBatch(
        * department or a stream, and deriving one from the branch name is the
        * guess §77 forbids. A notice scoped to either resolves to `unresolved`
        * for everybody, which is the correct answer to a question nobody
-       * recorded — see docs/43 for why no column was added.
+       * recorded — see docs/specs/43 for why no column was added.
        */
       department: null,
       stream: null,

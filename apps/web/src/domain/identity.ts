@@ -1,10 +1,10 @@
 /**
  * Identity boundary.
  *
- * Authority: docs/11_AUTH_IDENTITY_AND_ACCESS.md, M3 continuation §5 and §7.
+ * Authority: docs/specs/11_AUTH_IDENTITY_AND_ACCESS.md, M3 continuation §5 and §7.
  *
  * NOTHING IN THIS FILE IS IMPLEMENTED YET. Stage 1 is local-first with no
- * account (docs/25 §25.10). These types exist so that when authentication is
+ * account (docs/specs/25 §25.10). These types exist so that when authentication is
  * introduced it is an addition, not a rewrite.
  *
  * ---------------------------------------------------------------------------
@@ -69,7 +69,7 @@ export type AuthProvider = 'google' | 'email';
  *
  * Deliberately minimal, and deliberately NOT containing academic fields.
  * There is no date of birth here and none will be added: DOB has no approved
- * product requirement (docs/32 DEC-008). Reintroducing it requires a new,
+ * product requirement (docs/specs/32 DEC-008). Reintroducing it requires a new,
  * explicit product decision.
  */
 export interface AuthUser {
@@ -88,7 +88,7 @@ export interface AuthUser {
  * identity-shaped.
  *
  * The claim must be an explicit, consented action: local-first data is never
- * silently uploaded on sign-in (docs/11 §11.7).
+ * silently uploaded on sign-in (docs/specs/11 §11.7).
  */
 export type ProfileOwnership =
   { readonly kind: 'local' } | { readonly kind: 'account'; readonly authUserId: AuthUserId };

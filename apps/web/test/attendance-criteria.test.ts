@@ -1,5 +1,5 @@
 /**
- * Attendance eligibility is the regulation's, not a preference (docs/16 §16.7):
+ * Attendance eligibility is the regulation's, not a preference (docs/specs/16 §16.7):
  * 85% per course meets the requirement; 75–84.99% is below it, where a
  * shortage MAY be condoned at the Vice Chancellor's discretion; below 75% the
  * DX threshold is crossed (22OB 3.7, 6.2(1)).

@@ -1,7 +1,7 @@
 /**
  * Nothing secret may be in anything a browser downloads.
  *
- * Authority: docs/13 §13.17 · docs/25 §25.15 · M9 §21, §22, §44
+ * Authority: docs/specs/13 §13.17 · docs/specs/25 §25.15 · M9 §21, §22, §44
  *
  * ---------------------------------------------------------------------------
  * WHY THIS READS THE BUILD AND NOT THE SOURCE
@@ -53,7 +53,7 @@ async function bundleFiles(dir: string): Promise<string[]> {
  * Each pattern is a shape a real credential has and a public value does not.
  * The anon/publishable key is deliberately NOT here: it belongs in a browser,
  * reaches only RLS-protected tables, and is useless without a user's own
- * session (docs/09 §9.18).
+ * session (docs/specs/09 §9.18).
  */
 interface Shape {
   readonly name: string;

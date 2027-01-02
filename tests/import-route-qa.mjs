@@ -1,7 +1,7 @@
 /**
  * The /import route and the drop surface, in a real browser.
  *
- * Authority: Phase 7B.1 §2, §3 · docs/22 · docs/27
+ * Authority: Phase 7B.1 §2, §3 · docs/specs/22 · docs/specs/27
  *
  * ---------------------------------------------------------------------------
  * WHY THIS EXISTS SEPARATELY FROM import-workflow-qa

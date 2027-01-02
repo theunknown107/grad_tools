@@ -1,7 +1,7 @@
 /**
  * What an account does, and what it deliberately does not do.
  *
- * Authority: docs/11 §11.13-11.14 · docs/25 §25.16 · M9 §22.17
+ * Authority: docs/specs/11 §11.13-11.14 · docs/specs/25 §25.16 · M9 §22.17
  *
  * Two boundaries meet here and neither may drift:
  *
@@ -92,7 +92,7 @@ describe('what the app says about a sign-in method', () => {
    * Google exists in code and is enabled per project in the provider's
    * dashboard. Where a build's project has not enabled it, the student must be
    * told that — not "something went wrong", which invites them to keep pressing
-   * a button that cannot work yet (docs/25 §25.16).
+   * a button that cannot work yet (docs/specs/25 §25.16).
    */
   it('says a method is unavailable rather than blaming the student', async () => {
     const source = await readFile(from('src/repositories/cloud/supabase.ts'), 'utf8');

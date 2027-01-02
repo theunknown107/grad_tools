@@ -1,5 +1,5 @@
 /**
- * Account-free V1 (docs/32): without `VITE_ACCOUNTS=on` a build has no accounts,
+ * Account-free V1 (docs/specs/32): without `VITE_ACCOUNTS=on` a build has no accounts,
  * even when sign-in keys are present, as they still are in the hosting project.
  */
 

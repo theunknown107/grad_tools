@@ -1,5 +1,5 @@
 /**
- * Local backup and restore (docs/51).
+ * Local backup and restore (docs/specs/51).
  *
  * A REAL IndexedDB (fake-indexeddb), because what is under test is which keys
  * the data lands under, and that a failed restore leaves none behind. Synthetic
@@ -575,7 +575,7 @@ describe('LocalBackupCard', () => {
 });
 
 /* -------------------------------------------------------------------------- */
-/* Record-level validation (docs/51 "Record contracts")                       */
+/* Record-level validation (docs/specs/51 "Record contracts")                       */
 /* -------------------------------------------------------------------------- */
 
 type Mutable = Record<string, unknown>;

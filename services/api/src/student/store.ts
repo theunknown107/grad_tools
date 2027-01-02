@@ -1,12 +1,12 @@
 /**
  * Reading and writing one student's records.
  *
- * Authority: docs/08 §8.17 · docs/09 §9.18 · M9 §28, §29, §30
+ * Authority: docs/specs/08 §8.17 · docs/specs/09 §9.18 · M9 §28, §29, §30
  *
  * EVERY FUNCTION HERE TAKES AN RLS-SCOPED TRANSACTION. None of them takes a
  * user id, because none of them needs one: the connection already knows who it
  * is, and a query that named an owner could be given the wrong one. The
- * absence of that parameter is the design (docs/13 §13.17).
+ * absence of that parameter is the design (docs/specs/13 §13.17).
  *
  * ---------------------------------------------------------------------------
  * CONFLICTS ARE DETECTED, NEVER RESOLVED SILENTLY
@@ -76,7 +76,7 @@ export const COLLECTION_TABLES = {
    * client supplies rather than one the server fills in. That is safe because
    * of the composite foreign key added in Supabase 0002: a subject row may only
    * point at a result owned by the same `auth_user_id`, and the database
-   * refuses anything else (docs/09 §9.19).
+   * refuses anything else (docs/specs/09 §9.19).
    *
    * Without this collection a semester result could reach the cloud while the
    * codes, credits and grades it is made of could not — and an empty result
@@ -536,7 +536,7 @@ export async function pushRecord(
    * ABORTS a PostgreSQL transaction — every statement after it fails too, and
    * the commit fails even if the application caught the error. So one bad
    * record would silently take the whole push with it, which is the opposite of
-   * the per-record outcomes this endpoint promises (docs/10 §10.16).
+   * the per-record outcomes this endpoint promises (docs/specs/10 §10.16).
    *
    * A savepoint rolls back exactly the failed record and leaves the rest of the
    * transaction usable.
@@ -558,7 +558,7 @@ export async function pushRecord(
          * The parent is the SERVER's to set for every collection whose parent is
          * the profile. `resultSubjects` is the exception: its parent is another
          * record, supplied in `data` and guaranteed by a composite foreign key to
-         * belong to the same student (docs/09 §9.19).
+         * belong to the same student (docs/specs/09 §9.19).
          */
         if (spec.parent !== null) row[spec.parent] = profileId;
         for (const [column, value] of entries) row[column] = value;

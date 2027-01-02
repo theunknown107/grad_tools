@@ -34,7 +34,7 @@
 # -----------------------------------------------------------------------------
 #
 # §111: not five platforms' worth of files. This image runs on anything that
-# runs OCI containers, and docs/45 lists exactly what a deployment has to
+# runs OCI containers, and docs/specs/45 lists exactly what a deployment has to
 # supply. Nothing here is deployed, and nothing here claims to be.
 #
 # -----------------------------------------------------------------------------
@@ -105,7 +105,7 @@ ENV PORT=3001
 # refused, because the announcement operator writes had no authentication and
 # the bind address was the only thing protecting them. They now require
 # OPERATOR_TOKEN and do not exist without it; every /api/v1/me route verifies a
-# Supabase session; everything else is a public read (docs/13 §T-19, docs/48).
+# Supabase session; everything else is a public read (docs/specs/13 §T-19, docs/specs/48).
 ENV HOST=0.0.0.0
 
 # Liveness only. Readiness is `/health/ready`, which checks the database, and a

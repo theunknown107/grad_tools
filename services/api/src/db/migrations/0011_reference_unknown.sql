@@ -2,7 +2,7 @@
 -- 0011 — the catalogue can say "we have not checked"
 -- ===========================================================================
 --
--- Authority: docs/09 §9.21 · docs/32 OQ-052 · M10A.2 §4, §5
+-- Authority: docs/specs/09 §9.21 · docs/specs/32 OQ-052 · M10A.2 §4, §5
 --
 -- Forward-only. 0001 is released and is not edited.
 --

@@ -1,7 +1,7 @@
 /**
  * Check the monitored VTU sources for what has changed.
  *
- * Authority: Phase 7B.3 §58, §68–§76, §113, §137–§142 · docs/41
+ * Authority: Phase 7B.3 §58, §68–§76, §113, §137–§142 · docs/specs/41
  *
  *   pnpm vtu:monitor --fixture               # every family, from committed snapshots
  *   pnpm vtu:monitor --fixture --snapshot v2 # the later snapshot of each
@@ -33,7 +33,7 @@
  * anything is fetched. That is the current, correct behaviour and not an error
  * in this script: the fact that robots.txt permits a path is not authorization
  * to mine it, and VTU's terms say the access licence does not extend to
- * extraction tools (docs/41).
+ * extraction tools (docs/specs/41).
  *
  * The refusal prints as `UNAUTHORIZED` with the registry's own words, and the
  * run is still recorded — a source nobody may fetch and a source that is simply
@@ -396,7 +396,7 @@ async function main(): Promise<void> {
   if (sql === null && !FIXTURE) {
     console.log(
       'No DATABASE_URL, so the source registry cannot be consulted. Live acquisition is ' +
-        'refused: an unreachable registry is not permission (docs/41).',
+        'refused: an unreachable registry is not permission (docs/specs/41).',
     );
   }
 

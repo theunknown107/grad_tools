@@ -1,7 +1,7 @@
 /**
  * One subject identity, across every part of the product.
  *
- * Authority: docs/22 §22.41 · docs/32 OQ-051, DEC-041
+ * Authority: docs/specs/22 §22.41 · docs/specs/32 OQ-051, DEC-041
  *
  * ---------------------------------------------------------------------------
  * THE PAIR THAT RULES OUT NAME MATCHING

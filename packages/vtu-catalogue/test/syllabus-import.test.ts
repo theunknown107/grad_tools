@@ -1,7 +1,7 @@
 /**
  * Reading a VTU syllabus into Course → Syllabus → Module → Topic.
  *
- * Authority: Phase 7D.2 §3–§10 · docs/38_VTU_INGESTION.md
+ * Authority: Phase 7D.2 §3–§10 · docs/specs/38_VTU_INGESTION.md
  *
  * Every layout below is taken from a document in the store. The templates
  * differ enough that a parser written against one of them reads the others

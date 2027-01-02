@@ -2,7 +2,7 @@
 -- 0012 — a reference fact carries the page it came from
 -- ===========================================================================
 --
--- Authority: docs/09 §9.22 · docs/32 M10A.4 · M10A.4 §11, §15, §18
+-- Authority: docs/specs/09 §9.22 · docs/specs/32 M10A.4 · M10A.4 §11, §15, §18
 --
 -- Forward-only. 0001 and 0011 are released and are not edited.
 --

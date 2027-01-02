@@ -1,7 +1,7 @@
 /**
  * Later sittings of a course the student did not pass first time.
  *
- * Authority: docs/53 · 22OB 4.3(7), 4.4, 6.3(9), 6.5(2), 6.9(4) · make-up
+ * Authority: docs/specs/53 · 22OB 4.3(7), 4.4, 6.3(9), 6.5(2), 6.9(4) · make-up
  * notification 2625 (21-08-2026)
  *
  * ---------------------------------------------------------------------------

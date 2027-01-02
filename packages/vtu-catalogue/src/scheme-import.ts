@@ -1,7 +1,7 @@
 /**
  * The Scheme of Teaching and Examinations, read as a course catalogue.
  *
- * Authority: Phase 7C §8, §10, §14, §33 · docs/08 §8.20
+ * Authority: Phase 7C §8, §10, §14, §33 · docs/specs/08 §8.20
  *
  * ---------------------------------------------------------------------------
  * WHY THIS EXISTS

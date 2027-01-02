@@ -40,7 +40,7 @@ export const NATIVE_AUTH_CALLBACK = 'gradtools://auth/callback';
  * Where the Custom Tab lands after Google: the ONE Android return mechanism.
  * vercel.json rewrites /native-return to the static apps/web/public/
  * native-return.html, which opens the deep link through an intent pinned to
- * app.gradtools (docs/55). Used only by the Android app; web and preview
+ * app.gradtools (docs/specs/55). Used only by the Android app; web and preview
  * sign-in return to their own origin. If the canonical domain ever changes,
  * change this, the rewrite and Clerk's allowed redirects together.
  */

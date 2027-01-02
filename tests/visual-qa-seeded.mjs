@@ -1,7 +1,7 @@
 /**
  * Visual and accessibility QA against the real application, WITH DATA IN IT.
  *
- * Authority: docs/22 §22.21 · M9.4 §18, §19
+ * Authority: docs/specs/22 §22.21 · M9.4 §18, §19
  *
  * `visual-qa.mjs` drives an empty app, which is the right test for empty states
  * and the wrong one for everything else: a dashboard with no results has no

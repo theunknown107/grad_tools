@@ -30,7 +30,7 @@ import type { Sql } from '../db/client.js';
  * `unauthorized` is deliberately NOT a failure. While VTU's terms are
  * unreviewed, being refused is the system working exactly as designed, and
  * paging somebody hourly about it would train them to ignore the alert that
- * matters (docs/41).
+ * matters (docs/specs/41).
  */
 export type HealthState =
   'healthy' | 'degraded' | 'failed' | 'unauthorized' | 'never_ran' | 'stale';

@@ -1,7 +1,7 @@
 /**
  * The arithmetic behind marking, correcting and un-marking one class.
  *
- * Authority: docs/22 §22.67 · M10A.11 §11, §12, §13, §14, §44
+ * Authority: docs/specs/22 §22.67 · M10A.11 §11, §12, §13, §14, §44
  *
  * These are the sums the daily loop rests on. Every one of them is reversible,
  * which is the whole reason undo does not have to keep a copy of the record it

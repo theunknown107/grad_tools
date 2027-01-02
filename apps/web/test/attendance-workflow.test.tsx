@@ -1,7 +1,7 @@
 /**
  * The daily loop: a class happens, and the student records it.
  *
- * Authority: docs/22 §22.47 · core product §12, §32
+ * Authority: docs/specs/22 §22.47 · core product §12, §32
  *
  * Before this the attendance screen offered exactly two operations — add a
  * subject with both totals typed in, or delete it — so recording a day of five

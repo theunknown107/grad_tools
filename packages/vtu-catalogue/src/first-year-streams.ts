@@ -1,7 +1,7 @@
 /**
  * Which first-year course a programme actually takes, on the document's word.
  *
- * Authority: Phase 7D §10, §18, §33 · docs/47
+ * Authority: Phase 7D §10, §18, §33 · docs/specs/47
  *
  * ---------------------------------------------------------------------------
  * WHY THIS IS NOT A WIDER REGEX

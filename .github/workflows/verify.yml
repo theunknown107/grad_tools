@@ -1,6 +1,6 @@
 # Repository verification.
 #
-# Authority: docs/22 §22.19 · docs/25 §25.16 · M9.2 §32
+# Authority: docs/specs/22 §22.19 · docs/specs/25 §25.16 · M9.2 §32
 #
 # ---------------------------------------------------------------------------
 # WHAT THIS DELIBERATELY DOES NOT HAVE
@@ -14,7 +14,7 @@
 # provider tests do not run here.** Signing in to Google or Supabase needs
 # credentials, and putting them in CI would turn every workflow run into a path
 # to production identity. Real-provider verification stays a separate,
-# controlled process performed by a person (docs/22 §22.19).
+# controlled process performed by a person (docs/specs/22 §22.19).
 #
 # What CI does prove is everything that needs no secret: the code compiles, the
 # contracts typecheck, the formatting is uniform, and the 1,200-odd tests that
@@ -42,7 +42,7 @@ jobs:
     timeout-minutes: 20
 
     # The database tests need a real PostgreSQL, not a mock: every rule worth
-    # testing in this project is a database guarantee (docs/22 §22.2).
+    # testing in this project is a database guarantee (docs/specs/22 §22.2).
     services:
       postgres:
         image: postgres:18
@@ -86,7 +86,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       # The student cloud is a SEPARATE database from the reference one, as in
-      # production (docs/09 §9.18). `authenticator` needs a password here
+      # production (docs/specs/09 §9.18). `authenticator` needs a password here
       # because the runner's PostgreSQL uses password authentication.
       - name: Prepare the student cloud database
         run: |

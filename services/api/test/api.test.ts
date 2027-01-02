@@ -1,12 +1,12 @@
 /**
  * API and database integration tests.
  *
- * Authority: docs/22 §22.2, §22.5, §22.10, M5a §22
+ * Authority: docs/specs/22 §22.2, §22.5, §22.10, M5a §22
  *
  * These run against a REAL PostgreSQL instance, never a mock and never SQLite.
  * Constraints, enum types, triggers and `ON CONFLICT` semantics are precisely
  * what needs testing here, and none of them exist in a substitute
- * (docs/22 §22.2).
+ * (docs/specs/22 §22.2).
  *
  * The suite is skipped, loudly, when no database is configured, so a
  * contributor without one gets a clear message rather than a wall of failures.
@@ -99,7 +99,7 @@ describeDb('reference API', () => {
       expect(tables).toContain('syllabus_modules');
 
       // Stage 1 privacy boundary: the server holds NO student data, so these
-      // tables must not exist at all (docs/33 §33.3, M5a §3).
+      // tables must not exist at all (docs/specs/33 §33.3, M5a §3).
       for (const forbidden of [
         'students',
         'student_profiles',
@@ -1019,7 +1019,7 @@ describeDb('reference API', () => {
 
     it('rejects a body over the 1 MB limit with 413, not 500', async () => {
       // No route accepts a body, but the limit is applied before routing, so a
-      // client that floods the socket is stopped at the edge (docs/10 §10.9).
+      // client that floods the socket is stopped at the edge (docs/specs/10 §10.9).
       const res = await request(app)
         .post('/api/v1/subjects')
         .set('Content-Type', 'application/json')
@@ -1050,7 +1050,7 @@ describeDb('reference API', () => {
  * asserts the shipped redaction policy rather than a copy of it. There is no
  * student data on the server in M5a, so nothing can leak today; the guarantee
  * is enforced now so it is already true on the day the first student-scoped
- * route is written (docs/24 §24.2).
+ * route is written (docs/specs/24 §24.2).
  */
 describe('log redaction', () => {
   it('censors sensitive fields instead of writing them out', () => {

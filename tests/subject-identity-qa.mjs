@@ -1,7 +1,7 @@
 /**
  * One subject, across every screen that names it.
  *
- * Authority: docs/22 §22.43 · docs/32 OQ-051 · M10A.1 §40
+ * Authority: docs/specs/22 §22.43 · docs/specs/32 OQ-051 · M10A.1 §40
  *
  * ---------------------------------------------------------------------------
  * WHAT THIS SWEEP IS LOOKING FOR

@@ -1,13 +1,13 @@
 /**
  * Grade-card mark row validation.
  *
- * Authority: docs/16 §16.5 (22OB 4.1(4)), §16.6 (22OB 6.3), §16.3 (22OB 6.1(3))
+ * Authority: docs/specs/16 §16.5 (22OB 4.1(4)), §16.6 (22OB 6.3), §16.3 (22OB 6.1(3))
  *
  * The valid cases are SYNTHETIC rows shaped like the ones a VTU grade card
  * prints, and the malformed cases are mutations of them, so every rejection
  * test starts from a well-formed row rather than an arbitrary shape. These were
  * once transcribed from a real card; that record has been removed from this
- * public repository and the shape kept (docs/12).
+ * public repository and the shape kept (docs/specs/12).
  */
 
 import { describe, expect, it } from 'vitest';

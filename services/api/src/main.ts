@@ -1,7 +1,7 @@
 /**
  * API entry point.
  *
- * Authority: docs/24 §24.5, docs/25 §25.4
+ * Authority: docs/specs/24 §24.5, docs/specs/25 §25.4
  *
  * Configuration is validated before anything else, so a misconfiguration is a
  * loud startup failure rather than a 500 later. Shutdown drains the connection
@@ -54,7 +54,7 @@ async function start(): Promise<void> {
   /*
    * Bound explicitly to `HOST`: loopback for local work, `0.0.0.0` in the
    * container. Public binding is safe because no route is unauthenticated
-   * (see `OPERATOR_TOKEN` in config.ts, docs/13 §T-19).
+   * (see `OPERATOR_TOKEN` in config.ts, docs/specs/13 §T-19).
    */
   /* The 90-day support retention: at boot, then daily. A failure waits for the next run. */
   const purge = (): void => {

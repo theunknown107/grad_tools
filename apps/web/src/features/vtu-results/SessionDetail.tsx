@@ -3,7 +3,7 @@
  * to bring the saved copy back into GradTools.
  *
  * GradTools never fetches results.vtu.ac.in, never frames it and never shows a
- * CAPTCHA field (docs/14). The official link is a plain new-tab anchor with no
+ * CAPTCHA field (docs/specs/14). The official link is a plain new-tab anchor with no
  * USN in it; the student enters the USN and CAPTCHA on VTU's page themselves.
  */
 

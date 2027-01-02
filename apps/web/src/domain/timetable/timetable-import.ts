@@ -1,7 +1,7 @@
 /**
  * Reading a college class timetable, which is a GRID rather than a list.
  *
- * Authority: docs/08 §8.22 · M10A.8 §5, §12–§28
+ * Authority: docs/specs/08 §8.22 · M10A.8 §5, §12–§28
  *
  * ---------------------------------------------------------------------------
  * WHY THIS CANNOT BE READ AS LINES

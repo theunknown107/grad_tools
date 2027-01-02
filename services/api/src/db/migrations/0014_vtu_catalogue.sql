@@ -2,7 +2,7 @@
 -- 0014 — the ingested academic catalogue, and the documents behind it
 -- ===========================================================================
 --
--- Authority: docs/38_VTU_INGESTION.md · Phase 7D.1 §2–§13
+-- Authority: docs/specs/38_VTU_INGESTION.md · Phase 7D.1 §2–§13
 --
 -- Forward-only. Earlier migrations are released and are not edited.
 --

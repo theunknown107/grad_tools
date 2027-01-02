@@ -1,6 +1,6 @@
 -- 0009_announcements.sql
 --
--- Authority: docs/08 §8.14 · docs/09 §9.16 · docs/14 §14.11 · M7 §7–§11
+-- Authority: docs/specs/08 §8.14 · docs/specs/09 §9.16 · docs/specs/14 §14.11 · M7 §7–§11
 --
 -- Forward-only. 0001–0008 are not edited.
 --
@@ -77,7 +77,7 @@ CREATE TABLE announcements (
   /*
    * The link to the original. Constrained to http(s) IN THE DATABASE, so a
    * `javascript:` or `data:` URL cannot be stored even by a mistake in a route
-   * handler or a future admin tool (docs/13, M7 §31).
+   * handler or a future admin tool (docs/specs/13, M7 §31).
    */
   canonical_url text CHECK (canonical_url IS NULL OR canonical_url ~ '^https?://'),
 
@@ -135,7 +135,7 @@ CREATE TABLE announcements (
   updated_at    timestamptz NOT NULL DEFAULT now(),
 
   /*
-   * THE GATE, AS A CONSTRAINT (docs/14 §14.3).
+   * THE GATE, AS A CONSTRAINT (docs/specs/14 §14.3).
    *
    * Unvalidated content cannot become student-visible. The same rule every
    * reference table carries, for the same reason: a policy in a route handler
@@ -168,7 +168,7 @@ COMMENT ON TABLE announcements IS
   'Academic notices. Only publication = published AND verification = verified is served to students; see announcement_publish_requires_verification.';
 
 COMMENT ON COLUMN announcements.body IS
-  'PLAIN TEXT ONLY. Rendered as text by the client and never as markup: an announcement body is untrusted external content (docs/13 §T-21).';
+  'PLAIN TEXT ONLY. Rendered as text by the client and never as markup: an announcement body is untrusted external content (docs/specs/13 §T-21).';
 
 /*
  * DEDUPLICATION (M7 §10, §22).

@@ -1,7 +1,7 @@
 /**
  * Reading a VTU grade card: credits, letter grades, SGPA and CGPA.
  *
- * Authority: docs/53 · 22OB 6.6, 6.9(1), Table 6.6
+ * Authority: docs/specs/53 · 22OB 6.6, 6.9(1), Table 6.6
  *
  * A grade card prints no marks, and a provisional result prints no grades, so
  * they are different documents with different readers. This one takes what is

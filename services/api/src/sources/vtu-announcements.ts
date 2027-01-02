@@ -1,7 +1,7 @@
 /**
  * VTU announcements adapter — FRAMEWORK ONLY, SOURCE DISABLED.
  *
- * Authority: docs/14 §14.7, §14.8 · docs/15 · M5 §12 · docs/32 OQ-006
+ * Authority: docs/specs/14 §14.7, §14.8 · docs/specs/15 · M5 §12 · docs/specs/32 OQ-006
  *
  * THIS ADAPTER HAS NEVER BEEN RUN AGAINST VTU AND CANNOT BE.
  *
@@ -18,7 +18,7 @@
  *
  * The separate host results.vtu.ac.in returns `Disallow: /` and is seeded as a
  * permanently blocked source. No result-retrieval adapter exists here or
- * anywhere in this repository (docs/15, DEC-004/DEC-011).
+ * anywhere in this repository (docs/specs/15, DEC-004/DEC-011).
  *
  * WHAT THIS FILE IS FOR
  *

@@ -1,7 +1,7 @@
 /**
  * CGPA -> percentage -> class equivalence.
  *
- * Authority: docs/16_ACADEMIC_RULES_ENGINE.md §16.8 (22OB 6.7, 6.8)
+ * Authority: docs/specs/16_ACADEMIC_RULES_ENGINE.md §16.8 (22OB 6.7, 6.8)
  *
  *   22OB 6.7: "Percentage of marks secured, M = CGPA Earned x 10"
  *   Worked example in the regulation: CGPA 8.20 -> 82.0%
@@ -119,7 +119,7 @@ export function calculatePercentage(cgpa: number, ruleSet: RuleSet): RuleResult<
  * The regulation's own bands overlap at exactly M = 50 (Second Class is
  * 50 <= M < 60, Pass Class is 40 <= M <= 50). GradTools resolves the overlap to
  * the HIGHER classification by scanning bands from the top down
- * (assumption A-16.3, docs/16 §16.8).
+ * (assumption A-16.3, docs/specs/16 §16.8).
  *
  * Applies after successful completion of the programme, so a caller showing it
  * to an enrolled student should present it as provisional.

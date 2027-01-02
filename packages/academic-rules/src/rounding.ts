@@ -1,7 +1,7 @@
 /**
  * Deterministic rounding.
  *
- * Authority: docs/16_ACADEMIC_RULES_ENGINE.md §16.8
+ * Authority: docs/specs/16_ACADEMIC_RULES_ENGINE.md §16.8
  *   22OB 6.6(2b): "the SGPA and CGPA shall be rounded off to 2 decimal points"
  *
  * Applied ONCE, at the end. Intermediate values keep full precision (16 §16.2.4).

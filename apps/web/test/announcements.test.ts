@@ -1,7 +1,7 @@
 /**
  * Relevance, priority, deadlines and notification identity.
  *
- * Authority: docs/12 §12.12 · M7 §13, §14, §17, §18, §22, §37
+ * Authority: docs/specs/12 §12.12 · M7 §13, §14, §17, §18, §22, §37
  *
  * SYNTHETIC CONTENT ONLY. No real VTU or college notice appears here, and the
  * publishers below are fictional.

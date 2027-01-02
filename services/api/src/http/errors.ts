@@ -1,7 +1,7 @@
 /**
  * Error envelope and handlers.
  *
- * Authority: docs/10_API_SPECIFICATION.md §10.3, docs/13 §T-16
+ * Authority: docs/specs/10_API_SPECIFICATION.md §10.3, docs/specs/13 §T-16
  *
  * `message` is safe to display to a user. Internal detail — stack traces, SQL,
  * driver errors — NEVER reaches the client. It is logged against `reference`,
@@ -167,7 +167,7 @@ export function createErrorHandler(recorder?: IncidentRecorder) {
      * body-parser rejects an oversized body before any route sees it, and throws
      * its own error type rather than an ApiError. Without this branch a 1 MB+
      * request would be reported as an internal fault, which is both wrong and
-     * would page someone for a client mistake (docs/10 §10.9).
+     * would page someone for a client mistake (docs/specs/10 §10.9).
      */
     if (
       typeof error === 'object' &&

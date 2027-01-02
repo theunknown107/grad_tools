@@ -1,6 +1,6 @@
 /**
  * POST /api/v1/me/documents/extract — AI reading of one result card or
- * timetable. Authority: docs/13 §13.29.
+ * timetable. Authority: docs/specs/13 §13.29.
  *
  * SIGNED IN, ALWAYS. The route sits behind the same session guard as every
  * other `/api/v1/me` route, and is mounted only where the student cloud AND

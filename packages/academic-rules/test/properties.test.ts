@@ -1,7 +1,7 @@
 /**
  * Property-based tests.
  *
- * Authority: docs/16 §16.11, docs/22 §22.3
+ * Authority: docs/specs/16 §16.11, docs/specs/22 §22.3
  *
  * These verify the calculators against the DEFINITION of correctness across a
  * generated input space, rather than against hand-computed examples. They are

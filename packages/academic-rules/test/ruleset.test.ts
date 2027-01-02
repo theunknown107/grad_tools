@@ -1,7 +1,7 @@
 /**
  * Rule-set resolution and versioning.
  *
- * Authority: docs/16 §16.13, docs/09 §9.4, docs/33 §33.6 (RuleSet matrix)
+ * Authority: docs/specs/16 §16.13, docs/specs/09 §9.4, docs/specs/33 §33.6 (RuleSet matrix)
  *
  * The architectural point: two schemes never share calculation logic. Every
  * VTU-specific number lives in a rule set, so this suite is what proves the

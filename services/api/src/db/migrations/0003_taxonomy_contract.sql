@@ -1,6 +1,6 @@
 -- 0003_taxonomy_contract.sql
 --
--- Authority: M4.2 · docs/08 §8.3 · docs/09 §9.4 · docs/14 §14.10
+-- Authority: M4.2 · docs/specs/08 §8.3 · docs/specs/09 §9.4 · docs/specs/14 §14.10
 --
 -- Forward-only. 0001 and 0002 are not edited.
 --
@@ -13,10 +13,10 @@
 --
 -- The inconsistency in the QUERIES was a real defect and is fixed here. The
 -- absence of provenance COLUMNS is not: it is deliberate, and the specification
--- already said so. In one code block of docs/09 §9.4, `schemes`, `rule_sets`,
+-- already said so. In one code block of docs/specs/09 §9.4, `schemes`, `rule_sets`,
 -- `subjects` and `syllabus_modules` each carry `source_url`, while
 -- `universities` and `branches` carry none. That is a distinction drawn, not an
--- omission. docs/14 §14.10 scopes the provenance invariant to every published
+-- omission. docs/specs/14 §14.10 scopes the provenance invariant to every published
 -- EXTERNAL record, and neither of these is ingested from anywhere.
 --
 -- THE CLASSIFICATION TEST, stated so future entities are decided consistently:
@@ -34,20 +34,20 @@
 --
 -- Applying the test:
 --   * `universities` holds exactly one row, VTU, and exists "to make the model
---     honest about scope rather than to support multi-tenancy" (docs/08). It is
+--     honest about scope rather than to support multi-tenancy" (docs/specs/08). It is
 --     the product's scope anchor. "VTU is a university" is not a claim needing
 --     a clause citation.
 --   * `branches` rows are join keys the application chose (`cse`). The set of
 --     branches in a scheme is a verified fact, but it is carried by `subjects`,
 --     which does have provenance.
---   * `colleges` is on the other side of the line even though docs/09 grouped it
+--   * `colleges` is on the other side of the line even though docs/specs/09 grouped it
 --     here: a college's name, affiliation and especially `is_autonomous` are
 --     factual claims about a real institution, and `is_autonomous` decides
 --     whether VTU's rules apply at all. Getting it wrong silently corrupts every
 --     calculation for that college. 0002 gave it provenance for that reason.
 --
 -- Inventing a source URL for "VTU exists" in order to make the tables look
--- uniform would be fabricated provenance, which is worse than none (docs/14
+-- uniform would be fabricated provenance, which is worse than none (docs/specs/14
 -- §14.10, M4.2 §4).
 
 -- ---------------------------------------------------------------------------

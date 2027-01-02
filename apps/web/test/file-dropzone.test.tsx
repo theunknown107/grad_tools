@@ -1,7 +1,7 @@
 /**
  * The document drop surface.
  *
- * Authority: Phase 7B §4, §13, §15 · docs/27
+ * Authority: Phase 7B §4, §13, §15 · docs/specs/27
  *
  * This component sits in front of the import pipeline and owns two of its
  * steps — selection and validation. So what is tested is exactly that boundary:

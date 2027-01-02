@@ -1,7 +1,7 @@
 /**
  * Browser QA for the real result workflow.
  *
- * Authority: docs/22 §22.40 · docs/32 OQ-049 §40, §41
+ * Authority: docs/specs/22 §22.40 · docs/specs/32 OQ-049 §40, §41
  *
  * ---------------------------------------------------------------------------
  * WHY THIS IS NOT A SECOND COPY OF visual-qa-seeded.mjs

@@ -1,7 +1,7 @@
 /**
  * Web test setup.
  *
- * Authority: docs/22 §22.26
+ * Authority: docs/specs/22 §22.26
  */
 
 import { configure } from '@testing-library/dom';

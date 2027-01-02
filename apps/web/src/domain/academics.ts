@@ -1,7 +1,7 @@
 /**
  * Longitudinal academic analytics across the eight-semester degree.
  *
- * Authority: docs/18 §18.9 · docs/08 §8.13 · M6 §5–§9, §13
+ * Authority: docs/specs/18 §18.9 · docs/specs/08 §8.13 · M6 §5–§9, §13
  *
  * ---------------------------------------------------------------------------
  * NO ACADEMIC ARITHMETIC IS INVENTED HERE
@@ -443,7 +443,7 @@ export interface SubjectPerformance {
  * Grade points for a letter, from the rule set — never from a table here.
  *
  * `resolveGrade` returns a failure for a grade whose behaviour the regulation
- * does not state (`AB`, docs/32 OQ-018). Null propagates that refusal instead of
+ * does not state (`AB`, docs/specs/32 OQ-018). Null propagates that refusal instead of
  * substituting a zero, which would quietly drag an average down.
  */
 function gradePointOf(gradeLetter: string, ruleSet: RuleSet | undefined): number | null {

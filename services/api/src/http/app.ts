@@ -1,7 +1,7 @@
 /**
  * Express application assembly.
  *
- * Authority: docs/10_API_SPECIFICATION.md §10.9, docs/13_SECURITY_THREAT_MODEL.md §13.5
+ * Authority: docs/specs/10_API_SPECIFICATION.md §10.9, docs/specs/13_SECURITY_THREAT_MODEL.md §13.5
  *
  * Middleware order is deliberate: security headers first, then origin policy,
  * then body limits, then logging, then routes, then the terminal error
@@ -70,7 +70,7 @@ function redactQuery(url: string | undefined): string | undefined {
 
 /**
  * The approved document-AI provider registry for this deployment, composed into
- * one router (docs/13 §13.31). OpenRouter is preferred (it proves $0 per read);
+ * one router (docs/specs/13 §13.31). OpenRouter is preferred (it proves $0 per read);
  * Gemini is included ONLY when the operator has approved it as zero-cost for
  * this deployment, because it cannot prove $0 mechanically. Returns `null` when
  * no approved provider is configured — the AI route then does not mount and the
@@ -139,7 +139,7 @@ export function createApp(
   const app = express();
 
   // Express advertises itself by default; there is no reason to tell an
-  // attacker which framework and version to look up (docs/13 §13.5).
+  // attacker which framework and version to look up (docs/specs/13 §13.5).
   app.disable('x-powered-by');
 
   /*
@@ -147,7 +147,7 @@ export function createApp(
    * `X-Forwarded-For` entry, the one the proxy appended, so a client cannot forge
    * its address by sending the header itself. The rate limiter (F1) keys on
    * `req.ip`, so this must match the deployment: too few hops lets a client
-   * spoof, too many puts every caller in one bucket (docs/13, M22).
+   * spoof, too many puts every caller in one bucket (docs/specs/13, M22).
    *
    * On Render the right-most entry was measured to be a rotating proxy, so a
    * deployment sets CLIENT_IP_HEADER once `client-address` shows it arrives.
@@ -162,7 +162,7 @@ export function createApp(
    * anyone could have crafted, and a response that is never valid HTML cannot
    * be turned into markup by a client that mis-handles the content type. React
    * escaping at render is the primary defence; this closes the gap before the
-   * bytes leave (docs/13 §T-21, M5A.5 §21).
+   * bytes leave (docs/specs/13 §T-21, M5A.5 §21).
    */
   app.set('json escape', true);
 
@@ -184,7 +184,7 @@ export function createApp(
         },
       },
       crossOriginResourcePolicy: { policy: 'same-site' },
-      // docs/13 §13.5 specifies DENY. helmet defaults to SAMEORIGIN, which CSP
+      // docs/specs/13 §13.5 specifies DENY. helmet defaults to SAMEORIGIN, which CSP
       // frame-ancestors already overrides in modern browsers, but the header
       // should not contradict the document it is implementing.
       frameguard: { action: 'deny' },
@@ -194,7 +194,7 @@ export function createApp(
   );
 
   /*
-   * CORS with an explicit allowlist. No wildcard, ever (docs/13 §13.5).
+   * CORS with an explicit allowlist. No wildcard, ever (docs/specs/13 §13.5).
    * Requests without an Origin header (curl, server-to-server, health probes)
    * are allowed because CORS is a browser policy and blocking them would only
    * break monitoring while stopping no attack.
@@ -254,14 +254,14 @@ export function createApp(
    */
   app.use(SUPPORT_ROUTES.anonymousReport, express.json({ limit: '16kb' }));
 
-  // 1 MB body limit (docs/10 §10.9).
+  // 1 MB body limit (docs/specs/10 §10.9).
   app.use(express.json({ limit: '1mb' }));
 
   /*
    * Request logging with a correlation id.
    *
    * The same id is what a 500 response returns as `reference`, so a user's bug
-   * report maps to exactly one log line (docs/24 §24.2).
+   * report maps to exactly one log line (docs/specs/24 §24.2).
    */
   app.use(
     pinoHttp({
@@ -288,7 +288,7 @@ export function createApp(
   /*
    * Liveness. Performs NO dependency checks by design: a liveness probe that
    * fails when the database blips makes the platform restart a container that
-   * is working perfectly (docs/10 §10.11).
+   * is working perfectly (docs/specs/10 §10.11).
    */
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
@@ -330,7 +330,7 @@ export function createApp(
    *
    * A deployment with no Supabase configuration serves the public surface and
    * nothing else — there is no half-configured state in which `/api/v1/me`
-   * exists but cannot authorize anybody (docs/25 §25.15).
+   * exists but cannot authorize anybody (docs/specs/25 §25.15).
    */
   /*
    * ONE AUTHORITY PER DEPLOYMENT (CLERK-AUTH-MIGRATION-V1).
@@ -411,7 +411,7 @@ export function createApp(
      * AI document reading: signed-in only, and only where an AI key is
      * configured — OpenRouter (free models only, §13.30) before Gemini. With
      * neither, the route does not exist and documents are read on the device
-     * only (docs/13 §13.29).
+     * only (docs/specs/13 §13.29).
      */
     // The route exists only where an AI key is configured — never on a mere
     // injected reader — so "no key" means no route (404), unchanged. When it
@@ -566,7 +566,7 @@ export function createApp(
  *
  * The student cloud connection MUST use a role that cannot bypass RLS
  * (`authenticator`), because RLS is the entire authorization model for student
- * data (docs/13 §13.17). `assertCloudRoleIsSafe` proves that against the live
+ * data (docs/specs/13 §13.17). `assertCloudRoleIsSafe` proves that against the live
  * connection; wiring it here — on the same client `createApp` gave the student
  * routes — is what turns "documented" into "enforced". A misconfigured
  * `SUPABASE_DB_URL` (e.g. `postgres`/`service_role`, which carry `bypassrls`)

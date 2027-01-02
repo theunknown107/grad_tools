@@ -1,7 +1,7 @@
 /**
  * Configuration, and the exposure guard.
  *
- * Authority: docs/13 §T-19 · docs/25 §25.4.1 · docs/48
+ * Authority: docs/specs/13 §T-19 · docs/specs/25 §25.4.1 · docs/specs/48
  *
  * No database. The guard is a pure function of config plus environment, so
  * every refusal path is tested without starting a server.
@@ -124,7 +124,7 @@ describe('exposure guard', () => {
 });
 
 /*
- * THE APP_ENV MATRIX (docs/25 §25.10, app-env audit 2026-11-27).
+ * THE APP_ENV MATRIX (docs/specs/25 §25.10, app-env audit 2026-11-27).
  *
  * APP_ENV is read in exactly two places: the exposure guard (staging and alpha
  * only) and the startup log line. `alpha` is the release environment; there is

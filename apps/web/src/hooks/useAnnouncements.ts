@@ -1,7 +1,7 @@
 /**
  * Announcements and notifications, joined on the device.
  *
- * Authority: docs/12 §12.12 · M7 §13, §15, §22, §40
+ * Authority: docs/specs/12 §12.12 · M7 §13, §15, §22, §40
  *
  * The server returns a feed identical for every visitor. Everything personal —
  * which notices matter, which have been read, which are muted — happens here,

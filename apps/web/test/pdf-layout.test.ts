@@ -1,7 +1,7 @@
 /**
  * Rebuilding printed rows from PDF coordinates.
  *
- * Authority: docs/22 §22.49 · M10A.6 §8
+ * Authority: docs/specs/22 §22.49 · M10A.6 §8
  *
  * A PDF has no rows — it has glyphs at coordinates, emitted in whatever order
  * the producer chose. For a table that is frequently column by column. So the

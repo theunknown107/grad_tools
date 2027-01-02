@@ -32,7 +32,7 @@ The build had leftover Supabase and Clerk keys and an API address. It ignores al
 | Web unit tests | none | 2,025 of 2,025 |
 | Production build with draft legal text | none | Refused, with and without accounts |
 
-Chrome is needed for the middle four because Obscura cannot choose files (docs/56). What the audit found
+Chrome is needed for the middle four because Obscura cannot choose files (docs/specs/56). What the audit found
 is in [legal/V1_NETWORK_AUDIT.md](../legal/V1_NETWORK_AUDIT.md).
 
 ## Still open before launch

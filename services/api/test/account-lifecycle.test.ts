@@ -1,7 +1,7 @@
 /**
  * What an account IS, across sign-ins.
  *
- * Authority: docs/11 §11.13 · docs/09 §9.18 · M9 §13, §19, §37
+ * Authority: docs/specs/11 §11.13 · docs/specs/09 §9.18 · M9 §13, §19, §37
  *
  * ---------------------------------------------------------------------------
  * ONE IDENTITY KEY, AND ONLY ONE

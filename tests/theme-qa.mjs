@@ -1,7 +1,7 @@
 /**
  * Every palette the theme control can produce, in a real browser.
  *
- * Authority: docs/22 §22.30 · M9.6 §32, §44
+ * Authority: docs/specs/22 §22.30 · M9.6 §32, §44
  *
  * `theme.test.ts` computes contrast from the stylesheet, which proves the
  * TOKENS are sound. It cannot prove the tokens reach the pixels: a component
@@ -220,7 +220,7 @@ const run = async () => {
          * and announcement fetches to localhost:3001 are refused. Whether that
          * is logged before this line is a race, which made the sweep pass and
          * then fail with no code change between. Counted, not tolerated —
-         * anything else in the console still fails the run (docs/22 §22.68).
+         * anything else in the console still fails the run (docs/specs/22 §22.68).
          */
         for (const e of errors) {
           if (isApiDown(e)) apiDown += 1;

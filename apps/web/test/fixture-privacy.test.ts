@@ -8,7 +8,7 @@
  * The checks are about SHAPE, so a disguised real row can only be caught by the
  * count below forcing a review, or by the private scanner.
  * `tests/private-record-scan.mjs` compares real values, from the private bundle.
- * Invent test marks, never transcribe them (docs/12 §12.16).
+ * Invent test marks, never transcribe them (docs/specs/12 §12.16).
  */
 
 import { execFileSync } from 'node:child_process';

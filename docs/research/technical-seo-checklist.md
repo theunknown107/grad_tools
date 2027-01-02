@@ -1,7 +1,7 @@
 # Technical SEO & AI-visibility checklist (conditional — not yet implemented)
 
 Inspected 2026-10-10. **No SEO files are created by this document.** GradTools has
-**no production domain** (`docs/25` lists production as "Future / Not yet defined"),
+**no production domain** (`docs/specs/25` lists production as "Future / Not yet defined"),
 so indexing cannot be configured or validated yet. This records verified guidance
 and the exact future steps + triggers.
 
@@ -48,7 +48,7 @@ rendered output of non-public routes.
 
 ## Conditional implementation checklist (do when a public domain exists)
 
-> Trigger: a real production domain is provisioned and `docs/25` production row is defined.
+> Trigger: a real production domain is provisioned and `docs/specs/25` production row is defined.
 
 **Public surface (index these):**
 - [ ] `/welcome` only (and arguably `/sign-in`). Confirm what is intended public.

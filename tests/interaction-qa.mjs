@@ -1,7 +1,7 @@
 /**
  * Interaction QA — a real browser actually operating the product.
  *
- * Authority: docs/22 §22.36 · M9.6G §29
+ * Authority: docs/specs/22 §22.36 · M9.6G §29
  *
  * ---------------------------------------------------------------------------
  * WHAT THIS IS, AND WHAT IT IS NOT

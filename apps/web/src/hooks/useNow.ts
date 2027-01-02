@@ -19,7 +19,7 @@
  *
  * While the app is hidden or paused the tick STOPS rather than waking the
  * device once a minute to update a screen nobody is looking at; coming back
- * re-reads the clock, so nothing is lost (docs/48 §Background).
+ * re-reads the clock, so nothing is lost (docs/specs/48 §Background).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';

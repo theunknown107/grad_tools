@@ -1,7 +1,7 @@
 /**
  * Discovering VTU's UG scheme and syllabus documents.
  *
- * Authority: Phase 7C.2 §14–§19, §26, §34 · docs/22
+ * Authority: Phase 7C.2 §14–§19, §26, §34 · docs/specs/22
  *
  * ---------------------------------------------------------------------------
  * A DOCUMENT GRAPH, NOT A SITE CRAWL

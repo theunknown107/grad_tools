@@ -1,7 +1,7 @@
 /**
  * Telling a broken product apart from an absent API.
  *
- * Authority: docs/22 §22.68
+ * Authority: docs/specs/22 §22.68
  *
  * ---------------------------------------------------------------------------
  * WHY THIS IS SHARED RATHER THAN REPEATED

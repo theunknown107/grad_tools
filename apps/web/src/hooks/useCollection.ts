@@ -224,12 +224,12 @@ export function useExamEvents(): CollectionState<StoredExamEvent> {
   return useCollection(useRepositories().examEvents);
 }
 
-/** Grade-card SGPAs and credit totals the student typed (docs/53). */
+/** Grade-card SGPAs and credit totals the student typed (docs/specs/53). */
 export function useGradeCards(): CollectionState<GradeCardSemester> {
   return useCollection(useRepositories().gradeCards);
 }
 
-/** Later sittings of courses not passed (docs/53). */
+/** Later sittings of courses not passed (docs/specs/53). */
 export function useCourseAttempts(): CollectionState<CourseAttempt> {
   return useCollection(useRepositories().courseAttempts);
 }

@@ -1,7 +1,7 @@
 /**
  * Reading an academic calendar, and refusing to invent the parts it cannot read.
  *
- * Authority: docs/08 §8.21 · M10A.7 §8, §16–§23
+ * Authority: docs/specs/08 §8.21 · M10A.7 §8, §16–§23
  *
  * ---------------------------------------------------------------------------
  * MOST DATES IN THE DOCUMENT ARE NOT EVENTS

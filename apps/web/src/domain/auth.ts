@@ -1,7 +1,7 @@
 /**
  * Identity, as the app reasons about it.
  *
- * Authority: docs/11 §11.13 · docs/12 §12.14 · M9 §12, §58, §61
+ * Authority: docs/specs/11 §11.13 · docs/specs/12 §12.14 · M9 §12, §58, §61
  *
  * ---------------------------------------------------------------------------
  * NOTHING HERE KNOWS WHAT SUPABASE IS

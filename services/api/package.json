@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "GradTools reference-data API. Read-only public academic reference data. No student data (docs/33 §33.3).",
+  "description": "GradTools reference-data API. Read-only public academic reference data. No student data (docs/specs/33 §33.3).",
   "main": "./src/main.ts",
   "scripts": {
     "dev": "tsx watch src/main.ts",

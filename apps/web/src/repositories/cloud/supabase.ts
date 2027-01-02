@@ -1,7 +1,7 @@
 /**
  * The identity provider adapter.
  *
- * Authority: docs/11 §11.13 · docs/25 §25.15 · M9 §5, §7, §8, §20, §21, §61
+ * Authority: docs/specs/11 §11.13 · docs/specs/25 §25.15 · M9 §5, §7, §8, §20, §21, §61
  *
  * ---------------------------------------------------------------------------
  * THE ONLY FILE THAT IMPORTS THE PROVIDER SDK
@@ -17,7 +17,7 @@
  *
  * This file uses the project URL and the **publishable/anon key**, both of
  * which are meant to be in a browser and are useless without a user's own
- * credentials — every table they can reach is RLS-protected (docs/09 §9.18).
+ * credentials — every table they can reach is RLS-protected (docs/specs/09 §9.18).
  *
  * The service-role key, the database password and the OAuth client secrets are
  * SECRETS. None of them appears in this file, in any file the browser loads, or
@@ -40,7 +40,7 @@
  * So the accepted risk is stated plainly rather than designed around: **XSS in
  * this app can read the access token**, which is why there is no
  * `dangerouslySetInnerHTML` anywhere in the codebase and why every piece of
- * external text is rendered as text (docs/13 §T-47).
+ * external text is rendered as text (docs/specs/13 §T-47).
  */
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';

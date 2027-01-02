@@ -1,7 +1,7 @@
 /**
  * Turning positioned PDF text back into the rows a person sees.
  *
- * Authority: docs/17 §17.20 · M10A.6 §6, §8, §46
+ * Authority: docs/specs/17 §17.20 · M10A.6 §6, §8, §46
  *
  * ---------------------------------------------------------------------------
  * WHY READING ORDER IS NOT ROW ORDER

@@ -8,7 +8,7 @@
  *
  * Scope:    B.E./B.Tech, 2022 scheme, VTU-affiliated NON-AUTONOMOUS colleges.
  *           Autonomous colleges set their own internal rules and must not use
- *           this rule set (docs/16 §16.1).
+ *           this rule set (docs/specs/16 §16.1).
  *
  * Every value below is transcribed from a numbered clause. Nothing is inferred.
  */
@@ -65,7 +65,7 @@ export const vtu2022RuleSet: RuleSet = {
       /**
        * AB — Absent for the course.
        *
-       * UNRESOLVED (docs/32 OQ-018, docs/16 A-16.4).
+       * UNRESOLVED (docs/specs/32 OQ-018, docs/specs/16 A-16.4).
        *
        * 22OB 6.2(3) lists AB among the letter grades but, unlike DX/AU/PP/NP,
        * states no grade point and no CGPA treatment for it. Whether an AB

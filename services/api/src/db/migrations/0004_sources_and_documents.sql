@@ -1,6 +1,6 @@
 -- 0004_sources_and_documents.sql
 --
--- Authority: docs/14 §14.3, §14.7 · docs/17 §17.3, §17.11 · M5 §3–§5, §11, §17
+-- Authority: docs/specs/14 §14.3, §14.7 · docs/specs/17 §17.3, §17.11 · M5 §3–§5, §11, §17
 --
 -- Forward-only. 0001–0003 are not edited.
 --
@@ -9,7 +9,7 @@
 -- idea of where material came from and whether it may be shown (M5 §3).
 --
 -- The safety gates in this file are CHECK constraints, not application logic,
--- for the reason docs/14 §14.3 gives: a policy that lives in code is enforced
+-- for the reason docs/specs/14 §14.3 gives: a policy that lives in code is enforced
 -- only until someone writes different code. A constraint is enforced against a
 -- migration, a fix-up script, a future admin tool and a mistake.
 
@@ -75,7 +75,7 @@ CREATE TABLE sources (
   consecutive_failures integer NOT NULL DEFAULT 0 CHECK (consecutive_failures >= 0),
   last_checked_at      timestamptz,
   parser_version       text,
-  -- Conservative floor. docs/14 §14.4 sets the default at 4 requests/hour.
+  -- Conservative floor. docs/specs/14 §14.4 sets the default at 4 requests/hour.
   poll_interval_seconds integer CHECK (poll_interval_seconds IS NULL OR poll_interval_seconds >= 900),
   notes           text,
 
@@ -83,7 +83,7 @@ CREATE TABLE sources (
   updated_at      timestamptz NOT NULL DEFAULT now(),
 
   /*
-   * THE GATE (docs/14 §14.3, M5 §10).
+   * THE GATE (docs/specs/14 §14.3, M5 §10).
    *
    * A source cannot be enabled unless EVERY condition holds: robots.txt allows
    * it and was actually checked, a human reviewed the terms and recorded a
@@ -147,7 +147,7 @@ CREATE TABLE documents (
   page_count    integer CHECK (page_count IS NULL OR (page_count > 0 AND page_count <= 500)),
 
   -- Opaque storage key, never a client-supplied filename. Nothing derived from
-  -- user input reaches the filesystem (docs/13 §T-03).
+  -- user input reaches the filesystem (docs/specs/13 §T-03).
   storage_key   text,
   -- Kept only to show the user what they uploaded. Never used as a path.
   original_filename text,
@@ -168,7 +168,7 @@ CREATE TABLE documents (
   updated_at    timestamptz NOT NULL DEFAULT now(),
 
   /*
-   * RIGHTS GATE (M5 §17, docs/17 §17.11).
+   * RIGHTS GATE (M5 §17, docs/specs/17 §17.11).
    *
    * Hosting a file requires an affirmative, dated rights determination. Since
    * OQ-008 is unresolved, no document can legitimately reach 'host' today —

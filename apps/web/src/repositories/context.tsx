@@ -3,7 +3,7 @@
  *
  * The single place the storage implementation is chosen. Swapping Stage 1's
  * local bundle for a future API bundle is a change here and nowhere else
- * (docs/33 §33.3).
+ * (docs/specs/33 §33.3).
  */
 
 import { createContext, use, type ReactNode } from 'react';

@@ -616,7 +616,7 @@ const blankGradeCard = (semester: number): GradeCardDraft => ({
 });
 
 /**
- * CGPA from grade-card SGPAs (docs/53, domain/grade-card-cgpa).
+ * CGPA from grade-card SGPAs (docs/specs/53, domain/grade-card-cgpa).
  *
  * The rows are what the student typed from their cards — saved on this device
  * and in the local backup, never synced, never labelled as catalogue data. The

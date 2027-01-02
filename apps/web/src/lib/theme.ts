@@ -1,7 +1,7 @@
 /**
  * Appearance and accent, persisted on the device.
  *
- * Authority: docs/05 §5.10, §5.21 (M9.6) · docs/12 §12.17
+ * Authority: docs/specs/05 §5.10, §5.21 (M9.6) · docs/specs/12 §12.17
  *
  * ---------------------------------------------------------------------------
  * WHY THIS IS DEVICE STATE AND NOT ACCOUNT STATE
@@ -16,7 +16,7 @@
  * account-scoped, deliberately unlike every repository key
  * (`gradtools:v1:u:<id>:...`). It survives sign-out, it never enters a sync
  * payload, and it is one of the few pieces of state a signed-in student and an
- * anonymous one share. docs/32 DEC-039 records the reasoning; if a later
+ * anonymous one share. docs/specs/32 DEC-039 records the reasoning; if a later
  * decision reverses it, the account preference becomes a DEFAULT that this
  * value still overrides locally.
  *
@@ -54,7 +54,7 @@ export type Appearance = (typeof APPEARANCES)[number];
  * our bug rather than their choice.
  *
  * The id is the stored value and never changes; the name a student sees lives
- * in `ACCENT_INFO`. Three groups (docs/54_THEMES.md has the sources):
+ * in `ACCENT_INFO`. Three groups (docs/specs/54_THEMES.md has the sources):
  *
  *   current   the twelve accents since 3c15ff5 (2026-09-09).
  *   original  the five accents of the first theme system, 177a23e
@@ -274,7 +274,7 @@ export function writeStoredTheme(
  * `data-theme` is set only for an EXPLICIT choice. Under `system` the attribute
  * is removed; the `.dark` class then follows the device's colour scheme (the
  * pre-paint script and `ThemeProvider` both resolve it) — the three-state
- * contract docs/05 §5.10 describes.
+ * contract docs/specs/05 §5.10 describes.
  *
  * `color-scheme` is set alongside it so the browser's own surfaces — form
  * controls, scrollbars, the canvas behind the page — follow the choice. Without

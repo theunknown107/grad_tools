@@ -1,7 +1,7 @@
 /**
  * Required marks and target CGPA.
  *
- * Authority: docs/16 §16.9 worked table (derived from 22OB 6.3)
+ * Authority: docs/specs/16 §16.9 worked table (derived from 22OB 6.3)
  */
 
 import { describe, expect, it } from 'vitest';
@@ -16,7 +16,7 @@ import type { MarksTarget, RuleSet } from '../src/index.js';
 const rs = vtu2022RuleSet;
 const PASS: MarksTarget = { kind: 'pass' };
 
-describe('calculateRequiredMarks — the docs/16 §16.9 worked table', () => {
+describe('calculateRequiredMarks — the docs/specs/16 §16.9 worked table', () => {
   it.each([
     // CIE, target,                        required SEE, binding constraint
     [20, PASS, 40, 'overall_target'],
@@ -218,7 +218,7 @@ describe('calculateRequiredSGPA', () => {
 });
 
 /**
- * 100-vs-50 scale confusion (M4.1 §4, docs/16 A-16.7).
+ * 100-vs-50 scale confusion (M4.1 §4, docs/specs/16 A-16.7).
  *
  * The two numbers describe the same performance and differ by a factor of two,
  * so mistaking one for the other doubles or halves a student's answer. A real

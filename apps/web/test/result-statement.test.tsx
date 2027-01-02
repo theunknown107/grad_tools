@@ -1,5 +1,5 @@
 /**
- * The printable academic summary (docs/53).
+ * The printable academic summary (docs/specs/53).
  *
  * Built from the REAL statistics function on records shaped as the app stores
  * them, so what is tested is the statement's reading of the existing figures,

@@ -1,7 +1,7 @@
 /**
  * The authorization matrix.
  *
- * Authority: docs/13 §13.17 · docs/22 §22.17 · M9 §18, §19, §62
+ * Authority: docs/specs/13 §13.17 · docs/specs/22 §22.17 · M9 §18, §19, §62
  *
  * ---------------------------------------------------------------------------
  * THESE RUN AGAINST REAL ROW-LEVEL SECURITY
@@ -10,7 +10,7 @@
  * Not a mock, not an application-layer stub. The database is a real PostgreSQL
  * carrying the SAME `0001_student_cloud.sql` that is applied to Supabase, with
  * `0000_local_substrate.sql` supplying the `auth` schema and roles the platform
- * would otherwise provide (docs/22 §22.17).
+ * would otherwise provide (docs/specs/22 §22.17).
  *
  * The same policies were also exercised directly against the live Supabase
  * project. These tests exist so that a change which weakens them fails in CI

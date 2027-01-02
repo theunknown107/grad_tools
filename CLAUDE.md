@@ -1,8 +1,8 @@
 # GradTools
 
-@skills.md
+@docs/ai/skills.md
 
-`skills.md` holds the commands, boundaries, academic rules and sync invariants.
+`docs/ai/skills.md` holds the commands, boundaries, academic rules and sync invariants.
 This file adds only what it does not say.
 
 ## Working here
@@ -40,5 +40,5 @@ code. Report failures and unverified steps as they are.
 ## Where things are documented
 
 Hosting, cutover and recovery: `docs/architecture/`, `docs/operations/`. Security:
-`docs/security/SECURITY_AND_PRIVACY.md`, `docs/13`. Product evidence and
-priorities: `docs/product/`. Decisions: `docs/32`.
+`docs/security/SECURITY_AND_PRIVACY.md`, `docs/specs/13`. Product evidence and
+priorities: `docs/product/`. Decisions: `docs/specs/32`.

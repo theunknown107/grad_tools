@@ -1,7 +1,7 @@
 /**
  * Reading a VTU result card, and refusing to guess at the parts it cannot read.
  *
- * Authority: docs/08 §8.19 · docs/32 OQ-049 · M10A.6 §10–§21, §31–§33, §48
+ * Authority: docs/specs/08 §8.19 · docs/specs/32 OQ-049 · M10A.6 §10–§21, §31–§33, §48
  *
  * ---------------------------------------------------------------------------
  * WHAT THIS IS, AND WHAT IT REFUSES TO BE
@@ -217,7 +217,7 @@ const SEAT_NUMBER = /\b(\d[A-Z]{2}\d{2}[A-Z]{2}\d{3})\b/;
  *
  * An unfamiliar letter is REPORTED, not rejected: the legend is what this
  * university printed, not a closed universe, and a card carrying a seventh
- * status is a fact about the card (docs/08, DEC-040).
+ * status is a fact about the card (docs/specs/08, DEC-040).
  */
 const KNOWN_STATUSES = new Set(['P', 'F', 'A', 'W', 'X', 'NE']);
 

@@ -1,5 +1,5 @@
 /**
- * Later sittings of a failed course (docs/53).
+ * Later sittings of a failed course (docs/specs/53).
  *
  * Deterministic: outcome is read from what the sitting PRINTED, never re-graded
  * here, and no SGPA/CGPA is computed. Synthetic records only.

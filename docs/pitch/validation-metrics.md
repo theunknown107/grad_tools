@@ -20,7 +20,7 @@ measurements say so.
 
 | Metric | How it is measured | Current state |
 | --- | --- | --- |
-| Timetable cells read correctly | Cells matched against hand-checked ground truth, per document | 3 real documents from one college (see `docs/52_TIMETABLE_EXTRACTION.md`); ground truth partly unverified. **No general accuracy claim is made** |
+| Timetable cells read correctly | Cells matched against hand-checked ground truth, per document | 3 real documents from one college (see `docs/specs/52_TIMETABLE_EXTRACTION.md`); ground truth partly unverified. **No general accuracy claim is made** |
 | Result-sheet rows read correctly | Rows matched against the printed sheet | Golden tests on synthetic and fixture cards; no measured rate on a held-out set |
 | Exam timetable parsing | As above | Built from one real document |
 | Planned | A held-out set from several colleges, ground truth checked by a second person, reported per document type and per input kind (text PDF, scan, photo, Office) | Not started |

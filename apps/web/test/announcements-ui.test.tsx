@@ -1,7 +1,7 @@
 /**
  * The announcements and notification screens.
  *
- * Authority: docs/28 §28.11 · docs/13 §13.15 · M7 §25, §26, §30, §32
+ * Authority: docs/specs/28 §28.11 · docs/specs/13 §13.15 · M7 §25, §26, §30, §32
  *
  * SYNTHETIC CONTENT ONLY. Every publisher below is fictional, and one fixture
  * is deliberately hostile so the rendering path is proven rather than assumed.
@@ -179,7 +179,7 @@ describe('the announcements page', () => {
   });
 
   /*
-   * A SCRIPT-SCHEME URL NEVER BECOMES A LINK (docs/13). `z.string().url()` used
+   * A SCRIPT-SCHEME URL NEVER BECOMES A LINK (docs/specs/13). `z.string().url()` used
    * to accept `javascript:`; a value that reaches the card from sync or older
    * data is dropped here rather than rendered as a clickable script URI.
    */

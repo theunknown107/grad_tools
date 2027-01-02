@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Pure, deterministic, zero-dependency VTU academic calculations. See docs/16_ACADEMIC_RULES_ENGINE.md",
+  "description": "Pure, deterministic, zero-dependency VTU academic calculations. See docs/specs/16_ACADEMIC_RULES_ENGINE.md",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {

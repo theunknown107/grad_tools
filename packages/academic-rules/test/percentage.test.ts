@@ -1,8 +1,8 @@
 /**
  * Percentage conversion — the strictest regression suite in the repository.
  *
- * Authority: docs/16 §16.8 (22OB 6.7), docs/22 §Percentage-formula regression
- *            tests (P-1 … P-8), docs/32 DEC-009
+ * Authority: docs/specs/16 §16.8 (22OB 6.7), docs/specs/22 §Percentage-formula regression
+ *            tests (P-1 … P-8), docs/specs/32 DEC-009
  *
  * Every third-party VTU calculator publishes (CGPA - 0.75) x 10, which does not
  * appear in the 2022 regulation. For CGPA 8.20 that is 74.5% instead of the

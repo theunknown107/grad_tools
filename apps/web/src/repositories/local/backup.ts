@@ -1,13 +1,13 @@
 /**
  * Local backup and restore: this device's copy of one workspace, as a file.
  *
- * Authority: docs/51 (the contract) · M9 §36–§38
+ * Authority: docs/specs/51 (the contract) · M9 §36–§38
  *
  * The per-class attendance ledger and date-specific timetable changes never
  * leave the device, and a student who never signs in has no server copy of
  * anything. Without this, the device's IndexedDB is the only copy.
  *
- * The rules, in short (docs/51 has them in full): validate everything before
+ * The rules, in short (docs/specs/51 has them in full): validate everything before
  * writing anything; restore only into the SAME owner's workspace; never
  * overwrite records, only fill an empty workspace; and write it all in ONE
  * IndexedDB transaction so a failure leaves nothing behind.
@@ -25,7 +25,7 @@ import {
 
 export const BACKUP_FORMAT = 'gradtools-local-backup';
 /**
- * 2 added the grade-card and later-attempt collections (docs/53). A version 1
+ * 2 added the grade-card and later-attempt collections (docs/specs/53). A version 1
  * file is still read: it simply holds neither, which is what it always meant.
  */
 export const BACKUP_FORMAT_VERSION = 2;

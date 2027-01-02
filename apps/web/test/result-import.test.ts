@@ -1,7 +1,7 @@
 /**
  * Reading a result card, and the readings that must not be repaired.
  *
- * Authority: docs/22 §22.48 · M10A.6 §17, §21, §31, §32, §50, §52, §87
+ * Authority: docs/specs/22 §22.48 · M10A.6 §17, §21, §31, §32, §50, §52, §87
  *
  * ---------------------------------------------------------------------------
  * EVERY DOCUMENT HERE IS SYNTHETIC

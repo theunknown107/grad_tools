@@ -1,7 +1,7 @@
 /**
  * Announcement routes.
  *
- * Authority: docs/10 §10.14 · docs/13 §13.15 · M7 §12, §23, §40
+ * Authority: docs/specs/10 §10.14 · docs/specs/13 §13.15 · M7 §12, §23, §40
  *
  * PUBLIC READS AND TWO OPERATOR WRITES.
  *

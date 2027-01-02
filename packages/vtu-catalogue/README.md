@@ -1,6 +1,6 @@
 # @gradtools/vtu-catalogue
 
-Reads VTU scheme documents into a normalized course catalogue (see `docs/38_VTU_INGESTION.md`). It also ships three reference lists that were **transcribed by hand once**. This README covers those three lists.
+Reads VTU scheme documents into a normalized course catalogue (see `docs/specs/38_VTU_INGESTION.md`). It also ships three reference lists that were **transcribed by hand once**. This README covers those three lists.
 
 | File                            | What it holds                                                                                                                                   | Source page                                                   | Where it is used                                                                                                               |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |

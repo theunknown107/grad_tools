@@ -1,7 +1,7 @@
 /**
  * Migration runner.
  *
- * Authority: docs/09_DATABASE_SCHEMA.md §9.10, docs/25 §25.6
+ * Authority: docs/specs/09_DATABASE_SCHEMA.md §9.10, docs/specs/25 §25.6
  *
  * Deterministic by construction: migrations are numbered files applied in
  * lexicographic order, each inside a transaction, each recorded in
@@ -9,7 +9,7 @@
  *
  * Forward-only. There are no down-migrations: they are almost never tested and
  * give false confidence, so a mistake is corrected by a new forward migration
- * (docs/09 §9.10).
+ * (docs/specs/09 §9.10).
  */
 
 import { readdir, readFile } from 'node:fs/promises';

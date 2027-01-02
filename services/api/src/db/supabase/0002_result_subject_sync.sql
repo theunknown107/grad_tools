@@ -2,7 +2,7 @@
 -- Supabase 0002 — result subjects join the sync, and cannot cross students
 -- ===========================================================================
 --
--- Authority: docs/08 §8.18 · docs/09 §9.19 · docs/13 §13.18 · M9.1 §1, §3
+-- Authority: docs/specs/08 §8.18 · docs/specs/09 §9.19 · docs/specs/13 §13.18 · M9.1 §1, §3
 --
 -- Forward-only. `0001_student_cloud.sql` is released and is not edited.
 --
@@ -13,7 +13,7 @@
 -- `result_subjects` was created with ownership and a parent and NOTHING ELSE:
 -- no `revision`, no `updated_at`, no `deleted_at`, no trigger. Every other
 -- student table has all four, because that is what sync needs to detect a
--- change, order a pull and represent a deletion (docs/08 §8.17).
+-- change, order a pull and represent a deletion (docs/specs/08 §8.17).
 --
 -- So a semester result could reach the cloud while the subjects that give it
 -- meaning — the codes, credits and grades the SGPA is computed from — could

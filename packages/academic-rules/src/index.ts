@@ -3,9 +3,9 @@
  *
  * Pure, deterministic, zero-dependency VTU academic calculations.
  *
- * Authority: docs/16_ACADEMIC_RULES_ENGINE.md
+ * Authority: docs/specs/16_ACADEMIC_RULES_ENGINE.md
  *
- * Invariants (docs/33 §33.4, enforced by lint and by test/purity.test.ts):
+ * Invariants (docs/specs/33 §33.4, enforced by lint and by test/purity.test.ts):
  *   1. No imports outside this package. No Node built-ins, no browser globals.
  *   2. No I/O, no clock, no randomness, no environment access.
  *   3. Every exported calculation takes an explicit RuleSet.

@@ -8,7 +8,7 @@
 /**
  * Purity guard for the academic-rules package.
  *
- * Authority: docs/16 §16.2, docs/19 §19.2, docs/33 §33.4 invariants 1-2
+ * Authority: docs/specs/16 §16.2, docs/specs/19 §19.2, docs/specs/33 §33.4 invariants 1-2
  *
  * This is the runtime half of the two-part guard. The other half is the
  * `no-restricted-imports` / `no-restricted-globals` block in eslint.config.mjs.
@@ -16,9 +16,9 @@
  * and cannot be.
  *
  * The package must stay portable and deterministic so that:
- *   - the browser and the server compute identical values (docs/07 §7.3), and
+ *   - the browser and the server compute identical values (docs/specs/07 §7.3), and
  *   - no model, network call or clock can ever influence an academic number
- *     (docs/19 §19.2 — enforced architecturally, not by policy).
+ *     (docs/specs/19 §19.2 — enforced architecturally, not by policy).
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -71,7 +71,7 @@ describe('academic-rules purity', () => {
       expect(
         specifier?.startsWith('./') === true || specifier?.startsWith('../') === true,
         `${file} imports "${String(specifier)}". academic-rules must import only ` +
-          `relative paths within the package (docs/16 §16.2).`,
+          `relative paths within the package (docs/specs/16 §16.2).`,
       ).toBe(true);
     }
   });
@@ -106,7 +106,7 @@ describe('academic-rules purity', () => {
   });
 
   it('never references the obsolete 0.75-offset percentage formula', () => {
-    // docs/32 DEC-009 and the M3 authorization §10: the obsolete formula must
+    // docs/specs/32 DEC-009 and the M3 authorization §10: the obsolete formula must
     // not exist anywhere in the active implementation.
     for (const file of sourceFiles) {
       const code = readFileSync(file, 'utf8');

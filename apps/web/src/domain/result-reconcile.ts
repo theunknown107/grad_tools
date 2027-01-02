@@ -1,7 +1,7 @@
 /**
  * Several result files at once, and what to do when two of them disagree.
  *
- * Authority: docs/32 OQ-049 · M10A.6 §12, §13, §14, §34, §61, §81, §90
+ * Authority: docs/specs/32 OQ-049 · M10A.6 §12, §13, §14, §34, §61, §81, §90
  *
  * ---------------------------------------------------------------------------
  * FILES ARE READ SEPARATELY AND MERGED NEVER

@@ -71,7 +71,7 @@ rule set.
    screens.
 
 These are rules-engine changes. Each needs its own reviewed pull request with
-the clause cited (see [CONTRIBUTING.md](../../CONTRIBUTING.md)).
+the clause cited (see [CONTRIBUTING.md](../../.github/CONTRIBUTING.md)).
 
 ## Rules that apply to older schemes only
 

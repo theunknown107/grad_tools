@@ -1,12 +1,12 @@
 /**
  * Environment configuration.
  *
- * Authority: docs/25_DEPLOYMENT_AND_ENVIRONMENTS.md §25.4
+ * Authority: docs/specs/25_DEPLOYMENT_AND_ENVIRONMENTS.md §25.4
  *
  * Validated with Zod at boot. The process REFUSES TO START on a missing or
  * malformed variable rather than failing later at first use, so a
  * misconfiguration is a loud startup failure instead of a 500 at 2am
- * (docs/24 §24.5).
+ * (docs/specs/24 §24.5).
  *
  * Secrets come from the environment only. Nothing here is ever sent to the
  * browser: the API owns database access and the client never holds a
@@ -35,7 +35,7 @@ const configSchema = z.object({
    * public by design, every `/api/v1/me` route verifies a Supabase session, and
    * the two operator writes require `OPERATOR_TOKEN` (and do not exist at all
    * without it). The bind address used to be the only thing standing between
-   * those writes and the network; it is no longer the control (docs/13 §T-19).
+   * those writes and the network; it is no longer the control (docs/specs/13 §T-19).
    */
   HOST: z.string().min(1).default('127.0.0.1'),
 
@@ -74,7 +74,7 @@ const configSchema = z.object({
   GEMINI_THINKING_LEVEL: z.enum(['minimal', 'low', 'medium', 'high']).default('low'),
 
   /**
-   * The OpenRouter API key for FREE-model document reading (docs/13 §13.30).
+   * The OpenRouter API key for FREE-model document reading (docs/specs/13 §13.30).
    * **SECRET**, server-only, like GEMINI_API_KEY. When set, OpenRouter is the
    * document reader (it takes precedence over Gemini); every read is refused
    * unless the model is verified $0 for every item at that moment.
@@ -99,7 +99,7 @@ const configSchema = z.object({
   /** Secret. Never logged, never returned by any endpoint. */
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
 
-  /** Comma-separated CORS allowlist. No wildcard is accepted (docs/13 §13.5). */
+  /** Comma-separated CORS allowlist. No wildcard is accepted (docs/specs/13 §13.5). */
   WEB_ORIGIN: z.string().default('http://localhost:5173'),
 
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'silent']).default('info'),
@@ -112,7 +112,7 @@ const configSchema = z.object({
    * PUBLIC, not a secret: it is in every browser request already. Its presence
    * is what turns authentication on — absent, the API serves the public
    * surface only and every student route reports the feature as unavailable
-   * (docs/25 §25.15).
+   * (docs/specs/25 §25.15).
    */
   SUPABASE_URL: z.string().url().optional(),
 
@@ -126,7 +126,7 @@ const configSchema = z.object({
    * `authenticated`. `postgres` and `service_role` both carry `bypassrls` and
    * would turn every RLS policy in the schema into decoration — the API asserts
    * the role cannot bypass RLS at startup and refuses to boot otherwise
-   * (docs/13 §13.17, docs/48).
+   * (docs/specs/13 §13.17, docs/specs/48).
    */
   SUPABASE_DB_URL: z.string().min(1).optional(),
 
@@ -167,7 +167,7 @@ const configSchema = z.object({
 
   /**
    * Master switch for all external source polling. Defaults off in every
-   * environment (docs/25 §25.4). No ingestion exists in M5a; the variable is
+   * environment (docs/specs/25 §25.4). No ingestion exists in M5a; the variable is
    * validated here so the default cannot drift.
    */
 
@@ -211,7 +211,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(
       `Invalid environment configuration:\n  NODE_ENV=production requires APP_ENV=alpha (the release) ` +
         `or staging (pre-release); got ${rest.APP_ENV}${env.APP_ENV === undefined ? ' (unset)' : ''}. ` +
-        `See docs/25 §25.10.`,
+        `See docs/specs/25 §25.10.`,
     );
   }
 

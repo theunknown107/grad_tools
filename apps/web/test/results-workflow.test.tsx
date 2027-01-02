@@ -1,7 +1,7 @@
 /**
  * Entering, correcting and editing a real result card.
  *
- * Authority: docs/22 §22.39 · docs/32 OQ-049 §19, §21, §22, §28
+ * Authority: docs/specs/22 §22.39 · docs/specs/32 OQ-049 §19, §21, §22, §28
  *
  * `results.test.ts` pins the model. This file pins the WORKFLOW — that a
  * student holding their own card can type what it prints, is stopped when the

@@ -1,7 +1,7 @@
 /**
  * A course the catalogue does not carry still has credits.
  *
- * Authority: Phase 7C §13, §14, §33 · docs/37 (never invent)
+ * Authority: Phase 7C §13, §14, §33 · docs/specs/37 (never invent)
  *
  * ---------------------------------------------------------------------------
  * THE DEFECT THIS PINS

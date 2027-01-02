@@ -1,5 +1,5 @@
 /**
- * The account-free V1, as production would serve it (docs/32).
+ * The account-free V1, as production would serve it (docs/specs/32).
  *
  * Production still holds sign-in keys from earlier versions, so the build under
  * test has them too, and an API address that it must ignore. This walks a new device from the Terms

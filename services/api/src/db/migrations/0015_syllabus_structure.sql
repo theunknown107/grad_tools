@@ -2,7 +2,7 @@
 -- 0015 — what is actually IN a course: syllabus, module, topic
 -- ===========================================================================
 --
--- Authority: docs/38_VTU_INGESTION.md · Phase 7D.2 §3–§10
+-- Authority: docs/specs/38_VTU_INGESTION.md · Phase 7D.2 §3–§10
 --
 -- Forward-only. Earlier migrations are released and are not edited.
 --

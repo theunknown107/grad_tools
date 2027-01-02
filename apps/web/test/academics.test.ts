@@ -1,7 +1,7 @@
 /**
  * Longitudinal academic analytics.
  *
- * Authority: docs/18 §18.9 · M6 §5–§9, §13, §23
+ * Authority: docs/specs/18 §18.9 · M6 §5–§9, §13, §23
  *
  * SYNTHETIC STUDENTS ONLY. No real academic record appears in this repository,
  * in any form, ever (M6 §18). The subject codes below are shaped like VTU codes

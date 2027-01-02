@@ -1,5 +1,5 @@
 /**
- * Record-level contracts for a local backup (docs/51 "Record contracts").
+ * Record-level contracts for a local backup (docs/specs/51 "Record contracts").
  *
  * IndexedDB checks nothing, so before this a restore trusted every record in a
  * file. Each contract below was taken from what the app actually WRITES and
@@ -393,7 +393,7 @@ export const RECORD_CONTRACTS: Readonly<Partial<Record<StorageKey, Check>>> = {
     importedAt: timestamp,
     eventCount: integer(0),
   }),
-  /* Student-entered grade-card figures (docs/53). Earned never exceeds registered. */
+  /* Student-entered grade-card figures (docs/specs/53). Earned never exceeds registered. */
   gradeCards: shape(
     {
       ...owned,
@@ -411,7 +411,7 @@ export const RECORD_CONTRACTS: Readonly<Partial<Record<StorageKey, Check>>> = {
         ? null
         : 'has more credits earned than registered',
   ),
-  /* A later sitting of a course not passed (docs/53, 22OB 6.3(9)). */
+  /* A later sitting of a course not passed (docs/specs/53, 22OB 6.3(9)). */
   courseAttempts: shape({
     ...owned,
     semester: semesterNumber,

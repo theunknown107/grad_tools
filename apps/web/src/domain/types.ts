@@ -1,7 +1,7 @@
 /**
  * GradTools domain types (Stage 1, local-first).
  *
- * Authority: docs/08_DATA_MODEL.md
+ * Authority: docs/specs/08_DATA_MODEL.md
  *
  * These mirror the approved data model's student-owned entities. Reference
  * data (schemes, subjects, syllabus) is server-backed and read-only, so it is
@@ -9,7 +9,7 @@
  * @gradtools/academic-rules.
  *
  * NOTE: no date-of-birth field exists on any type here, and none may be added
- * (docs/32 DEC-008).
+ * (docs/specs/32 DEC-008).
  */
 
 import type { AuthUserId, StudentProfileId } from './identity.js';
@@ -22,7 +22,7 @@ export { WEEKDAYS, type Weekday } from './timetable/primitives.js';
  * The student's academic profile.
  *
  * `authUserId` is null in Stage 1 and is the ONLY link to an identity provider
- * (docs/11, ./identity.ts). Every academic record below points at
+ * (docs/specs/11, ./identity.ts). Every academic record below points at
  * `StudentProfileId`, never at a USN, email or name.
  */
 export interface StudentProfile {
@@ -73,7 +73,7 @@ export interface StudentProfile {
 
 /**
  * Per-course attendance, stored as counts rather than per-class events
- * (docs/08 §8.9 — counts satisfy every attendance requirement in docs/02).
+ * (docs/specs/08 §8.9 — counts satisfy every attendance requirement in docs/specs/02).
  */
 export interface AttendanceRecord {
   readonly id: string;
@@ -116,7 +116,7 @@ export type SubjectProvenance = (typeof SUBJECT_PROVENANCES)[number];
  * inverse: it prints the four marks fields and prints no grade, no grade point,
  * no credits and no SGPA. A student copying their own card therefore had to
  * invent a grade before they could save anything — the manufacturing of missing
- * values docs/37 forbids, forced by the schema.
+ * values docs/specs/37 forbids, forced by the schema.
  *
  * So: **source fields hold what the card printed, and nothing else.** Where the
  * card is silent the field is null and stays null. Every computed counterpart —
@@ -201,7 +201,7 @@ export interface ResultSubject {
  * `sgpaAsserted` is what the student's grade card says; the computed value is
  * derived on read from @gradtools/academic-rules and is never stored as a
  * competing source of truth. When the two disagree the UI shows BOTH and
- * flags it — neither silently overrides the other (docs/08 §SemesterRecord).
+ * flags it — neither silently overrides the other (docs/specs/08 §SemesterRecord).
  */
 export interface ResultSource {
   readonly kind: 'vtu-result-page' | 'document' | 'manual';
@@ -628,7 +628,7 @@ export interface RemoteSnapshot {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Grade-card semesters and later attempts (docs/53)                          */
+/* Grade-card semesters and later attempts (docs/specs/53)                          */
 /* -------------------------------------------------------------------------- */
 
 /**

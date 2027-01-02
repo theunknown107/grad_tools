@@ -1,7 +1,7 @@
 /**
  * The whole import workflow, driven in a real browser.
  *
- * Authority: docs/22 §22.56 · M10A.6C §6–§11, §17, §23, §25
+ * Authority: docs/specs/22 §22.56 · M10A.6C §6–§11, §17, §23, §25
  *
  * ---------------------------------------------------------------------------
  * THE QUESTION

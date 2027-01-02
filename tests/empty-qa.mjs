@@ -1,7 +1,7 @@
 /**
  * EMPTY-STATE sweep: every page with no data at all.
  *
- * Authority: docs/22 §22.32 · M9.6B §38, §40
+ * Authority: docs/specs/22 §22.32 · M9.6B §38, §40
  *
  * The populated sweep (m96b-qa.mjs) is the one that exercises metrics, tables
  * and charts. This is its opposite and is just as necessary: a page with no

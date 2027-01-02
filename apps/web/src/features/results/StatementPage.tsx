@@ -1,7 +1,7 @@
 /**
  * Academic summary, for printing or saving as PDF from the browser.
  *
- * Authority: docs/53 · domain/statement.ts
+ * Authority: docs/specs/53 · domain/statement.ts
  *
  * The browser's own print dialog is the PDF writer: no library, nothing
  * uploaded. The page stands outside the app shell (no sidebar or bars to hide)

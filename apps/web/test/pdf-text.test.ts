@@ -8,7 +8,7 @@
  * rather than failing. The environment is part of the test's setup, not a
  * property of the code under test.
  *
- * Authority: docs/22 §22.49 · M10A.6 §6, §11, §34, §37, §48
+ * Authority: docs/specs/22 §22.49 · M10A.6 §6, §11, §34, §37, §48
  *
  * ---------------------------------------------------------------------------
  * THE PDFs HERE ARE BUILT BYTE BY BYTE

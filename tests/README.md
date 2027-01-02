@@ -127,4 +127,4 @@ Both cost real time during M9.5.2 and neither announces itself:
 
 `seedData()` invents a semester-5 CSE student: made-up subject codes, made-up grade
 letters from the VTU 2022 set, and invented attendance counts. **No real academic record
-is ever used for QA**, and none is committed (docs/13).
+is ever used for QA**, and none is committed (docs/specs/13).

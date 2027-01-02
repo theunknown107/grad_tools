@@ -1,6 +1,6 @@
 -- 0002_hardening.sql
 --
--- Authority: M4.1 §1, §3 · docs/08 §8.3 · docs/09 §9.4 · docs/14 §14.10
+-- Authority: M4.1 §1, §3 · docs/specs/08 §8.3 · docs/specs/09 §9.4 · docs/specs/14 §14.10
 --
 -- Forward-only. 0001 is not edited; these are corrections applied on top of it.
 --
@@ -20,7 +20,7 @@
 -- NULL now means "the syllabus structure has not been verified". It is
 -- deliberately NOT 0: a hypothetical verified-zero-module course and an
 -- unverified one are different facts, and collapsing them would repeat the
--- error being fixed here (docs/08 §8.3).
+-- error being fixed here (docs/specs/08 §8.3).
 --
 -- The CHECK is recreated so that a value, when present, is still 1-10. Dropping
 -- NOT NULL alone would leave the column able to hold NULL but the constraint
@@ -85,7 +85,7 @@ CREATE INDEX subjects_published_lookup
 -- and no publication state — it was filtered on `active` alone.
 --
 -- Two stated invariants did not hold for it:
---   * "every publishable reference record retains provenance" (docs/14 §14.10)
+--   * "every publishable reference record retains provenance" (docs/specs/14 §14.10)
 --   * "every reference query filters publication = 'published'" (M5a)
 --
 -- Nothing incorrect has ever been SERVED, because the table is empty. But the

@@ -19,7 +19,7 @@ evidence of demand or retention. Free-text answers are not reproduced here.
 | Would use it                                      | Definitely 5, probably 5, maybe 2                             |
 
 Four students want results fetched from a portal automatically. GradTools does not
-do that (`skills.md`, "CAPTCHA / result portal"), so import has to be very good.
+do that (`docs/ai/skills.md`, "CAPTCHA / result portal"), so import has to be very good.
 
 Low demand so far: assignment reminders 4, backlogs 3, graphs 1, export 0.
 

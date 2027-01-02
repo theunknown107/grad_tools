@@ -1,7 +1,7 @@
 /**
  * What kind of academic document did the student just hand us?
  *
- * Authority: docs/08 §8.20 · M10A.7 §10, §11, §12, §13, §39
+ * Authority: docs/specs/08 §8.20 · M10A.7 §10, §11, §12, §13, §39
  *
  * ---------------------------------------------------------------------------
  * THE STUDENT SHOULD NOT HAVE TO PICK A PARSER

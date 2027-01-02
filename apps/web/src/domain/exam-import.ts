@@ -1,7 +1,7 @@
 /**
  * Reading an official VTU examination time table the student supplied.
  *
- * Authority: Phase 7B.2 §1–§17 · docs/40 (source audit) · docs/37 (never invent)
+ * Authority: Phase 7B.2 §1–§17 · docs/specs/40 (source audit) · docs/specs/37 (never invent)
  *
  * ---------------------------------------------------------------------------
  * THIS IS NOT THE WEEKLY TIMETABLE, AND THE TWO MUST NOT MEET
@@ -27,7 +27,7 @@
  * WHAT THE REAL DOCUMENT LOOKS LIKE
  * ---------------------------------------------------------------------------
  *
- * Measured from the one real document available (docs/40), and every rule
+ * Measured from the one real document available (docs/specs/40), and every rule
  * below exists because of something it does:
  *
  *   Draft Time Table for Eligible Students of B.E. III & IV (2022 Scheme),

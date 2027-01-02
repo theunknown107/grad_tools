@@ -1,7 +1,7 @@
 # GradTools architecture
 
 These diagrams describe the code in this repository as it is. They were drawn
-from the source, not from the early planning documents (`docs/07_SYSTEM_ARCHITECTURE.md`
+from the source, not from the early planning documents (`docs/specs/07_SYSTEM_ARCHITECTURE.md`
 is a Phase 1 draft and includes components that were never built, such as an
 object store and embeddings). Each component in a diagram has a file or folder
 next to it so it can be checked.

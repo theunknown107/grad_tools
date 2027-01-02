@@ -1,7 +1,7 @@
 /**
  * Which reader a dropped file gets, and what the reading says about itself.
  *
- * Authority: docs/22 §22.53 · M10A.6B §11, §15, §16, §17, §37
+ * Authority: docs/specs/22 §22.53 · M10A.6B §11, §15, §16, §17, §37
  *
  * ---------------------------------------------------------------------------
  * THE DECISION THIS FILE GUARDS

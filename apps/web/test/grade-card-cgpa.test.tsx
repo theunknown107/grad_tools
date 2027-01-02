@@ -1,5 +1,5 @@
 /**
- * CGPA from grade-card SGPAs (docs/53).
+ * CGPA from grade-card SGPAs (docs/specs/53).
  *
  * Expected values are worked by hand from 22OB 6.6(2)(b) — Σ(Ci × Si) / Σ Ci —
  * and checked here as literals, not recomputed with the production formula.

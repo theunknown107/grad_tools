@@ -1,7 +1,7 @@
 /**
  * Structured logging.
  *
- * Authority: docs/24_OBSERVABILITY_AND_OPERATIONS.md §24.2
+ * Authority: docs/specs/24_OBSERVABILITY_AND_OPERATIONS.md §24.2
  *
  * REDACTION IS THE POINT OF THIS FILE.
  *

@@ -1,7 +1,7 @@
 /**
  * The account screens in a real browser, as far as this build can go.
  *
- * Authority: docs/11 §11.15-11.16 · docs/22 §22.19 · docs/25 §25.16
+ * Authority: docs/specs/11 §11.15-11.16 · docs/specs/22 §22.19 · docs/specs/25 §25.16
  *
  * ---------------------------------------------------------------------------
  * WHAT THIS CAN AND CANNOT PROVE

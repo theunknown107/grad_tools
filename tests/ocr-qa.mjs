@@ -1,7 +1,7 @@
 /**
  * Recognising a picture of a result card, in a real browser, field by field.
  *
- * Authority: docs/22 §22.54 · M10A.6B §5, §13, §29, §30, §40, §41, §42
+ * Authority: docs/specs/22 §22.54 · M10A.6B §5, §13, §29, §30, §40, §41, §42
  *
  * ---------------------------------------------------------------------------
  * WHY THIS IS NOT A UNIT TEST

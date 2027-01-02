@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Reads VTU scheme documents into a normalized course catalogue. See docs/38_VTU_INGESTION.md",
+  "description": "Reads VTU scheme documents into a normalized course catalogue. See docs/specs/38_VTU_INGESTION.md",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {

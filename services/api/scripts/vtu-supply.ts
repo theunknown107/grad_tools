@@ -2,7 +2,7 @@
  * `pnpm vtu:supply` — put an official document somebody already holds into the
  * pipeline, without fetching anything.
  *
- * Authority: docs/41 §2 (Mode B) · docs/38 · `src/sources/acquire.ts`
+ * Authority: docs/specs/41 §2 (Mode B) · docs/specs/38 · `src/sources/acquire.ts`
  *
  *   pnpm vtu:supply --file ./34csbssch.pdf \
  *                   --url https://vtu.ac.in/pdf/2025syll3to8/34csbssch.pdf

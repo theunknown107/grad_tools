@@ -1,7 +1,7 @@
 /**
  * What a result card says, and what follows from it.
  *
- * Authority: docs/08 §8.19 · docs/16 §16.13 · docs/32 OQ-049, DEC-037
+ * Authority: docs/specs/08 §8.19 · docs/specs/16 §16.13 · docs/specs/32 OQ-049, DEC-037
  *
  * ---------------------------------------------------------------------------
  * SOURCE AND COMPUTED ARE TWO DIFFERENT KINDS OF FACT
@@ -454,7 +454,7 @@ export function evaluateResultSubject(
        * A band lying wholly below the overall minimum (F, 0-39 under 22OB 6.1)
        * means the overall head failed too, so both readings OQ-054 lists agree:
        * banding by percentage gives F, and "a failed course is F" gives F.
-       * docs/16 records 22OB 6.3(6) as "fails conditions -> F". The special
+       * docs/specs/16 records 22OB 6.3(6) as "fails conditions -> F". The special
        * grades a blank letter could hide are ruled out: DX (a CIE shortfall,
        * 6.3(7)) by the CIE head passing, AB/IC by a positive external — an SEE
        * was sat. `hasSee` is known here; the early return above guarantees it.

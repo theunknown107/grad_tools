@@ -1,7 +1,7 @@
 /**
  * All five accents, both appearances, and the system-appearance contract.
  *
- * Authority: docs/22 §22.37 · M9.6G §19, §20
+ * Authority: docs/specs/22 §22.37 · M9.6G §19, §20
  *
  * Earlier milestones swept the violet accent only and left the other four
  * covered by a token-level contrast test. That test proves the STOPS are

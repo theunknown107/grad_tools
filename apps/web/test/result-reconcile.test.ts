@@ -1,7 +1,7 @@
 /**
  * Several files at once, and the disagreements nothing here resolves.
  *
- * Authority: docs/22 §22.48 · M10A.6 §12, §13, §14, §34, §61
+ * Authority: docs/specs/22 §22.48 · M10A.6 §12, §13, §14, §34, §61
  *
  * The rule this file exists to pin: when two documents describe one semester
  * differently, no property of the documents says which is right.

@@ -69,7 +69,8 @@ await new Promise((ok) => server.listen(PORT, '127.0.0.1', ok));
 await mkdir(OUT, { recursive: true });
 
 const browser = await openBrowser({
-  chromeBecause: 'the audit chooses files and saves a download, which Obscura cannot do (docs/56)',
+  chromeBecause:
+    'the audit chooses files and saves a download, which Obscura cannot do (docs/specs/56)',
 });
 const context = await browser.newContext({
   viewport: { width: 1280, height: 900 },

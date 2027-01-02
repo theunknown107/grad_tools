@@ -2,7 +2,7 @@
 -- Supabase 0007 — what a student has been told about a VTU source
 -- ===========================================================================
 --
--- Authority: Phase 7B.3 §49–§57, §125–§131 · docs/11 §11.13 · M9 §13–§16
+-- Authority: Phase 7B.3 §49–§57, §125–§131 · docs/specs/11 §11.13 · M9 §13–§16
 --
 -- Forward-only. 0001–0006 are released and are not edited.
 --
@@ -12,7 +12,7 @@
 --
 -- The notice itself is reference data: public, shared, identical for everyone.
 -- "The student has been told about it, at 19:40, and has not read it" is a fact
--- about a student, and the reference database holds no student data (docs/33
+-- about a student, and the reference database holds no student data (docs/specs/33
 -- §33.3). So the notice stays there and the DELIVERY lives here, owned, with
 -- the same four RLS policies as every other student table.
 --

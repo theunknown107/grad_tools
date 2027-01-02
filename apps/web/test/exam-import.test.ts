@@ -1,7 +1,7 @@
 /**
  * Reading a supplied VTU examination time table.
  *
- * Authority: Phase 7B.2 §33 · docs/40 (source audit)
+ * Authority: Phase 7B.2 §33 · docs/specs/40 (source audit)
  *
  * ---------------------------------------------------------------------------
  * THE FIXTURE IS THE REAL LAYOUT, WITH INVENTED CONTENT
@@ -10,7 +10,7 @@
  * The geometry below — a scheme header merged over two semester columns, the
  * session printed once beneath each semester, a date column on the left, `--`
  * where a column has no exam — is the layout of the real document recorded in
- * docs/40, measured from it.
+ * docs/specs/40, measured from it.
  *
  * The CONTENT is invented. `BQQ301` is not a VTU code, `Dec.2099/Jan.2100` is
  * not a VTU exam cycle, and no real student's examination appears anywhere in

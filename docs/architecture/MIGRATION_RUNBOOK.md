@@ -93,4 +93,4 @@ See the [production migration plan](../operations/PRODUCTION_MIGRATION_PLAN.md).
 Website and API are one deployment, so one action returns both: Vercel → Deployments → the previous
 production deployment → **Promote**. Today that is `dpl_xttK6VP7CF1NxDaAjuhiQjYDbM64`, which has no API
 and keeps records on the device. Database migrations only add to the schema, except 0012, whose
-rollback is in docs/49.
+rollback is in docs/specs/49.

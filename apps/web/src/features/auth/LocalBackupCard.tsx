@@ -1,7 +1,7 @@
 /**
  * Backup on this device: save this workspace's local data as a file, restore it.
  *
- * Authority: docs/51
+ * Authority: docs/specs/51
  *
  * NOT the server export. "Download my data" returns what GradTools' servers
  * hold; this returns what THIS DEVICE holds, which includes the per-class

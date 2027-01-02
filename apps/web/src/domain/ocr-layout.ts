@@ -1,7 +1,7 @@
 /**
  * OCR word boxes, as printed rows.
  *
- * Authority: docs/17 §17.21 · M10A.6B §12, §13, §14
+ * Authority: docs/specs/17 §17.21 · M10A.6B §12, §13, §14
  *
  * ---------------------------------------------------------------------------
  * THE SAME PROBLEM AS A PDF, IN A DIFFERENT COORDINATE SYSTEM

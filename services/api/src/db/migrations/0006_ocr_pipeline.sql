@@ -1,17 +1,17 @@
 -- 0006_ocr_pipeline.sql
 --
--- Authority: docs/17 §17.15 · docs/23 §23.3.4 · M5A.3 §3, §4, §9
+-- Authority: docs/specs/17 §17.15 · docs/specs/23 §23.3.4 · M5A.3 §3, §4, §9
 --
 -- Forward-only. 0001–0005 are not edited.
 --
--- OCR is a measured ~1.07 s/page workload (docs/23 §23.3.4), so it cannot run
+-- OCR is a measured ~1.07 s/page workload (docs/specs/23 §23.3.4), so it cannot run
 -- in an HTTP request. This adds the two things that make it a background job:
 -- a richer extraction lifecycle, and a PostgreSQL-backed queue.
 --
 -- NO REDIS, NO BULLMQ. PostgreSQL already gives us the two hard parts —
 -- transactional claim and durable state — via `FOR UPDATE SKIP LOCKED`. Adding
 -- a broker would add an operational dependency to solve a problem the database
--- solves in one query (docs/23 §23.10).
+-- solves in one query (docs/specs/23 §23.10).
 
 -- ---------------------------------------------------------------------------
 -- 1. Extraction lifecycle
@@ -57,7 +57,7 @@ ALTER TABLE documents
   ADD COLUMN ocr_duration_ms   integer CHECK (ocr_duration_ms IS NULL OR ocr_duration_ms >= 0),
   ADD COLUMN ocr_char_count    integer CHECK (ocr_char_count IS NULL OR ocr_char_count >= 0),
   -- True when a human should look before anything downstream trusts this text:
-  -- an UNKNOWN format, or substantial mathematics (docs/17 §17.11d).
+  -- an UNKNOWN format, or substantial mathematics (docs/specs/17 §17.11d).
   ADD COLUMN needs_review      boolean NOT NULL DEFAULT false,
   ADD COLUMN review_reason     text,
 
@@ -116,4 +116,4 @@ CREATE INDEX jobs_claimable ON jobs (job_type, run_after)
  WHERE status = 'queued';
 
 COMMENT ON TABLE jobs IS
-  'PostgreSQL-backed queue. Claimed with FOR UPDATE SKIP LOCKED; no Redis or external broker (docs/23 section 23.10).';
+  'PostgreSQL-backed queue. Claimed with FOR UPDATE SKIP LOCKED; no Redis or external broker (docs/specs/23 section 23.10).';

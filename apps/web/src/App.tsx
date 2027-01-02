@@ -194,7 +194,7 @@ export function App() {
       {/*
         The printable academic summary stands outside the shell, so nothing but
         the document prints, and inside the gate, so it is shown to exactly the
-        people the app itself would be (docs/53).
+        people the app itself would be (docs/specs/53).
       */}
       <Route
         path="/results/statement"

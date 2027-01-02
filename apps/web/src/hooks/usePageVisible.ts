@@ -7,7 +7,7 @@
  * `KeepRunning: false` (capacitor.config.json) the WebView's timers are paused
  * too. Anything that holds a connection or a timer open reads this and stops
  * while the answer is false: a hidden app has nobody to update, and every open
- * socket and wake-up costs battery (docs/48 §Background).
+ * socket and wake-up costs battery (docs/specs/48 §Background).
  */
 
 import { useSyncExternalStore } from 'react';

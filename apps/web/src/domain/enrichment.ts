@@ -1,7 +1,7 @@
 /**
  * What is actually known about one result row, and what is not.
  *
- * Authority: Phase 7C §8, §10, §11, §13, §14, §33 · docs/37 (never invent)
+ * Authority: Phase 7C §8, §10, §11, §13, §14, §33 · docs/specs/37 (never invent)
  *
  * ---------------------------------------------------------------------------
  * WHY THIS EXISTS

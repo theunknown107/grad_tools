@@ -1,7 +1,7 @@
 /**
  * OpenAPI 3.1 description of the GradTools `/api/v1` HTTP API.
  *
- * Authority: docs/10_API_SPECIFICATION.md · OpenAPI 3.1 (https://spec.openapis.org/oas/v3.1.2.html)
+ * Authority: docs/specs/10_API_SPECIFICATION.md · OpenAPI 3.1 (https://spec.openapis.org/oas/v3.1.2.html)
  *
  * ---------------------------------------------------------------------------
  * ONE SOURCE OF TRUTH, DERIVED — NOT A SECOND CONTRACT
@@ -404,7 +404,7 @@ export function buildOpenApiDocument(): Record<string, unknown> {
         'these endpoints are used only when a student signs in and opts into cloud sync.\n\n' +
         '**Versioning.** The surface is versioned in the path (`/api/v1`). `/api/v1` is ' +
         'stable; a breaking change ships under a new prefix (`/api/v2`) and `/api/v1` ' +
-        'remains supported for at least 6 months after (docs/10 §10.1). No operation is ' +
+        'remains supported for at least 6 months after (docs/specs/10 §10.1). No operation is ' +
         'deprecated today.\n\n' +
         '**Errors.** Every error shares one envelope — see the `Error` schema.\n\n' +
         '**Rate limits.** `/api/v1/*` responses carry IETF `RateLimit` / `RateLimit-Policy` ' +

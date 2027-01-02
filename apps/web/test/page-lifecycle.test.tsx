@@ -1,7 +1,7 @@
 /**
  * Background behaviour: nothing holds a connection or a timer open while the
  * student cannot see the app — a hidden tab, or the Android app paused by
- * Capacitor — and everything catches up when they come back (docs/48).
+ * Capacitor — and everything catches up when they come back (docs/specs/48).
  *
  * SYNTHETIC CONTENT ONLY.
  */

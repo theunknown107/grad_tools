@@ -1,7 +1,7 @@
 /**
  * The subject index, built once and read by every screen that needs a name.
  *
- * Authority: docs/08 §8.20 · docs/32 OQ-051 · SUBJECT_METADATA_AUDIT (2026-10-25)
+ * Authority: docs/specs/08 §8.20 · docs/specs/32 OQ-051 · SUBJECT_METADATA_AUDIT (2026-10-25)
  *
  * ONE PLACE, SO THERE IS ONE ANSWER (M10A.1 §11). Before this, each feature
  * rendered whatever title its own record happened to carry — and the timetable,

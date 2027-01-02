@@ -1,7 +1,7 @@
 /**
  * Target calculations: marks needed in the SEE, and SGPA needed for a target CGPA.
  *
- * Authority: docs/16_ACADEMIC_RULES_ENGINE.md §16.9 (derived from 22OB 6.3)
+ * Authority: docs/specs/16_ACADEMIC_RULES_ENGINE.md §16.9 (derived from 22OB 6.3)
  *
  * Three INDEPENDENT, SIMULTANEOUS thresholds apply to a course (22OB 6.3):
  *   1. CIE   >= cieMinPct% of cieMax        -> eligibility to sit the SEE

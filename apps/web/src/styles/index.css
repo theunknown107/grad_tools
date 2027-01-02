@@ -324,7 +324,7 @@
   --ring: #94a3b8;
 }
 
-/* Original August 2026 palettes (177a23e, docs/54_THEMES.md). Only the accents of
+/* Original August 2026 palettes (177a23e, docs/specs/54_THEMES.md). Only the accents of
    the first theme system are restored, from its hue stops: light uses the fill
    (white text on it, `--a-fill`) and the light-ground text stop
    (`--a-on-light`); dark uses the dark-ground stop (`--a-on-dark`), which is
@@ -473,7 +473,7 @@ html.dark[data-accent='crimson-tinted'] {
    corners. With `viewport-fit=cover` the page draws edge to edge, so anything
    pinned to an edge pads itself by these. Capacitor's SystemBars sets
    --safe-area-inset-* on Android (where env() can be 0 in a WebView); every
-   browser falls back to env(). Always 0 on a desktop. (docs/48 §Edge-to-edge) */
+   browser falls back to env(). Always 0 on a desktop. (docs/specs/48 §Edge-to-edge) */
 :root {
   --gt-safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --gt-safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
@@ -715,7 +715,7 @@ html.dark[data-accent='crimson-tinted'] {
      95% (98% for the bottom nav, via --gt-bar-opacity) under an 8px blur.
      A future Liquid Glass layer is a change HERE, not in components: swap the
      fill and filter, keep the fallback below. Legible with no backdrop-filter
-     at all, because the fill carries it (docs/48 §Liquid Glass). */
+     at all, because the fill carries it (docs/specs/48 §Liquid Glass). */
 .gt-bar {
   background-color: color-mix(in oklab, var(--panel) var(--gt-bar-opacity, 95%), transparent);
   -webkit-backdrop-filter: blur(8px);
@@ -1246,7 +1246,7 @@ html.dark[data-accent='crimson-tinted'] .gt-shell {
 }
 
 /*
- * THE PRINTABLE ACADEMIC SUMMARY (docs/53).
+ * THE PRINTABLE ACADEMIC SUMMARY (docs/specs/53).
  *
  * The page stands outside the app shell, so there is no chrome to hide but
  * its own toolbar (`print:hidden`). Print is black on white whatever the

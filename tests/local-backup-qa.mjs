@@ -1,5 +1,5 @@
 /**
- * Local backup and restore, in real browser engines (docs/51).
+ * Local backup and restore, in real browser engines (docs/specs/51).
  *
  * Drives the shipped Account → Data & privacy card against a built app:
  * save a backup (a real download), refuse bad files and a non-empty workspace

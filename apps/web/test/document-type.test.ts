@@ -1,7 +1,7 @@
 /**
  * Which parser a document goes to, and which documents go to none.
  *
- * Authority: docs/22 §22.57 · M10A.7 §10, §11, §12, §39
+ * Authority: docs/specs/22 §22.57 · M10A.7 §10, §11, §12, §39
  *
  * ---------------------------------------------------------------------------
  * THE FAILURE THIS GUARDS

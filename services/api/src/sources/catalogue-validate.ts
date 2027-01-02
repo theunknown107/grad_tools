@@ -1,7 +1,7 @@
 /**
  * Check the persisted catalogue against what it claims to be.
  *
- * Authority: Phase 7D.2 §21–§32 · docs/38_VTU_INGESTION.md
+ * Authority: Phase 7D.2 §21–§32 · docs/specs/38_VTU_INGESTION.md
  *
  * The rules live here rather than in `scripts/vtu-validate.ts` so that they can
  * be run against a database a TEST built, with a defect deliberately in it. A

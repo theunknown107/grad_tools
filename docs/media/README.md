@@ -6,6 +6,10 @@ driven with Playwright. Select any thumbnail to open the full-size image.
 
 ## Source revision
 
+The three `2027-01-*` pictures in the [root README](../../README.md) were taken on 2 January 2027
+from `master` at `9430a4b`, with an invented student, by a local copy of `tests/visual-qa-seeded.mjs`.
+Everything else on this page is older:
+
 All media were captured from the GradTools application at revision
 [`148046d`](https://github.com/theunknown107/grad_tools/commit/148046d) (27 November
 2026), on the development line that followed the milestone described in the

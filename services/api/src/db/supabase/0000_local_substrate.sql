@@ -2,7 +2,7 @@
 -- Supabase 0000 — the local substrate, FOR TESTS ONLY
 -- ===========================================================================
 --
--- Authority: docs/22 §22.17 · M9 §62
+-- Authority: docs/specs/22 §22.17 · M9 §62
 --
 -- ---------------------------------------------------------------------------
 -- WHAT THIS IS, AND WHAT IT IS NOT
@@ -31,7 +31,7 @@
 -- `request.jwt.claims` setting that Express sets per request.
 --
 -- The policies were ALSO exercised directly against the live Supabase project
--- (docs/22 §22.17), so this file is a way to run those checks in CI, not a
+-- (docs/specs/22 §22.17), so this file is a way to run those checks in CI, not a
 -- substitute for having run them for real.
 
 -- ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 /**
  * One subject, however many names it is written under.
  *
- * Authority: docs/08 §8.20 · docs/16 §8 · docs/32 OQ-051, DEC-041
+ * Authority: docs/specs/08 §8.20 · docs/specs/16 §8 · docs/specs/32 OQ-051, DEC-041
  *
  * ---------------------------------------------------------------------------
  * THE CODE IS THE IDENTITY. THE TITLE IS NOT.

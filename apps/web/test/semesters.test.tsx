@@ -1,7 +1,7 @@
 /**
  * The degree screen, the dashboard's semester context, and local persistence.
  *
- * Authority: docs/18 §18.9 · M6 §23
+ * Authority: docs/specs/18 §18.9 · M6 §23
  *
  * SYNTHETIC STUDENTS ONLY. Nothing here resembles a real person's record, and
  * nothing real may ever be added (M6 §18).

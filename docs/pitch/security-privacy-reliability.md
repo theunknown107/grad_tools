@@ -57,4 +57,4 @@ limitations, is section 6 of the [product baseline](gradtools-product-baseline.m
 - No third-party security or accessibility audit yet.
 - No privacy policy yet, and the terms need legal review.
 
-Report vulnerabilities through [SECURITY.md](../../SECURITY.md).
+Report vulnerabilities through [SECURITY.md](../../.github/SECURITY.md).

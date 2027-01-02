@@ -1,5 +1,5 @@
 /**
- * Whether this build has accounts at all (docs/32, "Account-free V1").
+ * Whether this build has accounts at all (docs/specs/32, "Account-free V1").
  *
  * OFF UNLESS THE BUILD SAYS `VITE_ACCOUNTS=on`. V1 keeps every record on the
  * device. The hosting project still holds sign-in keys from earlier versions,

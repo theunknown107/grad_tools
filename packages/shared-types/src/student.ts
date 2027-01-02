@@ -1,7 +1,7 @@
 /**
  * The student cloud contract.
  *
- * Authority: docs/08 §8.17 · docs/10 §10.16 · M9 §13, §26, §28, §60
+ * Authority: docs/specs/08 §8.17 · docs/specs/10 §10.16 · M9 §13, §26, §28, §60
  *
  * ---------------------------------------------------------------------------
  * PROVIDER-AGNOSTIC BY CONSTRUCTION
@@ -128,7 +128,7 @@ export type ProfileInput = z.infer<typeof profileInputSchema>;
  * broken phone and are worth carrying between devices.
  *
  * Not synced, on purpose:
- *   - notification read state and preferences. Per-device by design (docs/08
+ *   - notification read state and preferences. Per-device by design (docs/specs/08
  *     §8.15); "read on my laptop" is not a fact about the student.
  *   - anything derived. SGPA, CGPA and attendance percentages are computed on
  *     read by @gradtools/academic-rules and would be a second, disagreeing

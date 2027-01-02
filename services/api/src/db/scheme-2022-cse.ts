@@ -1,7 +1,7 @@
 /**
  * The VTU 2022 CSE scheme, semesters I and II, exactly as the document states them.
  *
- * Authority: docs/09 §9.22 · docs/22 §22.46 · M10A.4
+ * Authority: docs/specs/09 §9.22 · docs/specs/22 §22.46 · M10A.4
  *
  * ---------------------------------------------------------------------------
  * THE SOURCE

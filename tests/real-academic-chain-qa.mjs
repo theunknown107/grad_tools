@@ -1,7 +1,7 @@
 /**
  * The academic chain, end to end, on the real result cards.
  *
- * Authority: Phase 7B.1 §7, §9 · docs/12 §12.18
+ * Authority: Phase 7B.1 §7, §9 · docs/specs/12 §12.18
  *
  * ---------------------------------------------------------------------------
  * WHAT THIS ASKS THAT NOTHING ELSE DOES

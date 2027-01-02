@@ -1,7 +1,7 @@
 /**
  * What the subject catalogue actually knows, per scheme, branch and semester.
  *
- * Authority: docs/22 §22.42 · docs/32 OQ-051, OQ-034 · M10A.1 §8, §17
+ * Authority: docs/specs/22 §22.42 · docs/specs/32 OQ-051, OQ-034 · M10A.1 §8, §17
  *
  * ---------------------------------------------------------------------------
  * WHY THIS IS A REPORT AND NOT A SEED

@@ -1,7 +1,7 @@
 /**
  * Synthetic result documents, built byte by byte.
  *
- * Authority: docs/22 §22.50, §22.54, §22.56
+ * Authority: docs/specs/22 §22.50, §22.54, §22.56
  *
  * ---------------------------------------------------------------------------
  * WHY THE HARNESSES BUILD THEIR OWN PDFs

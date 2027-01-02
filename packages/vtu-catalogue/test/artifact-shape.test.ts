@@ -1,7 +1,7 @@
 /**
  * What a published catalogue artifact is allowed to say.
  *
- * Authority: Phase 7D §18, §21, §22, §29 · docs/47
+ * Authority: Phase 7D §18, §21, §22, §29 · docs/specs/47
  *
  * ---------------------------------------------------------------------------
  * THE ARTIFACT IS THE PRODUCT

@@ -1,7 +1,7 @@
 /**
  * The choices a scheme offers, as groups rather than scattered back-references.
  *
- * Authority: Phase 7D.2 §5–§10 · docs/38_VTU_INGESTION.md
+ * Authority: Phase 7D.2 §5–§10 · docs/specs/38_VTU_INGESTION.md
  *
  * ---------------------------------------------------------------------------
  * WHY THIS IS NOT ALREADY IN THE PARSER

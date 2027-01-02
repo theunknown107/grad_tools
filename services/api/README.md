@@ -5,7 +5,7 @@ Read-only reference-data API for GradTools.
 **This service holds no student data.** There are no tables for profiles, names,
 USNs, attendance, timetables, marks, results, sessions or preferences, and no
 authentication, because there is nothing yet to authenticate. Student records
-stay in the browser (docs/33 §33.3, docs/12). The absence is enforced by an
+stay in the browser (docs/specs/33 §33.3, docs/specs/12). The absence is enforced by an
 integration test that queries `information_schema` and fails if any of those
 tables appear.
 
@@ -14,7 +14,7 @@ tables appear.
 Public academic reference data — universities, schemes, branches, colleges,
 subjects, syllabus modules, and rule-set **metadata**. It never computes an
 SGPA, CGPA or percentage: calculation lives in `@gradtools/academic-rules` and
-runs on the caller's side (docs/16).
+runs on the caller's side (docs/specs/16).
 
 ## Configuration
 
@@ -26,7 +26,7 @@ Nothing in this service's configuration may ever reach the browser bundle —
 
 The integration suite runs against **real PostgreSQL**. SQLite and in-memory
 fakes are not substitutes: the constraints, enum types and `ON CONFLICT`
-semantics being tested do not exist in them (docs/22 §22.2).
+semantics being tested do not exist in them (docs/specs/22 §22.2).
 
 ### Option A — Docker (preferred where available)
 
@@ -64,7 +64,7 @@ credentials are committed: the URL is supplied per machine.
 **Three URLs, not one.** `TEST_DATABASE_URL` alone leaves 47 tests still
 skipping: the authorization and result-sync suites run against the _student
 cloud_, which is a separate database from the reference one exactly as it is in
-production (docs/09 §9.18). Setting only the first is the mistake that made the
+production (docs/specs/09 §9.18). Setting only the first is the mistake that made the
 suite look complete while row-level security went unexercised.
 
 ```bash
@@ -108,4 +108,4 @@ already-applied migration is never edited; a correction is a new file.
 The seed publishes only rows whose source has been verified. Where a source has
 not been verified — colleges, semesters 3–8, syllabus modules — the tables stay
 empty on purpose. An empty verified table is a correct answer; fabricated
-curriculum data is not (docs/14 §14.10).
+curriculum data is not (docs/specs/14 §14.10).

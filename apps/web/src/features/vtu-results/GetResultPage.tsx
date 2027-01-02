@@ -3,7 +3,7 @@
  * VTU's own site: one card per examination session, newest first, one section
  * per result type, one button per variant. Only what the catalogue carries.
  *
- * GradTools does not fetch results.vtu.ac.in or handle its CAPTCHA (docs/14).
+ * GradTools does not fetch results.vtu.ac.in or handle its CAPTCHA (docs/specs/14).
  * A variant opens SessionDetail, which links out to VTU's page and back to the
  * importer.
  */

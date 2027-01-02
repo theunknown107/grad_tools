@@ -3,7 +3,7 @@
  * cards, plus the glass level.
  *
  * Light / Dark / System, one of eighteen palettes in three groups (Mono by
- * default; docs/54_THEMES.md), glass (Clear, Regular, Frosted or Solid —
+ * default; docs/specs/54_THEMES.md), glass (Clear, Regular, Frosted or Solid —
  * Solid is reduced transparency), density and reduced motion. Device-local only: never synced, and nothing here can reach an
  * academic figure — the palette recolours interactive states, never grades,
  * credits or GPA.

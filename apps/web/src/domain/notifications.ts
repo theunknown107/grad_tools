@@ -1,7 +1,7 @@
 /**
  * Notifications — delivery and read state, kept apart from content.
  *
- * Authority: docs/08 §8.15 · docs/12 §12.12 · M7 §15, §16, §19, §22
+ * Authority: docs/specs/08 §8.15 · docs/specs/12 §12.12 · M7 §15, §16, §19, §22
  *
  * AN ANNOUNCEMENT IS CONTENT. A NOTIFICATION IS WHETHER YOU HAVE SEEN IT.
  * They are separate because they belong to different owners: the announcement

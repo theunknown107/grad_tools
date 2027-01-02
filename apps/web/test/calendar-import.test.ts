@@ -1,7 +1,7 @@
 /**
  * Reading an academic calendar, and refusing to invent the rest.
  *
- * Authority: docs/22 §22.58 · M10A.7 §16–§23, §27–§29, §40
+ * Authority: docs/specs/22 §22.58 · M10A.7 §16–§23, §27–§29, §40
  *
  * ---------------------------------------------------------------------------
  * THE FAILURE THIS GUARDS

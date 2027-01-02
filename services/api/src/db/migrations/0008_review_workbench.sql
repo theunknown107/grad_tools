@@ -1,6 +1,6 @@
 -- 0008_review_workbench.sql
 --
--- Authority: docs/17 §17.18 · docs/21 §21.15 · M5A.6 §4, §5, §16, §17
+-- Authority: docs/specs/17 §17.18 · docs/specs/21 §21.15 · M5A.6 §4, §5, §16, §17
 --
 -- Forward-only. 0001–0007 are not edited.
 --
@@ -98,7 +98,7 @@ ALTER TABLE extracted_mcq_items
 -- Deliberately NOT a score. A number would have to be invented, would imply a
 -- precision nothing here has, and would let two incomparable things — how much
 -- the geometry agreed, and how much work a record needs — be averaged into one
--- misleading figure (docs/32 ED-46). An ordering is what a queue actually
+-- misleading figure (docs/specs/32 ED-46). An ordering is what a queue actually
 -- needs.
 --
 -- Stored as a function rather than repeated in every query, so the order is

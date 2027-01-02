@@ -1,7 +1,7 @@
 /**
  * The VTU 2022 CSE scheme, as admitted from the official document.
  *
- * Authority: docs/09 §9.22 · docs/22 §22.46 · M10A.4 §11, §12, §15, §18, §20, §30
+ * Authority: docs/specs/09 §9.22 · docs/specs/22 §22.46 · M10A.4 §11, §12, §15, §18, §20, §30
  *
  * ---------------------------------------------------------------------------
  * WHAT THESE TESTS ARE ACTUALLY GUARDING

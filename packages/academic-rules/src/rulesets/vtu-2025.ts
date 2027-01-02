@@ -10,7 +10,7 @@
  *
  * Scope:    B.E./B.Tech, 2025 scheme, VTU-affiliated NON-AUTONOMOUS colleges.
  *           Autonomous colleges set their own internal rules and must not use
- *           this rule set (docs/16 §16.1).
+ *           this rule set (docs/specs/16 §16.1).
  *
  * Every value below is transcribed from a numbered 25OB clause. Nothing is
  * inferred; values the document does not establish are marked unverified.
@@ -100,7 +100,7 @@ export const vtu2025RuleSet: RuleSet = {
        * additional grades but states no grade point and no SGPA/CGPA treatment for
        * it. Whether an AB course contributes 0 points (like F) or is excluded (like
        * DX) changes a CGPA materially, so GradTools refuses to compute rather than
-       * guess (docs/32 OQ-018).
+       * guess (docs/specs/32 OQ-018).
        */
       letter: 'AB',
       meaning:

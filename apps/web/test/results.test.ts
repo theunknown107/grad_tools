@@ -1,7 +1,7 @@
 /**
  * The result model: what a card can say, and what may be concluded from it.
  *
- * Authority: docs/22 §22.39 (OQ-049) · docs/32 OQ-049, DEC-037
+ * Authority: docs/specs/22 §22.39 (OQ-049) · docs/specs/32 OQ-049, DEC-037
  *
  * ---------------------------------------------------------------------------
  * THE CASES THAT MATTER ARE THE ONES WHERE A GUESS WOULD LOOK RIGHT
@@ -629,7 +629,7 @@ describe('SGPA from a semester', () => {
 
   it('counts a printed F as 0 points with its credits in the denominator', () => {
     const printed = subject({ id: 'f', subjectCode: 'BCS401', credits: 4, gradeLetter: 'F' });
-    // (9x4 + 0x4) / 8 = 4.5 — an F is a real attempt (docs/16 §16.4).
+    // (9x4 + 0x4) / 8 = 4.5 — an F is a real attempt (docs/specs/16 §16.4).
     expect(semesterSgpa(result([passed, printed]), ruleSet).sgpa).toBe(4.5);
   });
 

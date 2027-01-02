@@ -1,7 +1,7 @@
 /**
  * Reading a source document without letting it lie to us.
  *
- * Authority: docs/22 §22.45 · docs/32 OQ-053 · M10A.3 §8, §13, §14, §24
+ * Authority: docs/specs/22 §22.45 · docs/specs/32 OQ-053 · M10A.3 §8, §13, §14, §24
  *
  * ---------------------------------------------------------------------------
  * THE CASE THAT MATTERS

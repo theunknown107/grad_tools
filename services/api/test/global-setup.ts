@@ -1,7 +1,7 @@
 /**
  * One-time database preparation for the API test project.
  *
- * Authority: docs/22 §22.2
+ * Authority: docs/specs/22 §22.2
  *
  * The `public` schema is dropped and recreated ONCE here, before any test file
  * runs, so migrations are always proven from a genuinely clean database.
@@ -43,10 +43,10 @@ async function resetReferenceDatabase(): Promise<void> {
  * ran second removed the other's fixtures mid-run. One owner, once, before
  * anything else.
  *
- * A SEPARATE DATABASE from the reference one, as in production (docs/09 §9.18),
+ * A SEPARATE DATABASE from the reference one, as in production (docs/specs/09 §9.18),
  * and the migrations applied here are the same files applied to Supabase —
  * `0000_local_substrate.sql` excepted, which exists only because a plain
- * PostgreSQL has no `auth` schema (docs/22 §22.17).
+ * PostgreSQL has no `auth` schema (docs/specs/22 §22.17).
  */
 async function resetCloudDatabase(): Promise<void> {
   const url = process.env.TEST_CLOUD_ADMIN_DATABASE_URL;

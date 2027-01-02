@@ -2,7 +2,7 @@
 -- Supabase 0005 — a result row the student can name but not code
 -- ===========================================================================
 --
--- Authority: docs/08 §8.19 · Phase 7B.1 §6, §21, §47
+-- Authority: docs/specs/08 §8.19 · Phase 7B.1 §6, §21, §47
 --
 -- Forward-only. 0001–0004 are released and are not edited. Nothing is dropped
 -- and nothing is rewritten: every existing row carries a code, keeps it, and

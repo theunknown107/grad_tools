@@ -1,7 +1,7 @@
 /**
  * What is known about a row, and what is honestly not.
  *
- * Authority: Phase 7C §13, §14, §33 · docs/37
+ * Authority: Phase 7C §13, §14, §33 · docs/specs/37
  *
  * The assertions that matter most are the ones about ABSENCE. A card prints
  * marks and nothing else, so credits, grade and grade point are all derived and

@@ -1,7 +1,7 @@
 /**
  * The student's own data.
  *
- * Authority: docs/10 §10.16 · docs/13 §13.17 · M9 §14, §41, §42, §43
+ * Authority: docs/specs/10 §10.16 · docs/specs/13 §13.17 · M9 §14, §41, §42, §43
  *
  * ---------------------------------------------------------------------------
  * THERE IS NO IDENTIFIER IN ANY PATH HERE
@@ -21,7 +21,7 @@
  * ---------------------------------------------------------------------------
  *
  * Reference data, announcements and the question-paper library stay public and
- * unauthenticated (docs/10 §10.14, §10.15). Everything in this file requires a
+ * unauthenticated (docs/specs/10 §10.14, §10.15). Everything in this file requires a
  * session, and nothing that used to be local has been made public by acquiring
  * a cloud copy (M9 §43).
  */
@@ -68,7 +68,7 @@ export interface StudentRouterDeps {
   /**
    * Present only where an admin connection is configured. Returns false when
    * the account was already gone, so "deleted" and "there was nothing to
-   * delete" stay distinguishable (docs/25 §25.15).
+   * delete" stay distinguishable (docs/specs/25 §25.15).
    */
   readonly deleteAccount?: (userId: string) => Promise<boolean>;
   /** `false` where nothing can ring the doorbell (a serverless host). */
@@ -521,7 +521,7 @@ export function createStudentRouter(deps: StudentRouterDeps): Router {
     if (deleteAccount === undefined) {
       throw new ApiError(
         'DEPENDENCY_UNAVAILABLE',
-        'Account deletion is not available on this deployment. See docs/25 §25.15.',
+        'Account deletion is not available on this deployment. See docs/specs/25 §25.15.',
       );
     }
 

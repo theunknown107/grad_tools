@@ -1,7 +1,7 @@
 # Interface refinement, December 2026
 
 What changed in the look and feel of the app, and how it was checked. The rules themselves are in
-[the design system](../05_UI_DESIGN_SYSTEM.md), section 5.26. No route, calculation, stored data or
+[the design system](../specs/05_UI_DESIGN_SYSTEM.md), section 5.26. No route, calculation, stored data or
 feature changed, and no package was added for design.
 
 ## Before

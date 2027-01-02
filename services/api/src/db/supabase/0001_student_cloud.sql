@@ -2,7 +2,7 @@
 -- Supabase 0001 — the student cloud
 -- ===========================================================================
 --
--- Authority: docs/09 §9.18 · docs/11 §11.13 · docs/13 §13.17 · M9 §13–§16, §59
+-- Authority: docs/specs/09 §9.18 · docs/specs/11 §11.13 · docs/specs/13 §13.17 · M9 §13–§16, §59
 --
 -- A SEPARATE MIGRATION LINEAGE from services/api/src/db/migrations/. Those run
 -- against the self-hosted database that holds REFERENCE data — schemes,
@@ -63,7 +63,7 @@ CREATE TYPE weekday         AS ENUM ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat');
 -- student_profiles
 -- ---------------------------------------------------------------------------
 --
--- ONE PER ACCOUNT, and distinct from the Supabase user row (docs/11 §11.10a).
+-- ONE PER ACCOUNT, and distinct from the Supabase user row (docs/specs/11 §11.10a).
 -- They are 1:1 and separate entities, which is what lets an email change, a
 -- provider switch or a provider link happen without touching a single academic
 -- record.
@@ -202,7 +202,7 @@ CREATE TABLE result_subjects (
 /*
  * attendance_records
  *
- * COUNTS, NOT EVENTS (docs/08 §8.9), and that decision has a sync consequence
+ * COUNTS, NOT EVENTS (docs/specs/08 §8.9), and that decision has a sync consequence
  * worth writing down: two devices editing the same subject produce two
  * absolute states, not two increments. They CANNOT be added together — that
  * would double-count — and they cannot be silently reconciled by timestamp

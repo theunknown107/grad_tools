@@ -1,7 +1,7 @@
 /**
  * Source and document gates, enforced by the DATABASE.
  *
- * Authority: docs/14 §14.3 · docs/17 §17.11 · M5 §10, §17, §21
+ * Authority: docs/specs/14 §14.3 · docs/specs/17 §17.11 · M5 §10, §17, §21
  *
  * Every assertion here goes through a CHECK constraint. That is the whole
  * point: these tests prove the policy cannot be bypassed by any code path at

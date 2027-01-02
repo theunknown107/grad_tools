@@ -2,7 +2,7 @@
 -- 0013 — the question-paper extraction tables, dropped
 -- ===========================================================================
 --
--- Authority: docs/31 §31.41 · M10A.13 §27, §42
+-- Authority: docs/specs/31 §31.41 · M10A.13 §27, §42
 --
 -- Forward-only. Earlier migrations are released and are not edited; this one
 -- removes what they created rather than rewriting history.

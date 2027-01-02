@@ -1,7 +1,7 @@
 /**
  * The attendance rules the screens judge against, and the student's own target.
  *
- * EVERY VERDICT USES THE OFFICIAL RULE SET, unmodified (docs/16 §16.7):
+ * EVERY VERDICT USES THE OFFICIAL RULE SET, unmodified (docs/specs/16 §16.7):
  *   - 85% per registered course is the requirement (22OB 3.7(1));
  *   - a shortage of up to 10 points MAY be condoned by the Vice Chancellor on
  *     the Principal's recommendation: discretionary, never automatic;

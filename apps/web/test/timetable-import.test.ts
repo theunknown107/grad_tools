@@ -1,7 +1,7 @@
 /**
  * Reading a college class timetable, which is a grid rather than a list.
  *
- * Authority: docs/22 §22.60 · M10A.8 §12–§28, §41–§45
+ * Authority: docs/specs/22 §22.60 · M10A.8 §12–§28, §41–§45
  *
  * ---------------------------------------------------------------------------
  * WHY THE FIXTURES ARE COORDINATES

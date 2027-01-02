@@ -1,4 +1,4 @@
-/** Saves a local backup as a file the student keeps (docs/51). */
+/** Saves a local backup as a file the student keeps (docs/specs/51). */
 
 import { BackupError, buildBackup } from '../repositories/local/backup.js';
 import type { AccountScope } from '../repositories/local/store.js';

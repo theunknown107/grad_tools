@@ -1,7 +1,7 @@
 /**
  * Reading a Scheme of Teaching as a course catalogue.
  *
- * Authority: Phase 7C §7, §8, §10, §33 · docs/08 §8.20
+ * Authority: Phase 7C §7, §8, §10, §33 · docs/specs/08 §8.20
  *
  * ---------------------------------------------------------------------------
  * SYNTHETIC BY CONSTRUCTION

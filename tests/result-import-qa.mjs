@@ -1,7 +1,7 @@
 /**
  * Importing a result PDF, in a real browser.
  *
- * Authority: docs/22 §22.50 · M10A.6 §29, §30
+ * Authority: docs/specs/22 §22.50 · M10A.6 §29, §30
  *
  * ---------------------------------------------------------------------------
  * THE ONLY PLACE pdf.js IS ACTUALLY EXERCISED AS IT SHIPS

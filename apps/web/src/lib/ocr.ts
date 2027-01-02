@@ -1,7 +1,7 @@
 /**
  * Reading a document that is a picture, on the student's own device.
  *
- * Authority: docs/12 §12.x · docs/13 §T-03 · M10A.6B §5–§14, §42 ·
+ * Authority: docs/specs/12 §12.x · docs/specs/13 §T-03 · M10A.6B §5–§14, §42 ·
  * docs/architecture/DOCUMENT_PROCESSING_ENGINE_DECISION.md
  *
  * NOTHING LEAVES THE DEVICE, AND NOTHING COMES FROM A CDN. The page doing this

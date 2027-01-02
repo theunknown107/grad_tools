@@ -1,7 +1,7 @@
 /**
  * Reading a VTU syllabus into Course → Syllabus → Module → Topic.
  *
- * Authority: Phase 7D.2 §3–§10, §39 · docs/38_VTU_INGESTION.md
+ * Authority: Phase 7D.2 §3–§10, §39 · docs/specs/38_VTU_INGESTION.md
  *
  * ---------------------------------------------------------------------------
  * WHY STRUCTURE AND NOT A TEXT BLOB

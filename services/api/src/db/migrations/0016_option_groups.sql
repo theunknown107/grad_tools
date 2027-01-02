@@ -2,7 +2,7 @@
 -- 0016 — a choice the curriculum offers, as a group rather than a pair
 -- ===========================================================================
 --
--- Authority: docs/38_VTU_INGESTION.md · Phase 7D.2 §5–§10
+-- Authority: docs/specs/38_VTU_INGESTION.md · Phase 7D.2 §5–§10
 --
 -- Forward-only. Earlier migrations are released and are not edited.
 --

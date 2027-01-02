@@ -1,7 +1,7 @@
 /**
  * Passing a course, and carrying one.
  *
- * Authority: 22OB 6.3 · docs/16 §16.13
+ * Authority: 22OB 6.3 · docs/specs/16 §16.13
  *
  * The mark shapes below are taken from the STRUCTURE of real VTU provisional
  * result cards, with invented numbers. No real student's marks, name or seat

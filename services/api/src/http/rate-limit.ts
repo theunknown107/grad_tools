@@ -1,7 +1,7 @@
 /**
  * Application-level rate limiting.
  *
- * Authority: docs/13 (API hardening) · M22 (F1)
+ * Authority: docs/specs/13 (API hardening) · M22 (F1)
  *
  * ---------------------------------------------------------------------------
  * WHY THIS EXISTS, AND WHAT IT DOES NOT CLAIM

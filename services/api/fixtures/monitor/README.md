@@ -22,4 +22,4 @@ a fortnight later. Between them they exercise every change §12–§15 names:
 | `regulations`        | UNRESOLVED scope, and an unresolved category             |
 
 Reading these is not a fetch. `vtu:monitor --fixture` never opens a socket, and
-the six sources these stand in for are all `access_method = 'none'` (docs/41).
+the six sources these stand in for are all `access_method = 'none'` (docs/specs/41).

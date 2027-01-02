@@ -1,7 +1,7 @@
 /**
  * Resolving a first-year placeholder to the course a programme actually takes.
  *
- * Authority: Phase 7D §10, §18, §33 · docs/47
+ * Authority: Phase 7D §10, §18, §33 · docs/specs/47
  *
  * ---------------------------------------------------------------------------
  * SYNTHETIC BY CONSTRUCTION

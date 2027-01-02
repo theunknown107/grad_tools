@@ -2,7 +2,7 @@
  * An announcement is called the student's, listed as a notification or sent to
  * the phone only on evidence of audience: a targeted notice whose every
  * constraint matches their profile, or one stated to be for every student.
- * Everything else stays in the archive (docs/55 §Announcements).
+ * Everything else stays in the archive (docs/specs/55 §Announcements).
  */
 import type { Announcement, AnnouncementAudience } from '@gradtools/shared-types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

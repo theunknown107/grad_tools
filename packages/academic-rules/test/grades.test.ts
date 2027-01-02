@@ -1,12 +1,12 @@
 /**
  * Grade bands and grade resolution.
  *
- * Authority: docs/16 §16.3 (22OB 6.1), §16.4 (22OB 6.2)
+ * Authority: docs/specs/16 §16.3 (22OB 6.1), §16.4 (22OB 6.2)
  *
  * The band boundaries matter disproportionately: B (55-59) and C (50-54) span
  * five marks while every other band spans ten. A calculator that assumes
  * uniform ten-mark bands is wrong at exactly these edges, which is a common
- * defect in third-party tools (docs/16 §16.3).
+ * defect in third-party tools (docs/specs/16 §16.3).
  */
 
 import { describe, expect, it } from 'vitest';

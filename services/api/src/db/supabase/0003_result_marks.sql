@@ -2,7 +2,7 @@
 -- Supabase 0003 — a result row can hold what a result card prints
 -- ===========================================================================
 --
--- Authority: docs/08 §8.19 · docs/09 §9.20 · docs/32 OQ-049, DEC-037
+-- Authority: docs/specs/08 §8.19 · docs/specs/09 §9.20 · docs/specs/32 OQ-049, DEC-037
 --
 -- Forward-only. 0001 and 0002 are released and are not edited.
 --
@@ -18,7 +18,7 @@
 -- an "Announced / Updated on" date — and prints no grade, no grade point, no
 -- credits and no SGPA at all. So a student copying their own card had to invent
 -- a grade and a credit value before the row would save, which is the
--- manufacturing of missing values docs/37 forbids, forced by the schema.
+-- manufacturing of missing values docs/specs/37 forbids, forced by the schema.
 --
 -- ---------------------------------------------------------------------------
 -- WHY NULL IS THE POINT, NOT A CONCESSION

@@ -1,7 +1,7 @@
 /**
  * One dropped file, as lines a result parser can read.
  *
- * Authority: docs/12 §12.x · M10A.6B §11, §15, §16, §17, §37
+ * Authority: docs/specs/12 §12.x · M10A.6B §11, §15, §16, §17, §37
  *
  * ---------------------------------------------------------------------------
  * TEXT IS PREFERRED OVER RECOGNITION, ALWAYS

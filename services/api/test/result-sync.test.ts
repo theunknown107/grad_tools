@@ -1,7 +1,7 @@
 /**
  * Results and their subject rows, end to end.
  *
- * Authority: docs/08 §8.18 · docs/09 §9.19 · docs/22 §22.18 · M9.1 §1–§5
+ * Authority: docs/specs/08 §8.18 · docs/specs/09 §9.19 · docs/specs/22 §22.18 · M9.1 §1–§5
  *
  * ---------------------------------------------------------------------------
  * THE DEFECT THESE TESTS EXIST FOR
@@ -503,7 +503,7 @@ describeDb('results and their subjects', () => {
      * A constraint violation ABORTS a PostgreSQL transaction, so without a
      * per-record savepoint one bad record would silently take every other
      * record in the same push with it — the opposite of the per-record outcomes
-     * the endpoint promises (docs/10 §10.16).
+     * the endpoint promises (docs/specs/10 §10.16).
      */
     it('lets the rest of a push land when one record is rejected', async () => {
       const goodResult = randomUUID();

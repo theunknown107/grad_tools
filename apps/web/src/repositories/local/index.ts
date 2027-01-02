@@ -1,7 +1,7 @@
 /**
  * Local (browser-backed) repository implementations.
  *
- * Authority: docs/33 §33.3 — Stage 1 keeps ALL student data on the device.
+ * Authority: docs/specs/33 §33.3 — Stage 1 keeps ALL student data on the device.
  * No network call is made by anything in this file.
  */
 
@@ -250,7 +250,7 @@ export function createLocalRepositories(scope: AccountScope): RepositoryBundle {
      */
     examTimetables: createListRepository<SavedExamTimetable>(scope, 'examTimetables'),
     examEvents: createListRepository<StoredExamEvent>(scope, 'examEvents'),
-    /* Student-entered; device-local, in the backup, not synced (docs/53). */
+    /* Student-entered; device-local, in the backup, not synced (docs/specs/53). */
     gradeCards: createListRepository<GradeCardSemester>(scope, 'gradeCards'),
     courseAttempts: createListRepository<CourseAttempt>(scope, 'courseAttempts'),
     notifications,

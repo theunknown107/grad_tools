@@ -1,7 +1,7 @@
 /**
  * The token verifier, against real signatures.
  *
- * Authority: docs/11 §11.10, §11.14 · docs/13 §13.17 · M9 §41, §46
+ * Authority: docs/specs/11 §11.10, §11.14 · docs/specs/13 §13.17 · M9 §41, §46
  *
  * ---------------------------------------------------------------------------
  * WHY THIS EXISTS BESIDE THE AUTHORIZATION SUITE

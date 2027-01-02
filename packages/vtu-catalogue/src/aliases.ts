@@ -64,7 +64,7 @@ export interface CourseAlias {
  * SOURCE PRECEDENCE decided it, not preference: a scheme's option list is a
  * secondary mention of a course, and the syllabus page is that course's own
  * definition. Where they differ on identity, the definition wins. The full
- * order is in docs/38_VTU_INGESTION.md.
+ * order is in docs/specs/38_VTU_INGESTION.md.
  */
 export const COURSE_ALIASES: readonly CourseAlias[] = [
   {

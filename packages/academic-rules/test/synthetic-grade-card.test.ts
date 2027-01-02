@@ -1,19 +1,19 @@
 /**
  * Regression guards for the findings a real VTU grade card produced.
  *
- * Authority: docs/16 §16.11 · docs/32 OQ-024
+ * Authority: docs/specs/16 §16.11 · docs/specs/32 OQ-024
  *
  * WHAT CHANGED, AND WHY IT MATTERS FOR HOW YOU READ THIS FILE
  *
  * This file once ran against a real VTU provisional result committed to a
  * PUBLIC repository — a real student's marks, subject by subject. That fixture
- * has been replaced with a synthetic one (docs/12). The assertions are
+ * has been replaced with a synthetic one (docs/specs/12). The assertions are
  * unchanged; their epistemic status is not, and pretending otherwise would be
  * the dishonest way to do this.
  *
  *   BEFORE  a real document was the evidence, and these tests CHECKED our
  *           reading of the regulation against something VTU actually issued.
- *   NOW     the findings are settled and recorded in docs/16 §16.11, and these
+ *   NOW     the findings are settled and recorded in docs/specs/16 §16.11, and these
  *           tests PIN them so a refactor cannot silently reverse them.
  *
  * Invented data cannot corroborate a claim about what VTU prints. Every test
@@ -117,10 +117,10 @@ describe('synthetic grade card — arithmetic', () => {
 /**
  * The finding that justified this whole exercise.
  *
- * docs/16 §16.5 once asserted that the raw SEE mark out of 100 "is the number a
+ * docs/specs/16 §16.5 once asserted that the raw SEE mark out of 100 "is the number a
  * student actually sees on a grade card". The real artifact showed it is not:
  * the printed external column is the SEE's contribution out of 50. That was
- * established against the real document and is recorded in docs/16 §16.11.
+ * established against the real document and is recorded in docs/specs/16 §16.11.
  *
  * `BXXX401` is constructed to make the distinction decisive. Its external is 21
  * against a printed P. Read as a raw SEE out of 100, 21% falls below the 35% SEE
@@ -208,7 +208,7 @@ describe('synthetic grade card — a course with no SEE (22OB 6.1(3))', () => {
 /**
  * Which grade-band edges the totals land on — recorded, NOT asserted.
  *
- * 59, 79 and 80 are the boundaries docs/16 §16.3 calls out as the ones
+ * 59, 79 and 80 are the boundaries docs/specs/16 §16.3 calls out as the ones
  * third-party calculators get wrong (top of B, top of A, bottom of A+). The
  * fixture is deliberately built to land on them, so that the moment a real card
  * WITH letter grades can be inspected privately, it is obvious which rows to

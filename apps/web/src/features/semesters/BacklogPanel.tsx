@@ -183,7 +183,7 @@ export function BacklogPanel({
    * A recorded re-exam is kept whole (session, kind, what it printed) alongside
    * the quick attempt counter. It never recomputes an SGPA or CGPA — the
    * regulation is not consistent about how a re-pass changes them (OQ-069,
-   * docs/53). On a printed pass the backlog is marked cleared; on a printed F
+   * docs/specs/53). On a printed pass the backlog is marked cleared; on a printed F
    * it is counted as another attempt; anything else leaves the status alone.
    */
   const recordAttempt = async (record: BacklogRecord, attempt: CourseAttempt): Promise<void> => {

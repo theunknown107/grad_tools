@@ -1,7 +1,7 @@
 /**
  * Announcements: normalisation, gates, deduplication and the API.
  *
- * Authority: docs/09 §9.16 · docs/13 §13.15 · docs/22 · M7 §37
+ * Authority: docs/specs/09 §9.16 · docs/specs/13 §13.15 · docs/specs/22 · M7 §37
  *
  * A REAL DATABASE. The publication gate, the URL scheme constraint and the
  * deduplication indexes are all database guarantees, and none of them exists in
@@ -608,7 +608,7 @@ describeDb('announcements against PostgreSQL', () => {
   /* ---- operator authorization ----------------------------------------- */
 
   /*
-   * THE WRITES ARE NOT PUBLIC (docs/13 §T-19). They used to rely on the API
+   * THE WRITES ARE NOT PUBLIC (docs/specs/13 §T-19). They used to rely on the API
    * binding to loopback; a public deployment has to bind every interface, so
    * the protection is now the operator token itself.
    */
