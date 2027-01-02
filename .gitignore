@@ -129,3 +129,6 @@ pgdata/
 
 .vercel
 .env*
+
+# Working notes of each step (docs/ai/CONTEXT.md). They can hold student feedback, and the repository is public.
+**/steps/*/output/

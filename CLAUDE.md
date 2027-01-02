@@ -1,5 +1,7 @@
 # GradTools
 
+Start at `docs/ai/CONTEXT.md`. Open one step, read its contract and only the files it names.
+
 @docs/ai/skills.md
 
 `docs/ai/skills.md` holds the commands, boundaries, academic rules and sync invariants.
