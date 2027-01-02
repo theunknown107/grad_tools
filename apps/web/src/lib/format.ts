@@ -62,6 +62,12 @@ export function localDay(when: Date = new Date()): string {
   return `${String(when.getFullYear())}-${month}-${day}`;
 }
 
+/** The student's day for a stored UTC timestamp. Text that is not a date is cut as before. */
+export function dayOfTimestamp(value: string): string {
+  const when = new Date(value);
+  return Number.isNaN(when.getTime()) ? value.slice(0, 10) : localDay(when);
+}
+
 /** "2026-07-15" -> "15 Jul 2026". Returns the input where it is not a date. */
 export function formatDay(value: string): string {
   const when = new Date(`${value}T00:00:00`);

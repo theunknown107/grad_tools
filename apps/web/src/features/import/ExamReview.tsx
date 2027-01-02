@@ -12,6 +12,7 @@ import {
   type SavedExamTimetable,
   type StoredExamEvent,
 } from '../../domain/exam-import.js';
+import { dayOfTimestamp } from '../../lib/format.js';
 import { newId, nowIso } from '../../lib/id.js';
 import { Recorded, ReviewCard, SaveFooter, saveFailure, type SaveState } from './ReviewCard.js';
 
@@ -135,7 +136,7 @@ export function ExamReview({
       ))}
       {duplicate && (
         <Callout>
-          This is the same document you added on {relation.existing.importedAt.slice(0, 10)}.
+          This is the same document you added on {dayOfTimestamp(relation.existing.importedAt)}.
           Nothing to record.
         </Callout>
       )}

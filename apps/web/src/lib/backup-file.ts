@@ -2,6 +2,7 @@
 
 import { BackupError, buildBackup } from '../repositories/local/backup.js';
 import type { AccountScope } from '../repositories/local/store.js';
+import { dayOfTimestamp } from './format.js';
 import { isNativeApp } from './system-appearance.js';
 
 /** android/app/.../BackupFilePlugin.java: Android's own "save as" screen. */
@@ -27,7 +28,7 @@ function plugin(): Promise<{ readonly native: BackupFilePlugin }> {
 export async function saveBackupFile(scope: AccountScope): Promise<string | null> {
   const backup = await buildBackup(scope);
   const data = JSON.stringify(backup, null, 2);
-  const name = `gradtools-backup-${backup.exportedAt.slice(0, 10)}.json`;
+  const name = `gradtools-backup-${dayOfTimestamp(backup.exportedAt)}.json`;
 
   if (isNativeApp()) {
     try {

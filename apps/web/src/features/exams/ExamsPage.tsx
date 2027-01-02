@@ -22,7 +22,7 @@ import {
   useSemesterSubjects,
 } from '../../hooks/useCollection.js';
 import { cn } from '../../lib/cn.js';
-import { formatCount, formatTime } from '../../lib/format.js';
+import { dayOfTimestamp, formatCount, formatTime, localDay } from '../../lib/format.js';
 
 function label(relevance: ExamRelevance): { text: string; tone: Tone } {
   if (relevance === 'enrolled') return { text: 'Your paper', tone: 'accent' };
@@ -77,7 +77,7 @@ export function ExamsPage() {
 
   if (timetables.loading || events.loading) return <PageSkeleton label="Loading your exams" />;
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDay();
   const ahead = mine.filter((entry) => entry.event.examDate >= today);
   const past = mine.filter((entry) => entry.event.examDate < today);
   const next = ahead[0];
@@ -231,7 +231,7 @@ export function ExamsPage() {
             {timetables.items.map((document) => (
               <Row key={document.id} className="px-5">
                 <span className="w-24 shrink-0 font-mono text-[12px] text-ink-3">
-                  {document.importedAt.slice(0, 10)}
+                  {dayOfTimestamp(document.importedAt)}
                 </span>
                 <RowText
                   title={document.fileName ?? 'Examination time table'}

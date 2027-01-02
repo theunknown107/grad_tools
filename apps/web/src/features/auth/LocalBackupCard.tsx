@@ -14,6 +14,7 @@ import { Download, Upload } from 'lucide-react';
 import { Button } from '../../components/ui/button.js';
 import { accountsEnabled } from '../../lib/accounts.js';
 import { saveBackupFile } from '../../lib/backup-file.js';
+import { dayOfTimestamp } from '../../lib/format.js';
 import { Card } from '../../components/ui/card.js';
 import { ConfirmDialog } from '../../components/ui/dialog.js';
 import { Callout, toast } from '../../components/ui/feedback.js';
@@ -162,7 +163,7 @@ export function LocalBackupCard({
         description={
           <>
             <span className="block">
-              Backup from {pending?.exportedAt.slice(0, 10) ?? ''}. It contains:
+              Backup from {dayOfTimestamp(pending?.exportedAt ?? '')}. It contains:
             </span>
             <span className="mt-2 block">
               {counts.length === 0

@@ -881,7 +881,7 @@ function NextDate({
   readonly calendars: readonly SavedCalendar[];
   readonly conflicts: readonly CalendarConflict[];
 }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDay();
   const next = nextEvent(
     calendars.flatMap((calendar) => calendar.events),
     today,

@@ -7,6 +7,11 @@ added.
 
 ## Unreleased
 
+### Fixed
+
+- Exam and calendar countdowns use the date where the student is. Between
+  midnight and 5:30 am in India they used the previous day.
+
 ### Added
 
 - MIT licence.
