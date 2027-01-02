@@ -9,8 +9,8 @@
  * DRAFT, NOT IN FORCE. Every clause describes verified behaviour, but nothing
  * here is legal advice and no lawyer has reviewed it. Clauses needing review
  * carry `legalReview: true`; docs/legal/REVIEW_STATUS.md records each one and
- * everything that must be filled in before release (operator, contact address,
- * effective date). The companion Privacy Policy is `privacy.ts`.
+ * everything that must be filled in before release (postal address, effective
+ * date). The companion Privacy Policy is `privacy.ts`.
  */
 
 import { z } from 'zod';
@@ -31,12 +31,13 @@ export const PRODUCT_NAME = 'GradTools — Independent Student Project';
  * Who runs GradTools and where to reach them. NEVER GUESS THESE: only the
  * operator can supply them, and the address must be one they accept being public.
  */
-export const OPERATOR_NAME = '[operator name: to be supplied before release]';
-export const CONTACT_ADDRESS = '[contact address: to be supplied before release]';
+export const OPERATOR_NAME = 'Salman Kadalgi';
 export const POSTAL_ADDRESS =
   '[postal address: to be supplied before release, if the law requires one]';
 /** The dedicated GradTools mailbox for problem reports. Never a personal address. */
 export const SUPPORT_EMAIL = 'support.gradtools@gmail.com';
+/** Legal and privacy requests go to the same mailbox. */
+export const CONTACT_ADDRESS = SUPPORT_EMAIL;
 
 /** A versioned legal document: the Terms, and the Privacy Policy. */
 export interface Terms {
@@ -49,7 +50,7 @@ export interface Terms {
 }
 
 export const CURRENT_TERMS: Terms = {
-  version: '2.0.0-draft.2',
+  version: '2.0.0-draft.3',
   effectiveDate: null,
   title: 'GradTools Terms & Conditions',
   intro:

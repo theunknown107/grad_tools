@@ -39,7 +39,7 @@ is in [legal/V1_NETWORK_AUDIT.md](../legal/V1_NETWORK_AUDIT.md).
 
 1. **Support mailbox.** support.gradtools@gmail.com is set in the app. Still to do: turn on 2-Step
    Verification and send a test email. See [SERVICE_ACCOUNTS.md](SERVICE_ACCOUNTS.md).
-2. **Terms and Privacy Policy.** Operator details, legal review and publication:
+2. **Terms and Privacy Policy.** Postal address if required, legal review and publication:
    [legal/V1_REVIEW_CHECKLIST.md](../legal/V1_REVIEW_CHECKLIST.md).
 3. **Notices.** The list is the copy built into the app, captured on 22 November 2026. The page says so
    and points to vtu.ac.in. It changes only with a new release.

@@ -4,7 +4,12 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { CURRENT_TERMS, PRIVACY_POLICY } from '@gradtools/shared-types';
+import {
+  CURRENT_TERMS,
+  PRIVACY_POLICY,
+  V1_PRIVACY_POLICY,
+  V1_TERMS,
+} from '@gradtools/shared-types';
 import { App } from '../src/App.js';
 import { AuthProvider } from '../src/features/auth/AuthContext.js';
 import { ThemeProvider } from '../src/hooks/useTheme.js';
@@ -53,10 +58,20 @@ it('names every company that can receive data, and is dated only once published'
   const policy = PRIVACY_POLICY.sections.flatMap((s) => s.body).join(' ');
   for (const name of ['Vercel', 'Supabase', 'Clerk', 'Google', 'OpenRouter'])
     expect(policy).toContain(name);
-  for (const doc of [CURRENT_TERMS, PRIVACY_POLICY]) {
+  for (const doc of [CURRENT_TERMS, PRIVACY_POLICY, V1_TERMS, V1_PRIVACY_POLICY]) {
     const draft =
       doc.version.includes('draft') ||
       doc.sections.some((s) => s.body.some((p) => p.includes('[')));
     expect(doc.effectiveDate === null).toBe(draft);
+  }
+});
+
+it('says who runs the V1 and how to reach them, and is still marked as a draft', () => {
+  for (const doc of [V1_TERMS, V1_PRIVACY_POLICY]) {
+    const first = doc.sections[0]!.body[0];
+    expect(first).toContain('is run by Salman Kadalgi.');
+    expect(first).toContain('support.gradtools@gmail.com');
+    expect(doc.version).toContain('draft');
+    expect(doc.effectiveDate).toBeNull();
   }
 });

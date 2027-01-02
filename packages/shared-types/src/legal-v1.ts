@@ -22,7 +22,7 @@ import {
 } from './terms.js';
 
 export const V1_TERMS: Terms = {
-  version: 'v1-account-free-draft.1',
+  version: 'v1-account-free-draft.2',
   effectiveDate: null,
   title: 'GradTools Terms of Use',
   intro:
@@ -105,7 +105,7 @@ export const V1_TERMS: Terms = {
 };
 
 export const V1_PRIVACY_POLICY: Terms = {
-  version: 'v1-account-free-draft.3',
+  version: 'v1-account-free-draft.4',
   effectiveDate: null,
   title: 'GradTools Privacy Policy',
   intro:

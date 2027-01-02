@@ -7,8 +7,8 @@ This covers the account-free V1 only. The account-based drafts for V2 are kept s
 
 | V1 document | Version | Source |
 | --- | --- | --- |
-| Terms of Use | v1-account-free-draft.1 | [legal-v1.ts](../../packages/shared-types/src/legal-v1.ts), `V1_TERMS` |
-| Privacy Policy | v1-account-free-draft.3 | same file, `V1_PRIVACY_POLICY` |
+| Terms of Use | v1-account-free-draft.2 | [legal-v1.ts](../../packages/shared-types/src/legal-v1.ts), `V1_TERMS` |
+| Privacy Policy | v1-account-free-draft.4 | same file, `V1_PRIVACY_POLICY` |
 
 The questions below are for a qualified lawyer in India. Nothing here is a legal conclusion. The
 official Act and Rules could not be opened while preparing this, so their content comes from
@@ -16,12 +16,14 @@ third-party copies, linked at the end. The lawyer should work from the Gazette t
 
 ## 1. Facts only the operator can supply
 
-Do not guess any of these. Each one shows as a bracketed blank in the documents.
+Do not guess any of these. The postal address and the Android download place still show as bracketed
+blanks in the documents.
 
-- [ ] Legal name of the person or people who run GradTools (`OPERATOR_NAME`)
+- [x] Name of the person who runs GradTools (`OPERATOR_NAME`): Salman Kadalgi, supplied 2027-01-02
+- [ ] Whether that is the full legal name, if the law requires it
 - [ ] Whether any entity is registered. The drafts say only "independent student project"
 - [ ] Postal address, if one is required (`POSTAL_ADDRESS`)
-- [ ] Contact address for legal and privacy requests (`CONTACT_ADDRESS`)
+- [x] Contact address for legal and privacy requests (`CONTACT_ADDRESS`): support.gradtools@gmail.com
 - [x] Dedicated GradTools support mailbox (`SUPPORT_EMAIL`): support.gradtools@gmail.com
 - [x] The mailbox provider: Google (Gmail)
 - [ ] Who can read the mailbox

@@ -11,7 +11,7 @@
 import { CONTACT_ADDRESS, OPERATOR_NAME, PRODUCT_NAME, type Terms } from './terms.js';
 
 export const PRIVACY_POLICY: Terms = {
-  version: '1.0.0-draft.2',
+  version: '1.0.0-draft.3',
   effectiveDate: null,
   title: 'GradTools Privacy Policy',
   intro:

@@ -7,8 +7,8 @@ its own list: [V1_REVIEW_CHECKLIST.md](V1_REVIEW_CHECKLIST.md).
 
 | Document | Draft | Source |
 |---|---|---|
-| Terms & Conditions | 2.0.0-draft.2 (replaces 1.0.0) | `packages/shared-types/src/terms.ts` |
-| Privacy Policy | 1.0.0-draft.2 (first) | `packages/shared-types/src/privacy.ts` |
+| Terms & Conditions | 2.0.0-draft.3 (replaces 1.0.0) | `packages/shared-types/src/terms.ts` |
+| Privacy Policy | 1.0.0-draft.3 (first) | `packages/shared-types/src/privacy.ts` |
 
 Redrafting a clause is not legal review. Every item in the first table stays open until a qualified lawyer signs it off here.
 
@@ -36,8 +36,8 @@ Clause 1 is now flagged too, because it states the effect of signed-out acceptan
 
 The public name is set: **GradTools — Independent Student Project** (`PRODUCT_NAME`). It is a project name, not a company.
 
-- [ ] Legal name of the operator (`OPERATOR_NAME`)
-- [ ] A public contact address (`CONTACT_ADDRESS`), from a dedicated GradTools mailbox
+- [x] Name of the operator (`OPERATOR_NAME`): Salman Kadalgi, supplied 2027-01-02
+- [x] A public contact address (`CONTACT_ADDRESS`): support.gradtools@gmail.com
 - [ ] Publication dates (`effectiveDate`) and final version numbers without `-draft`
 
 ## Statements corrected, with the evidence
