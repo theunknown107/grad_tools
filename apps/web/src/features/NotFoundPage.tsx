@@ -1,4 +1,4 @@
-import { ArrowLeft, Compass, LayoutDashboard, Search } from 'lucide-react';
+import { ArrowLeft, Compass, Search, Telescope } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useOpenCommand } from '../components/navigation/CommandMenu.js';
 import { Button } from '../components/ui/button.js';
@@ -24,7 +24,7 @@ export function NotFoundPage() {
         mistyped.
       </p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-        <Button asChild variant="primary" icon={<LayoutDashboard />}>
+        <Button asChild variant="primary" icon={<Telescope />}>
           <Link to="/">Go to dashboard</Link>
         </Button>
         <Button icon={<Search />} onClick={openCommand}>

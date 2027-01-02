@@ -3,16 +3,15 @@
  * "More" sheet.
  *
  *   ≥1024   collapsible sidebar (256 ↔ 76) + sticky top bar
- *   <768    top bar with brand; a floating glass tab capsule (four tabs and
- *           More, which opens a draggable sheet of every destination) and,
- *           beside it, the Mark-today button. Both sit one gutter in from the
- *           screen edges and above the gesture bar (safe-area insets).
+ *   <768    top bar with brand; a full-width tab bar (four tabs and More,
+ *           which opens a draggable sheet of every destination). Home and
+ *           Timetable also float a Mark-today button just above it.
  *
  * Route changes move focus to <main> (so a screen reader starts at the new
  * page), replay the design's rise-in, and reset the scroll position.
  */
 
-import { Command as CommandIcon, PanelLeft, PanelLeftClose, Search, Bell, Zap } from 'lucide-react';
+import { Bell, CalendarCheck2, Menu, PanelLeft, PanelLeftClose, Search } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { GradToolsLogo } from '../../brand/GradToolsLogo.js';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -103,6 +102,29 @@ function Shell({
     };
   }, []);
 
+  /*
+   * The background holds still from the first touch until just after the last
+   * scroll, so the phone's graphics time goes to what the finger is moving.
+   */
+  useEffect(() => {
+    const root = document.documentElement;
+    let timer = 0;
+    const hold = (): void => {
+      window.clearTimeout(timer);
+      if (!root.hasAttribute('data-scrolling')) root.setAttribute('data-scrolling', '');
+      timer = window.setTimeout(() => root.removeAttribute('data-scrolling'), 600);
+    };
+    const options = { passive: true, capture: true };
+    document.addEventListener('touchstart', hold, options);
+    document.addEventListener('scroll', hold, options);
+    return () => {
+      document.removeEventListener('touchstart', hold, options);
+      document.removeEventListener('scroll', hold, options);
+      window.clearTimeout(timer);
+      root.removeAttribute('data-scrolling');
+    };
+  }, []);
+
   /* Android Back: close the top overlay, then go back, then exit (lib/android-back). */
   useAndroidBack();
   /* Keep the focused field and its message above the keyboard (lib/viewport). */
@@ -186,7 +208,7 @@ function Shell({
           id="gt-main"
           ref={mainRef}
           tabIndex={-1}
-          className="flex-1 overflow-y-auto pb-[calc(var(--gt-dock-bottom)+5.5rem)] outline-none scroll-quiet md:pb-[var(--gt-safe-bottom)]"
+          className="flex-1 overflow-y-auto pb-[calc(var(--gt-safe-bottom)+8.5rem)] outline-none scroll-quiet md:pb-[var(--gt-safe-bottom)]"
         >
           <TopBar
             collapsed={collapsed}
@@ -215,7 +237,12 @@ function Shell({
         markOpen={markOpen}
         unread={unread}
       />
-      <MobileNavSheet open={moreOpen} onOpenChange={setMoreOpen} unread={unread} />
+      <MobileNavSheet
+        open={moreOpen}
+        onOpenChange={setMoreOpen}
+        onMark={() => setMarkOpen(true)}
+        unread={unread}
+      />
       <QuickMarkSheet open={markOpen} onOpenChange={setMarkOpen} />
     </div>
   );
@@ -544,87 +571,80 @@ function MobileBottomNav({
    */
   const keyboardOpen = useKeyboardOpen();
   return (
-    /*
-     * One gutter in from each edge (12px under 360px, 16px otherwise — the
-     * page content's own gutter) and above the gesture bar. The capsule and
-     * the Mark-today button share one 64px height and one baseline, so the
-     * button reads as placed, not overlaid. The page's bottom padding
-     * (<main>) clears both.
-     */
-    <nav
-      aria-label="Main"
-      data-bottom-bar
-      hidden={keyboardOpen}
-      className="gt-dock fixed z-40 flex items-center gap-2 md:hidden"
-    >
-      <div className="gt-float grid h-16 min-w-0 flex-1 grid-cols-5 rounded-full p-[5px]">
-        {MOBILE_TABS.map((item) => {
-          const Icon = item.icon;
-          const active = isActive(item.to, pathname);
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
-              aria-current={active ? 'page' : undefined}
-              className={cn(
-                /*
-                 * Colour alone carried the active tab, which the design system
-                 * forbids and which no one with a colour deficiency can read.
-                 * This is the sidebar's own pill, so all three navigation
-                 * states now say "you are here" the same way.
-                 */
-                'flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-caption font-medium tracking-[-0.01em] transition-[color,background-color,scale] active:scale-[0.94]',
-                active ? 'bg-accent-weak text-accent-ink' : 'text-ink-3 hover:text-ink-2',
-              )}
-            >
-              <Icon className="size-[21px] shrink-0" aria-hidden="true" />
-              {/* Visually hidden, never removed, on the narrowest phones. */}
-              <span
-                aria-hidden={item.short.endsWith('.')}
-                className="max-w-full truncate max-[359px]:sr-only"
-              >
-                {item.short}
-              </span>
-              {item.short.endsWith('.') && <span className="sr-only">{item.label}</span>}
-            </NavLink>
-          );
-        })}
+    <>
+      {/* The day's one repeated job, one tap away on the two screens it starts from. */}
+      {MARK_FROM.has(pathname) && (
         <button
           type="button"
-          onClick={onMore}
+          onClick={onMark}
+          hidden={keyboardOpen}
           aria-haspopup="dialog"
-          aria-expanded={moreOpen}
-          aria-label={unread > 0 ? `More, ${String(unread)} unread notifications` : 'More'}
-          className="relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-caption font-medium tracking-[-0.01em] text-ink-3 transition-[color,scale] hover:text-ink-2 active:scale-[0.94]"
+          aria-expanded={markOpen}
+          aria-label="Mark today’s classes"
+          className="gt-orb gt-above-tabbar fixed right-[max(1rem,var(--gt-safe-right))] z-40 inline-flex h-12 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-[scale] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none active:scale-[0.96] md:hidden"
         >
-          <CommandIcon className="size-[21px] shrink-0" aria-hidden="true" />
-          <span aria-hidden="true" className="max-[359px]:hidden">
-            More
-          </span>
-          {unread > 0 && (
-            <span
-              aria-hidden="true"
-              className="tnum absolute top-1 right-[calc(50%-22px)] min-w-4 rounded-full bg-danger px-1 text-caption leading-4 font-semibold text-on-accent"
-            >
-              {unread > 9 ? '9+' : unread}
-            </span>
-          )}
+          <CalendarCheck2 className="size-5" aria-hidden="true" />
+          Mark today
         </button>
-      </div>
-      <button
-        type="button"
-        onClick={onMark}
-        aria-haspopup="dialog"
-        aria-expanded={markOpen}
-        aria-label="Mark today’s classes"
-        className="gt-orb grid size-16 shrink-0 place-items-center rounded-full transition-[scale] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none active:scale-[0.92]"
+      )}
+      {/*
+       * Pinned edge to edge, its fill running under the gesture bar. Every tab
+       * is a fifth of the screen wide and 56px tall, labelled in full.
+       */}
+      <nav
+        aria-label="Main"
+        data-bottom-bar
+        hidden={keyboardOpen}
+        className="gt-bar fixed inset-x-0 bottom-0 z-40 border-t border-line pr-[var(--gt-safe-right)] pb-[var(--gt-safe-bottom)] pl-[var(--gt-safe-left)] md:hidden"
       >
-        <Zap className="size-6" aria-hidden="true" />
-      </button>
-    </nav>
+        <div className="grid h-16 grid-cols-5 p-1">
+          {MOBILE_TABS.map((item) => {
+            const Icon = item.icon;
+            const active = isActive(item.to, pathname);
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/'}
+                aria-current={active ? 'page' : undefined}
+                /* The sidebar's own pill: colour alone must not say "you are here". */
+                className={cn(TAB, active ? 'bg-accent-weak text-accent-ink' : 'text-ink-2')}
+              >
+                <Icon className="size-[22px] shrink-0" aria-hidden="true" />
+                <span className="max-w-full truncate">{item.short}</span>
+              </NavLink>
+            );
+          })}
+          <button
+            type="button"
+            onClick={onMore}
+            aria-haspopup="dialog"
+            aria-expanded={moreOpen}
+            aria-label={unread > 0 ? `More, ${String(unread)} unread notifications` : 'More'}
+            className={cn(TAB, 'relative text-ink-2')}
+          >
+            <Menu className="size-[22px] shrink-0" aria-hidden="true" />
+            <span aria-hidden="true">More</span>
+            {unread > 0 && (
+              <span
+                aria-hidden="true"
+                className="tnum absolute top-1 right-[calc(50%-22px)] min-w-4 rounded-full bg-danger px-1 text-caption leading-4 font-semibold text-on-accent"
+              >
+                {unread > 9 ? '9+' : unread}
+              </span>
+            )}
+          </button>
+        </div>
+      </nav>
+    </>
   );
 }
+
+const TAB =
+  'flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-caption font-medium tracking-[-0.01em] transition-[color,background-color,scale] active:scale-[0.96]';
+
+/** Attendance has its own marking, so the floating button would only cover it. */
+const MARK_FROM: ReadonlySet<string> = new Set(['/', '/timetable']);
 
 const APPEARANCE_LABEL = { light: 'Light', dark: 'Dark', system: 'System' } as const;
 
@@ -634,55 +654,77 @@ const IMPORT_DESTINATION = DESTINATIONS.find((one) => one.to === IMPORT_PATH);
 function MobileNavSheet({
   open,
   onOpenChange,
+  onMark,
   unread,
 }: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
+  readonly onMark: () => void;
   readonly unread: number;
 }) {
   const { pathname } = useLocation();
   const { preference, setAppearance } = useTheme();
+  const openCommand = useOpenCommand();
+  const close = (): void => onOpenChange(false);
   return (
     <BottomSheet open={open} onOpenChange={onOpenChange} title="Go to" className="md:hidden">
       {/*
-        NAVIGATION, NOT A DASHBOARD. This was a two-column grid of bordered
-        pills — on a phone, twelve competing buttons. It is now one column of
-        plain rows under quiet group headings: the icon, the name, and the
-        sidebar's own pill for "you are here". Same destinations, same order,
-        from the one list in nav.ts.
+        EVERYTHING IN ONE LOOK. As one column of rows this sheet was taller
+        than the phone, so finding Themes meant scrolling a list. Three tiles
+        across, the same groups and order (nav.ts) fit without scrolling.
+        Search leads: it also finds courses, semesters and actions.
       */}
-      <nav aria-label="All destinations" className="flex flex-col gap-5">
-        {/*
-          ADD DOCUMENT LEADS THE SHEET.
-          It is the most linked-to destination in the app — eleven in-app
-          entries across seven pages — but it is a task you launch from the
-          screen you are trying to fill, not a place you return to, so it does
-          not take one of the five permanent tabs. Leading the sheet is the
-          middle position that costs nothing.
-        */}
-        {IMPORT_DESTINATION !== undefined && (
-          <SheetRow
-            item={IMPORT_DESTINATION}
-            active={isActive(IMPORT_DESTINATION.to, pathname)}
-            detail={IMPORT_DESTINATION.description}
-            onNavigate={() => onOpenChange(false)}
-          />
-        )}
+      <button
+        type="button"
+        onClick={() => {
+          close();
+          openCommand();
+        }}
+        className="gt-inset flex min-h-12 w-full items-center gap-3 rounded-xl border border-line px-3.5 text-left text-sm text-ink-2"
+      >
+        <Search className="size-5 shrink-0" aria-hidden="true" />
+        Search pages, courses and actions
+      </button>
+      <nav aria-label="All destinations" className="mt-3 flex flex-col gap-3">
+        <div className="grid grid-flow-col auto-cols-fr gap-2">
+          {IMPORT_DESTINATION !== undefined && (
+            <NavLink
+              to={IMPORT_DESTINATION.to}
+              onClick={close}
+              aria-current={isActive(IMPORT_PATH, pathname) ? 'page' : undefined}
+              className={SHEET_ACTION}
+            >
+              <IMPORT_DESTINATION.icon className="size-5 shrink-0" aria-hidden="true" />
+              {IMPORT_DESTINATION.label}
+            </NavLink>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              close();
+              onMark();
+            }}
+            className={SHEET_ACTION}
+          >
+            <CalendarCheck2 className="size-5 shrink-0" aria-hidden="true" />
+            Mark today
+          </button>
+        </div>
         {NAV_GROUPS.map((group) => (
           <section key={group} aria-labelledby={`sheet-${group}`}>
-            <h3 id={`sheet-${group}`} className="mb-1 px-3 font-mono text-caption text-ink-3">
+            <h3 id={`sheet-${group}`} className="mb-1 px-1 text-caption font-medium text-ink-3">
               {groupLabel(group)}
             </h3>
-            <ul className="flex flex-col">
+            <ul className="grid grid-cols-3 gap-1">
               {DESTINATIONS.filter(
                 (destination) => destination.group === group && destination.to !== IMPORT_PATH,
               ).map((item) => (
                 <li key={item.to}>
-                  <SheetRow
+                  <SheetTile
                     item={item}
                     active={isActive(item.to, pathname)}
                     count={item.to === '/notifications' && unread > 0 ? unread : null}
-                    onNavigate={() => onOpenChange(false)}
+                    onNavigate={close}
                   />
                 </li>
               ))}
@@ -691,7 +733,7 @@ function MobileNavSheet({
         ))}
       </nav>
 
-      <h3 id="sheet-appearance" className="mt-5 mb-2 px-3 font-mono text-caption text-ink-3">
+      <h3 id="sheet-appearance" className="mt-3 mb-1.5 px-1 text-caption font-medium text-ink-3">
         Appearance
       </h3>
       {/* One choice of three: a radio group (arrow keys move between them). */}
@@ -707,18 +749,19 @@ function MobileNavSheet({
   );
 }
 
-/** One destination in the More sheet: a plain row, never a bordered pill. */
-function SheetRow({
+const SHEET_ACTION =
+  'flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent-weak px-3 text-sm font-semibold text-accent-ink transition-[scale] active:scale-[0.97]';
+
+/** One destination in the More sheet: icon over name, never a bordered pill. */
+function SheetTile({
   item,
   active,
-  detail,
-  count = null,
+  count,
   onNavigate,
 }: {
   readonly item: (typeof DESTINATIONS)[number];
   readonly active: boolean;
-  readonly detail?: string;
-  readonly count?: number | null;
+  readonly count: number | null;
   readonly onNavigate: () => void;
 }) {
   const Icon = item.icon;
@@ -729,22 +772,20 @@ function SheetRow({
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex min-h-12 items-center gap-3 rounded-lg px-3 text-title font-medium transition-colors',
+        'relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-center text-[13px] leading-tight font-medium transition-[background-color,scale] active:scale-[0.97]',
         active ? 'bg-accent-weak text-accent-ink' : 'text-ink hover:bg-sunken',
       )}
     >
       <Icon
-        className={cn('size-5 shrink-0', active ? 'text-accent-ink' : 'text-ink-3')}
+        className={cn('size-[22px] shrink-0', active ? 'text-accent-ink' : 'text-ink-2')}
         aria-hidden="true"
       />
-      <span className="min-w-0 flex-1 py-2">
-        <span className="block truncate">{item.label}</span>
-        {detail !== undefined && (
-          <span className="block truncate text-caption font-normal text-ink-3">{detail}</span>
-        )}
-      </span>
+      <span className="max-w-full">{item.label}</span>
       {count !== null && (
-        <span className="tnum text-caption font-semibold text-danger">{count}</span>
+        <span className="tnum absolute top-1 right-[calc(50%-26px)] min-w-4 rounded-full bg-danger px-1 text-caption leading-4 font-semibold text-on-accent">
+          {count > 9 ? '9+' : count}
+          <span className="sr-only"> unread</span>
+        </span>
       )}
     </NavLink>
   );

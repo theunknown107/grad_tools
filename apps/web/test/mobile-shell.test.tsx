@@ -6,7 +6,7 @@
  *   - the bottom bar riding the keyboard → hidden while an IME is up, back after
  *   - a college list opening over the
  *     status bar                         → capped, prefers down, measured insets
- *   - a two-column wall of pills in More → one column of plain rows
+ *   - a two-column wall of pills in More → plain tiles, one look, no list to scroll
  *   - "could not be loaded" with no
  *     server configured at all           → says it is not connected, sends nothing
  *
@@ -17,7 +17,7 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppShell } from '../src/components/layout/AppShell.js';
-import { DESTINATIONS } from '../src/components/layout/nav.js';
+import { DESTINATIONS, NAV_GROUPS } from '../src/components/layout/nav.js';
 import { Select } from '../src/components/ui/field.js';
 import { BranchField, SchemeField } from '../src/features/onboarding/AcademicFields.js';
 import { KEYBOARD_MIN_PX, collisionInsets } from '../src/lib/viewport.js';
@@ -107,13 +107,56 @@ describe('the top of the app', () => {
 });
 
 describe('the bottom bar labels', () => {
-  it('abbreviates Attendance on screen but names it in full', () => {
+  it('are written in full, never abbreviated', () => {
     shell();
-    const bar = bottomBar();
-    const attendance = within(bar).getByRole('link', { name: 'Attendance' });
-    expect(within(attendance).getByText('Attend.')).toBeTruthy();
-    /* Unabbreviated tabs keep their visible text as their name. */
-    expect(within(bar).getByRole('link', { name: 'Home' })).toBeTruthy();
+    const names = within(bottomBar())
+      .getAllByRole('link')
+      .map((link) => link.textContent);
+    expect(names).toEqual(['Home', 'Results', 'Timetable', 'Attendance']);
+  });
+
+  it('shows Home as a house; Dashboard keeps its own icon elsewhere', () => {
+    shell();
+    const home = within(bottomBar()).getByRole('link', { name: 'Home' });
+    expect(home.querySelector('.lucide-house')).not.toBeNull();
+    expect(document.querySelectorAll('.lucide-house')).toHaveLength(1);
+  });
+
+  it('holds the background still while scrolling, then lets it move again', () => {
+    vi.useFakeTimers();
+    try {
+      shell();
+      fireEvent.scroll(screen.getByRole('main'));
+      expect(document.documentElement.hasAttribute('data-scrolling')).toBe(true);
+      vi.advanceTimersByTime(700);
+      expect(document.documentElement.hasAttribute('data-scrolling')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('Mark today', () => {
+  const button = () => screen.queryByRole('button', { name: /^mark today/i });
+
+  it('floats on Home and Timetable only, so it never covers the marking on Attendance', () => {
+    for (const [route, shown] of [
+      ['/', true],
+      ['/timetable', true],
+      ['/attendance', false],
+      ['/results', false],
+    ] as const) {
+      shell(route);
+      expect(button() !== null).toBe(shown);
+      cleanup();
+    }
+  });
+
+  it('is in More on every screen, and opens the marking sheet', async () => {
+    shell('/results');
+    fireEvent.click(screen.getByRole('button', { name: /^more/i }));
+    fireEvent.click(button() as HTMLElement);
+    expect(await screen.findByRole('dialog', { name: 'Mark today' })).toBeTruthy();
   });
 });
 
@@ -242,16 +285,23 @@ describe('a dropdown', () => {
 });
 
 describe('More', () => {
-  it('is one column of plain rows, with every destination still there', () => {
+  it('shows every destination once, as plain tiles that need no scrolling list', () => {
     shell();
     fireEvent.click(screen.getByRole('button', { name: /^more/i }));
     const sheet = screen.getByRole('navigation', { name: 'All destinations' });
-    expect(sheet.querySelector('.grid-cols-2')).toBeNull();
+    expect(sheet.querySelectorAll('.grid-cols-3').length).toBe(NAV_GROUPS.length);
     const links = within(sheet).getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href')).sort()).toEqual(
       DESTINATIONS.map((item) => item.to).sort(),
     );
     for (const link of links) expect(link.className).not.toMatch(/\bborder\b/);
+  });
+
+  it('leads with search, which opens the command menu', async () => {
+    shell();
+    fireEvent.click(screen.getByRole('button', { name: /^more/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^search pages, courses/i }));
+    expect(await screen.findByRole('combobox')).toBeTruthy();
   });
 
   it('marks where you are with the same pill as the rest of the navigation', () => {

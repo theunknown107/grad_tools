@@ -20,10 +20,11 @@ import {
   ClipboardList,
   FilePlus2,
   GraduationCap,
-  LayoutDashboard,
+  House,
   Megaphone,
   Palette,
   Settings2,
+  Telescope,
   UserCircle,
   type LucideIcon,
 } from 'lucide-react';
@@ -34,11 +35,7 @@ export type NavGroup = 'Overview' | 'Academics' | 'Account';
 export interface Destination {
   readonly to: string;
   readonly label: string;
-  /**
-   * The bottom-bar label, where the destination is on the bottom bar. One that
-   * ends in "." is an abbreviation: the bar then names the link in full for
-   * assistive tech (the visible text stays part of that name).
-   */
+  /** The bottom-bar label, where the destination is on the bottom bar. */
   readonly short: string;
   readonly icon: LucideIcon;
   readonly group: NavGroup;
@@ -52,7 +49,7 @@ export const DESTINATIONS: readonly Destination[] = [
     to: '/',
     label: 'Dashboard',
     short: 'Home',
-    icon: LayoutDashboard,
+    icon: Telescope,
     group: 'Overview',
     description: 'Your degree at a glance',
     keywords: 'home overview',
@@ -105,8 +102,7 @@ export const DESTINATIONS: readonly Destination[] = [
   {
     to: '/attendance',
     label: 'Attendance',
-    /* Five 12px labels must fit a 360px phone; "Attendance" did not. */
-    short: 'Attend.',
+    short: 'Attendance',
     icon: CalendarCheck2,
     group: 'Academics',
     description: 'Percentage and margin for each course',
@@ -171,13 +167,16 @@ export const DESTINATIONS: readonly Destination[] = [
 
 export const NAV_GROUPS: readonly NavGroup[] = ['Overview', 'Academics', 'Account'];
 
-/** The design's bottom bar: four destinations and "More". */
+/** The design's bottom bar: four destinations and "More". "Home" there is a house. */
 export const MOBILE_TABS: readonly Destination[] = [
   '/',
   '/results',
   '/timetable',
   '/attendance',
-].map((path) => DESTINATIONS.find((destination) => destination.to === path) as Destination);
+].map((path) => {
+  const destination = DESTINATIONS.find((one) => one.to === path) as Destination;
+  return path === '/' ? { ...destination, icon: House } : destination;
+});
 
 /** Whether `to` is the current section. Result detail belongs to Results. */
 export function isActive(to: string, pathname: string): boolean {

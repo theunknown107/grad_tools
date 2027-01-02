@@ -489,26 +489,16 @@ html.dark[data-accent='crimson-tinted'] {
      clipped by it. 0 everywhere else, so nothing changes in a browser or on a
      square screen.
 
-     CONCENTRIC, NOT GUESSED. A round control of radius r tucked into a corner
-     of radius R stays inside the curve when its centre sits on the corner's
-     centre, i.e. it is inset by R - r from both edges. The dock's controls are
-     2rem in radius (64px tall), so its inset is at least R - 2rem; a sheet
-     inset by 0.5rem rounds its own corners to R - 0.5rem. */
+     CONCENTRIC, NOT GUESSED. A sheet inset by 0.5rem rounds its own corners to
+     R - 0.5rem. The tab bar runs edge to edge, so the screen's own curve cuts
+     its fill and nothing else: its tabs sit above the gesture bar. */
 :root {
   --gt-corner-top: 0px;
   --gt-corner-bottom: 0px;
-  --gt-dock-edge: max(1rem, calc(var(--gt-corner-bottom) - 2rem));
-  --gt-dock-bottom: max(0.75rem, var(--gt-safe-bottom), calc(var(--gt-corner-bottom) - 2rem));
 }
-@media (max-width: 359px) {
-  :root {
-    --gt-dock-edge: max(0.75rem, calc(var(--gt-corner-bottom) - 2rem));
-  }
-}
-.gt-dock {
-  left: max(var(--gt-dock-edge), var(--gt-safe-left));
-  right: max(var(--gt-dock-edge), var(--gt-safe-right));
-  bottom: var(--gt-dock-bottom);
+/* Just clear of the 4rem tab bar. */
+.gt-above-tabbar {
+  bottom: calc(var(--gt-safe-bottom) + 4.75rem);
 }
 [data-rounded-screen] .gt-sheet {
   left: 0.5rem;
@@ -1757,4 +1747,44 @@ body::after {
   body {
     background-image: none;
   }
+}
+
+/* ------------------------------------------------- Touch screens: no live blur.
+     A backdrop blur is recomputed for every frame in which anything behind it
+     moves. On a phone that is every frame of a scroll (status bar, tab bar,
+     buttons) and of a sheet sliding in, which is where frames were dropped.
+     Solid fills cost nothing, and no text shows through them. */
+@media (hover: none) and (pointer: coarse) {
+  .gt-bar,
+  .gt-glass,
+  .gt-glass-primary,
+  .gt-panel,
+  .gt-bubble,
+  .gt-overlay,
+  [data-scrolled] .gt-statusbar-scrim {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .gt-bar,
+  .gt-overlay {
+    background-color: var(--panel);
+  }
+  [data-scrolled] .gt-statusbar-scrim {
+    background-color: color-mix(in oklab, var(--canvas) 94%, transparent);
+  }
+}
+/* While a page scrolls the room holds still: moving it costs as much as the scroll
+   itself (phone: 18 ms of graphics work a frame with it, 9 ms without). */
+[data-scrolling] body::before,
+[data-scrolling] body::after {
+  animation-play-state: paused;
+}
+/* The library hangs a slab below the sheet, for sheets that touch the edge.
+   This one floats, and the slab showed as square corners under round ones. */
+[data-rounded-screen] .gt-sheet[data-vaul-drawer]::after {
+  display: none;
+}
+/* The library's half second feels late for a menu opened many times a day. */
+.gt-sheet[data-vaul-drawer] {
+  animation-duration: 0.32s;
 }

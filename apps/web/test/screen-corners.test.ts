@@ -39,10 +39,9 @@ describe('the surfaces that curve with them', () => {
     expect(CSS).toMatch(/--gt-corner-bottom:\s*0px/);
   });
 
-  it('keep the dock clear of the gesture bar AND inside the corner curve', () => {
-    const dock = /--gt-dock-bottom:\s*([^;]+);/.exec(CSS)?.[1] ?? '';
-    expect(dock).toContain('var(--gt-safe-bottom)');
-    expect(dock).toContain('calc(var(--gt-corner-bottom) - 2rem)');
+  it('keep the floating button clear of the tab bar and the gesture bar', () => {
+    const above = /\.gt-above-tabbar\s*\{([^}]+)\}/.exec(CSS)?.[1] ?? '';
+    expect(above).toContain('var(--gt-safe-bottom)');
   });
 
   it('round a sheet concentrically with the screen', () => {
