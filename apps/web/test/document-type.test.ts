@@ -78,6 +78,21 @@ describe('the three documents GradTools reads', () => {
     expect(seen.reason).toMatch(/looks like a class timetable/i);
     expect(seen.reason).not.toMatch(/cannot read/i);
   });
+
+  it('recognises a timetable whose heading is the hyphenated "Time-Table"', () => {
+    /*
+     * Two real NIT college timetables titled themselves "Institute Time-Table"
+     * and were refused: the hyphen slipped past /time\s*table/, so the heading
+     * scored nothing and the weekday columns alone were one point short.
+     */
+    const lines = [
+      { text: 'Institute Time-Table CIVIL ENGINEERING', page: 1 },
+      { text: 'MONDAY 1 CEA 2 3 DSS-I CEPC205', page: 1 },
+      { text: 'TUESDAY 1 FM-I CEPC201 2 BCM CEPC202', page: 1 },
+      { text: 'WEDNESDAY 1 SM CEPC203', page: 1 },
+    ];
+    expect(classifyDocument(lines).type).toBe('college_timetable');
+  });
 });
 
 describe('documents that are academic and still not supported', () => {
@@ -248,5 +263,30 @@ describe('the scheme of teaching, which carries the credits', () => {
 
   it('does not read a result card as a scheme', () => {
     expect(classifyDocument(RESULT).type).toBe('result');
+  });
+});
+
+describe('a result with no heading, and a grade card', () => {
+  const ROWS = [
+    'BQAS401 ALGORITHMS 46 34 80 P 2026-03-13',
+    'BQAS402 OPERATING SYSTEMS 40 18 58 P 2026-03-13',
+    'BQAS403 DATA STRUCTURES 39 9 48 F 2026-03-13',
+  ];
+
+  it('knows a screenshot cropped to the table by its rows', () => {
+    expect(classifyDocument(lines(...ROWS)).type).toBe('result');
+  });
+
+  it('does not take two such rows, or a table of maximum marks, for a result', () => {
+    expect(classifyDocument(lines(...ROWS.slice(0, 2))).type).toBe('unsupported');
+    const maxima = ROWS.map((row) => row.replace(/ [\d ]+[PF] .*/, ' 50 50 100 4'));
+    expect(classifyDocument(lines(...maxima)).type).toBe('unsupported');
+  });
+
+  it('knows a grade card, which prints no marks', () => {
+    const seen = classifyDocument(
+      lines('GRADE CARD', 'BQAS401 ALGORITHMS 4 A+ 4', 'SGPA : 6.63', 'CGPA : 7.12'),
+    );
+    expect(seen.type).toBe('grade_card');
   });
 });

@@ -76,7 +76,7 @@ describe('synthetic grade card — provenance', () => {
       expect(keys.has(identifying)).toBe(false);
     }
 
-    // A USN is 10 characters, digits and letters, e.g. 1AB22CS001. No field may
+    // A USN is 10 characters, digits and letters, e.g. 1XX22CS001. No field may
     // hold anything of that shape.
     const usnShaped = /\b\d[A-Z]{2}\d{2}[A-Z]{2}\d{3}\b/i;
     for (const row of SYNTHETIC_GRADE_CARD.rows) {

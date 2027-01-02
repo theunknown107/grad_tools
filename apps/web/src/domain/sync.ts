@@ -37,6 +37,12 @@ export interface SyncBookkeeping {
   readonly cursor: string | null;
   readonly records: Readonly<Record<string, RecordSyncMeta>>;
   readonly lastSyncedAt: string | null;
+  /**
+   * The cloud profile's revision when this device last agreed with it, and a
+   * fingerprint of the profile input at that moment (OQ-062). Kept out of
+   * `records`: anything there that is absent locally is pushed as a deletion.
+   */
+  readonly profile?: { readonly revision: number; readonly fingerprint: string };
 }
 
 export const EMPTY_BOOKKEEPING: SyncBookkeeping = {
@@ -180,7 +186,8 @@ export function applyPushOutcomes(
       records[outcome.id] = {
         collection: outcome.collection,
         revision: outcome.server.revision,
-        fingerprint: fingerprint(outcome.server.data),
+        // What was SENT: a value the cloud rounds is not an edit made here.
+        fingerprint: fingerprint(byId.get(outcome.id)?.data ?? outcome.server.data),
       };
       continue;
     }
@@ -190,7 +197,8 @@ export function applyPushOutcomes(
       collection: outcome.collection,
       reason: outcome.reason ?? 'This record changed somewhere else.',
       local: byId.get(outcome.id)?.data ?? null,
-      server: outcome.server?.data ?? null,
+      // A deleted record has no content left to compare with.
+      server: outcome.server?.deletedAt === null ? outcome.server.data : null,
     });
   }
 
@@ -244,6 +252,15 @@ export function planPull(
     const here = byId.get(record.id);
     const changedHere =
       here !== undefined && meta !== undefined && fingerprint(here.data) !== meta.fingerprint;
+
+    /*
+     * Already agreed. Pulls overlap, so a record can arrive again unchanged;
+     * whatever differs here is a local edit, not a disagreement. The content is
+     * compared too: a restored database can reuse a revision number.
+     */
+    if (record.revision === meta?.revision && fingerprint(record.data) === meta.fingerprint) {
+      continue;
+    }
 
     if (record.deletedAt !== null) {
       /*
@@ -301,7 +318,7 @@ export function afterPull(
     delete records[deletion.id];
   }
 
-  return { cursor, records, lastSyncedAt: new Date().toISOString() };
+  return { ...bookkeeping, cursor, records, lastSyncedAt: new Date().toISOString() };
 }
 
 /**

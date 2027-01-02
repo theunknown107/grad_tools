@@ -11,7 +11,7 @@ limitations, is section 6 of the [product baseline](gradtools-product-baseline.m
 
 - **Local-first.** Records are stored in IndexedDB on the device, scoped per
   account. Without sign-in, nothing about the student leaves the device.
-- **Documents are read on the device.** pdf.js, tesseract.js and officeparser
+- **Documents are read on the device.** pdf.js, ONNX Runtime and officeparser
   run in the browser. The OCR engine and model are served from GradTools' own
   origin, not a third-party CDN.
 - **Sync is allowlisted.** Only listed fields sync (`SYNCED_FIELDS`). Computed

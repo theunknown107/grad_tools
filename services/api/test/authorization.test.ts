@@ -25,12 +25,13 @@
  */
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { CURRENT_TERMS } from '@gradtools/shared-types';
 import request from 'supertest';
 import type { Express } from 'express';
 import postgres from 'postgres';
 import { loadConfig } from '../src/config.js';
 import type { Sql } from '../src/db/client.js';
-import { createApp } from '../src/http/app.js';
+import { assertStartupSafety, createApp } from '../src/http/app.js';
 import { runMigrations } from '../src/db/migrate.js';
 import { createLogger } from '../src/observability/logger.js';
 import { assertCloudRoleIsSafe, withUser } from '../src/db/cloud.js';
@@ -128,11 +129,11 @@ describeDb('the authorization matrix', () => {
   });
 
   beforeEach(async () => {
-    await admin`DELETE FROM auth.users WHERE id IN (${A}::uuid, ${B}::uuid)`;
+    await admin`DELETE FROM accounts WHERE id IN (${A}, ${B})`;
     await admin`
-      INSERT INTO auth.users (id, email) VALUES
-        (${A}::uuid, 'synthetic-a@example.test'),
-        (${B}::uuid, 'synthetic-b@example.test')
+      INSERT INTO accounts (id) VALUES
+        (${A}),
+        (${B})
     `;
 
     for (const [user, key] of [
@@ -146,6 +147,14 @@ describeDb('the authorization matrix', () => {
       `;
       ids[key] = row?.id as string;
     }
+
+    // Both are fully onboarded: the server now enforces Terms on the sync write
+    // path, so a student that has not accepted them cannot push (see below).
+    await admin`
+      INSERT INTO terms_acceptances (auth_user_id, version) VALUES
+        (${A}, ${CURRENT_TERMS.version}),
+        (${B}, ${CURRENT_TERMS.version})
+    `;
 
     for (const [user, profileKey, key] of [
       [A, 'aProfile', 'aSemester'],
@@ -211,6 +220,44 @@ describeDb('the authorization matrix', () => {
     it('connects as authenticator, not as postgres', async () => {
       const [row] = await cloud<{ user: string }[]>`SELECT current_user AS user`;
       expect(row?.user).toBe('authenticator');
+    });
+
+    /*
+     * THE GUARD IS ACTUALLY WIRED INTO STARTUP.
+     *
+     * `assertCloudRoleIsSafe` is unit-tested above; this proves the app's real
+     * initialization path runs it, against the same connection the student
+     * routes use. Without this, a `postgres`/`service_role` SUPABASE_DB_URL
+     * would boot and serve student data with RLS silently bypassed.
+     */
+    const appWithCloud = (cloudSql: Sql): Express =>
+      createApp(
+        loadConfig({ DATABASE_URL: DATABASE_URL as string, NODE_ENV: 'test', APP_ENV: 'test' }),
+        sql,
+        createLogger('silent', false),
+        { sql: cloudSql, verify: fakeVerifier() },
+      );
+
+    it('startup safety passes with the authenticator connection', async () => {
+      await expect(assertStartupSafety(appWithCloud(cloud))).resolves.toBeUndefined();
+    });
+
+    it('startup safety fails with a role that bypasses RLS, leaking no connection string', async () => {
+      const app = appWithCloud(admin);
+      await expect(assertStartupSafety(app)).rejects.toThrow(/bypasses row-level security/);
+      const message = await assertStartupSafety(app).catch((e: unknown) =>
+        e instanceof Error ? e.message : String(e),
+      );
+      expect(message).not.toMatch(/postgres:\/\/|password|@/);
+    });
+
+    it('startup safety is a no-op when no student cloud is configured', async () => {
+      const app = createApp(
+        loadConfig({ DATABASE_URL: DATABASE_URL as string, NODE_ENV: 'test', APP_ENV: 'test' }),
+        sql,
+        createLogger('silent', false),
+      );
+      await expect(assertStartupSafety(app)).resolves.toBeUndefined();
     });
   });
 
@@ -315,6 +362,41 @@ describeDb('the authorization matrix', () => {
         SELECT deleted_at FROM semester_records WHERE id = ${ids.bSemester}::uuid
       `;
       expect(row?.deleted_at).toBeNull();
+    });
+
+    /*
+     * Terms are enforced on the WRITE path, not only by the client. A token +
+     * profile is not enough: without a current acceptance the push is refused
+     * and nothing is written, so a stale or modified client cannot bypass the
+     * gate (routes/me.ts).
+     */
+    it('refuses a sync push until the current Terms are accepted', async () => {
+      await admin`DELETE FROM terms_acceptances WHERE auth_user_id = ${A}`;
+
+      const response = await request(app)
+        .post('/api/v1/me/sync')
+        .set('Authorization', `Bearer ${A}`)
+        .send({
+          records: [
+            {
+              id: ids.aSemester,
+              collection: 'semesters',
+              baseRevision: 1,
+              deleted: false,
+              data: { number: 5, status: 'completed' },
+            },
+          ],
+        });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('VALIDATION_FAILED');
+      expect(response.body.error.message).toMatch(/terms/i);
+
+      // Nothing was written: A's own semester is untouched.
+      const [row] = await admin<{ status: string }[]>`
+        SELECT status FROM semester_records WHERE id = ${ids.aSemester}::uuid
+      `;
+      expect(row?.status).toBe('in_progress');
     });
 
     /* A student cannot count another student's records, let alone read them. */
@@ -481,7 +563,7 @@ describeDb('the authorization matrix', () => {
           cloud,
           sessionFor(A),
           (tx) =>
-            tx`UPDATE semester_records SET auth_user_id = ${B}::uuid WHERE id = ${ids.aSemester}::uuid`,
+            tx`UPDATE semester_records SET auth_user_id = ${B} WHERE id = ${ids.aSemester}::uuid`,
         ),
       ).rejects.toThrow(/row-level security/);
     });

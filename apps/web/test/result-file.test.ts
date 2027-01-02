@@ -13,8 +13,8 @@
  * output. So OCR must be reached ONLY when extraction comes back with nothing,
  * and a regression in that order would cost accuracy nobody would notice.
  *
- * The engine itself is stubbed. What Tesseract does with a bitmap is not the
- * question here, and jsdom has no canvas to give it.
+ * The engine itself is stubbed. What it does with a bitmap is not the
+ * question here (`ocr-engine.test.ts` runs the real one), and jsdom has no canvas.
  *
  * Every value is synthetic.
  */
@@ -30,12 +30,6 @@ const state = {
   rendered: [] as number[],
 };
 
-/*
- * A canvas stand-in whose `getContext` yields nothing. jsdom has no 2D context,
- * and a reading pipeline that cannot copy the pixels back falls to ONE pass —
- * which is what these tests are about. The two-pass choice is a pure function,
- * `betterReading`, and is tested as one below.
- */
 const { fakeCanvas } = vi.hoisted(() => ({
   fakeCanvas: () =>
     ({ width: 800, height: 1000, getContext: () => null }) as unknown as HTMLCanvasElement,
@@ -72,11 +66,11 @@ vi.mock('../src/lib/ocr.js', () => ({
       sourceHeight: 2000,
     }),
   ),
-  normalizeContrast: vi.fn(),
 }));
 
-const { betterReading, fileKind, readImageFile, readPdfFile, MAX_OCR_PAGES } =
+const { fileKind, readHtmlFile, readImageFile, readPdfFile, MAX_OCR_PAGES } =
   await import('../src/lib/result-file.js');
+const { parseResultCard } = await import('../src/domain/result-import.js');
 
 /** An OCR page result, as the engine would report one. */
 function page(
@@ -122,12 +116,22 @@ describe('choosing a reader', () => {
      */
     expect(fileKind(new File([''], 'card.JPEG', { type: '' }))).toBe('image');
     expect(fileKind(new File([''], 'card.pdf', { type: '' }))).toBe('pdf');
-    expect(fileKind(new File([''], 'notes.txt', { type: '' }))).toBe('unsupported');
+    expect(fileKind(new File([''], 'marks.docx', { type: '' }))).toBe('office');
+    expect(fileKind(new File([''], 'sheet.xlsx', { type: '' }))).toBe('office');
+  });
+
+  it('refuses everything outside images, PDF, DOCX and XLSX as an invalid format', () => {
+    for (const name of ['notes.txt', 'export.csv', 'Result.HTM', 'deck.pptx', 'old.xls']) {
+      expect(fileKind(new File([''], name, { type: '' }))).toBe('unsupported');
+    }
+    expect(fileKind(new File([''], 'result.html', { type: 'text/html' }))).toBe('unsupported');
   });
 
   it('refuses anything else rather than guessing', () => {
-    const doc = new File([''], 'marks.docx', { type: 'application/msword' });
-    expect(fileKind(doc)).toBe('unsupported');
+    expect(fileKind(new File([''], 'malware.exe', { type: 'application/octet-stream' }))).toBe(
+      'unsupported',
+    );
+    expect(fileKind(new File([''], 'clip.mp4', { type: 'video/mp4' }))).toBe('unsupported');
   });
 });
 
@@ -163,9 +167,14 @@ describe('a PDF that is a scan', () => {
     state.pageCount = 2;
     const recognize = recognizer(page(CARD));
 
-    const reading = await readPdfFile(new ArrayBuffer(8), recognize);
+    const progress: string[] = [];
+    const reading = await readPdfFile(new ArrayBuffer(8), recognize, (at, total) =>
+      progress.push(`${String(at)}/${String(total)}`),
+    );
 
     expect(state.rendered).toEqual([1, 2]);
+    // Progress is the reader's own count of pages, reported as each one starts.
+    expect(progress).toEqual(['1/2', '2/2']);
     expect(recognize).toHaveBeenCalledTimes(2);
     expect(reading.source).toBe('ocr');
     expect(reading.pageCount).toBe(2);
@@ -224,6 +233,12 @@ describe('a photograph', () => {
       readImageFile(new File([''], 'wall.jpg', { type: 'image/jpeg' }), recognize),
     ).rejects.toThrow(/could not be made/i);
   });
+
+  it('is read once: one pass, whatever it yields', async () => {
+    const recognize = recognizer(page(CARD));
+    await readImageFile(new File([''], 'card.jpg', { type: 'image/jpeg' }), recognize);
+    expect(recognize).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('the confidence summary', () => {
@@ -250,64 +265,104 @@ describe('the confidence summary', () => {
   });
 });
 
-describe('choosing between two readings of the same page', () => {
-  /**
-   * Preprocessing is not a setting that can be chosen in advance.
-   *
-   * Measured on two genuine VTU result cards: a dim phone screenshot went from
-   * 53 words raw to 187 with the contrast stretch, and from one readable row to
-   * seven — without the stretch it is unusable. A sharper screenshot carrying
-   * the university's diagonal watermark went the OTHER way: raw, all nine rows
-   * with their marks; stretched, the marks gone from six of them.
-   *
-   * No statistic separates them — the card that NEEDS the stretch has the wider
-   * dynamic range of the pair. So the choice is measured, not predicted.
-   */
-  const reading = (lines: readonly string[], words: number, confidence: number): OcrPageResult => ({
-    lines: lines.map((text) => ({ text, page: 1 })),
-    placed: [],
-    meanConfidence: confidence,
-    wordCount: words,
-    lowConfidenceWords: 0,
+/* ---------------------------------------------------------------------- */
+/* A result page saved from the browser (Save page as → HTML)              */
+/* ---------------------------------------------------------------------- */
+
+/*
+ * The provisional-result page's structure, synthetically filled: the student
+ * block is a two-column <table>, the marks are `divTableRow` / `divTableCell`
+ * divs, and the page carries its own scripts. No real student data.
+ */
+function vtuPage(rows: readonly (readonly string[])[], extra = ''): string {
+  const cells = (row: readonly string[]) =>
+    `<div class="divTableRow">${row.map((cell) => `<div class="divTableCell">${cell}</div>`).join('')}</div>`;
+  return `<!DOCTYPE html><html><head><title>VTU Results</title>
+<script>window.__ranHead = true;</script><style>.x{color:red}</style></head>
+<body><nav><a href="/">Home</a></nav>
+<div class="container"><div class="panel-body">
+<b>VTU PROVISIONAL RESULTS OF UG / PG EXAMINATION</b>
+<table><tr><td><b>University Seat Number </b></td><td><b> : 1XX22CS001</b></td></tr>
+<tr><td><b>Student Name</b></td><td><b> : SYNTHETIC STUDENT</b></td></tr></table>
+<div style="text-align:center;padding:5px;"><b>Semester : 4</b></div>
+<div class="divTable"><div class="divTableBody">
+${cells(['<b>Subject Code</b>', '<b>Subject Name</b>', '<b>Internal Marks</b>', '<b>External Marks</b>', '<b>Total</b>', '<b>Result</b>', '<b>Announced / Updated on</b>'])}
+${rows.map(cells).join(' ')}
+</div></div>
+<div>P -&gt; PASS, F -&gt; FAIL, A -&gt; ABSENT</div>
+${extra}
+</div></div></body></html>`;
+}
+
+const htmlFile = (html: string) => new File([html], 'result.html', { type: 'text/html' });
+
+describe('a saved result page', () => {
+  it('reads each table row as one line, in the shape the card parser reads', async () => {
+    const reading = await readHtmlFile(
+      htmlFile(
+        vtuPage([
+          ['BQAS401 ', 'ALGORITHMS &amp; DATA', '46', '34', '80', 'P', '2026-07-23'],
+          ['BQAS402', 'FINANCIAL MANAGEMENT', '40', '12', '52', 'F', '2026-07-23'],
+        ]),
+      ),
+    );
+    const text = reading.lines.map((line) => line.text);
+
+    expect(text).toContain('University Seat Number : 1XX22CS001');
+    expect(text).toContain('Semester : 4');
+    expect(text).toContain('BQAS401 ALGORITHMS & DATA 46 34 80 P 2026-07-23');
+    expect(reading).toMatchObject({ source: 'text', pageCount: 1, meanConfidence: null });
+
+    const card = parseResultCard(reading.lines);
+    expect(card).toMatchObject({
+      semester: 4,
+      seatNumber: '1XX22CS001',
+      looksLikeResultCard: true,
+    });
+    expect(card.rows.map((row) => [row.subjectCode, row.total, row.resultStatus])).toEqual([
+      ['BQAS401', 80, 'P'],
+      ['BQAS402', 52, 'F'],
+    ]);
   });
 
-  const ROW = (code: string) => `${code} SUBJECT 46 34 80 P 2026-07-23`;
+  it('never runs the page: scripts and handlers are inert, and their text is not read', async () => {
+    const hits = globalThis as { __ranHead?: boolean; __ranBody?: boolean; __ranHandler?: boolean };
+    const network = vi.fn();
+    vi.stubGlobal('fetch', network);
+    vi.stubGlobal('XMLHttpRequest', network);
+    const reading = await readHtmlFile(
+      htmlFile(
+        vtuPage(
+          [['BQAS401', 'ALGORITHMS', '46', '34', '80', 'P', '2026-07-23']],
+          `<script>window.__ranBody = true; document.body.innerHTML = ''; throw new Error('ran');</script>
+<img src="x.png" onerror="window.__ranHandler = true"><iframe srcdoc="<p>framed</p>"></iframe>
+<img src="https://example.invalid/pixel.png"><link rel="stylesheet" href="https://example.invalid/s.css">`,
+        ),
+      ),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
 
-  it('keeps the reading that yields more importable rows', () => {
-    const few = reading([ROW('BQAS401')], 60, 95);
-    const many = reading([ROW('BQAS401'), ROW('BQAS402'), ROW('BQAS403')], 40, 70);
-    expect(betterReading(few, many)).toBe(many);
-    expect(betterReading(many, few)).toBe(many);
+    expect(hits.__ranHead).toBeUndefined();
+    expect(hits.__ranBody).toBeUndefined();
+    expect(hits.__ranHandler).toBeUndefined();
+    // Nothing the page references is contacted: it is read, never loaded.
+    expect(network).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+    const all = reading.lines.map((line) => line.text).join(' ');
+    expect(all).not.toMatch(/__ran|throw|framed|color:red/);
+    expect(parseResultCard(reading.lines).rows).toHaveLength(1);
   });
 
-  it('ignores confidence, because the confident reading lost the marks', () => {
-    /*
-     * THE EXACT REAL FAILURE. On the watermarked card the stretched pass was
-     * the MORE confident of the two and its digits had vanished: a page can be
-     * sure of a heading while losing every mark under a watermark.
-     */
-    const confidentAndEmpty = reading(['VTU PROVISIONAL RESULTS'], 80, 72);
-    const unsureWithRows = reading([ROW('BQAS401'), ROW('BQAS402')], 50, 61);
-    expect(betterReading(confidentAndEmpty, unsureWithRows)).toBe(unsureWithRows);
+  it('has the headings of a result page but no rows, and is therefore not a result card', async () => {
+    const reading = await readHtmlFile(htmlFile(vtuPage([])));
+    const card = parseResultCard(reading.lines);
+    expect(card.rows).toEqual([]);
+    expect(card.looksLikeResultCard).toBe(false);
   });
 
-  it('breaks a tie on rows by preferring fewer rows it could not read', () => {
-    const clean = reading([ROW('BQAS401')], 40, 90);
-    const lossy = reading([ROW('BQAS401'), 'BQAS402 FINANCIAL 19 2026-07-'], 40, 90);
-    expect(betterReading(lossy, clean)).toBe(clean);
-  });
-
-  it('breaks a remaining tie on how much text was found', () => {
-    const thin = reading([ROW('BQAS401')], 30, 90);
-    const full = reading([ROW('BQAS401')], 90, 90);
-    expect(betterReading(thin, full)).toBe(full);
-  });
-
-  it('keeps the first reading when neither is better', () => {
-    // Stable by design: the first pass is the stretched one, which is what
-    // rescues the dim screenshots.
-    const first = reading([ROW('BQAS401')], 50, 90);
-    const second = reading([ROW('BQAS401')], 50, 99);
-    expect(betterReading(first, second)).toBe(first);
+  it('refuses a file far too large to be a result page, before reading it', async () => {
+    const huge = htmlFile('x');
+    Object.defineProperty(huge, 'size', { value: 50 * 1024 * 1024 });
+    await expect(readHtmlFile(huge)).rejects.toThrow(/too large/i);
   });
 });

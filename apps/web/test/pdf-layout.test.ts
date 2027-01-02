@@ -225,4 +225,84 @@ describe('a printed line is not a row of the table', () => {
       'P -> PASS F -> FAIL',
     ]);
   });
+
+  it('joins an OCR-style wrapped title whose words fall between the row columns', () => {
+    /*
+     * OCR reports one box per WORD, so a multi-word wrap lands partly between the
+     * row's columns. A real card wrapped "ALGORITHMS LAB" under the title: LAB
+     * sat between two columns, failed the per-word column alignment the PDF path
+     * relies on, and the title lost its last word. The wrap must still join as
+     * long as its first word stands under a column and the whole line stays
+     * within the row's extent.
+     */
+    const items = [
+      at('BCSL404', 30, 700),
+      at('ANALYSIS', 70, 700),
+      at('&', 112, 700),
+      at('DESIGN', 120, 700),
+      at('OF', 152, 700),
+      at('47', 200, 700),
+      at('47', 215, 700),
+      at('94', 230, 700),
+      at('P', 245, 700),
+      /* The wrap: ALGORITHMS under the title column, LAB between columns. */
+      at('ALGORITHMS', 70, 688),
+      at('LAB', 125, 688),
+    ];
+    expect(itemsToLines(items).map((line) => line.text)).toEqual([
+      'BCSL404 ANALYSIS & DESIGN OF ALGORITHMS LAB 47 47 94 P',
+    ]);
+  });
+});
+
+describe('a cell centred against its row, which prints part of its title above the marks', () => {
+  const cells = (code: string, y: number) => [
+    at(code, 30, y),
+    at('46', 290, y),
+    at('34', 360, y),
+    at('80', 415, y),
+    at('P', 470, y),
+  ];
+
+  it('gives both halves of a two-line title to their own row, not the row above', () => {
+    const items = [
+      at('Code', 30, 730),
+      at('Subject Name', 110, 730),
+      at('Result', 470, 730),
+      at('ANALYSIS AND DESIGN', 110, 706),
+      ...cells('BQS401', 700),
+      at('OF ALGORITHMS', 110, 694),
+      at('DATABASE', 110, 676),
+      ...cells('BQS402', 670),
+      at('SYSTEMS', 110, 664),
+    ];
+    expect(itemsToLines(items).map((line) => line.text)).toEqual([
+      'Code Subject Name Result',
+      'BQS401 ANALYSIS AND DESIGN OF ALGORITHMS 46 34 80 P',
+      'BQS402 DATABASE SYSTEMS 46 34 80 P',
+    ]);
+  });
+
+  it('splits the lines between two rows at the widest gap', () => {
+    const items = [
+      ...cells('BQS401', 700),
+      at('MICROCONTROLLERS', 110, 700),
+      at('INTRODUCTION TO', 110, 672),
+      ...cells('BQS402', 660),
+      at('ELECTRONICS AND', 110, 660),
+      at('COMMUNICATION', 110, 648),
+    ];
+    expect(itemsToLines(items).map((line) => line.text)).toEqual([
+      'BQS401 MICROCONTROLLERS 46 34 80 P',
+      'BQS402 INTRODUCTION TO ELECTRONICS AND COMMUNICATION 46 34 80 P',
+    ]);
+  });
+
+  it('leaves a heading a full line above a table alone', () => {
+    const items = [at('SEMESTER RESULTS', 110, 712), ...cells('BQS401', 700)];
+    expect(itemsToLines(items).map((line) => line.text)).toEqual([
+      'SEMESTER RESULTS',
+      'BQS401 46 34 80 P',
+    ]);
+  });
 });

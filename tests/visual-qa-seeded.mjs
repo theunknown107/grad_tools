@@ -25,8 +25,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { splitConsole } from './lib/console.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
+import { staticFile } from './lib/static-file.mjs';
 
 const DIST = resolve('apps/web/dist');
 const OUT = resolve(process.env.OUT ?? '.qa/screenshots');
@@ -77,8 +77,7 @@ function serve() {
   return new Promise((ok) => {
     const server = createServer(async (req, res) => {
       const url = (req.url ?? '/').split('?')[0];
-      let file = join(DIST, url);
-      if (!existsSync(file) || extname(file) === '') file = join(DIST, 'index.html');
+      const file = staticFile(DIST, url);
       try {
         const body = await readFile(file);
         res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' });
@@ -87,7 +86,7 @@ function serve() {
         res.writeHead(404).end('not found');
       }
     });
-    server.listen(PORT, () => ok(server));
+    server.listen(PORT, '127.0.0.1', () => ok(server));
   });
 }
 
@@ -255,11 +254,11 @@ const run = async () => {
     });
     page.on('pageerror', (e) => errors.push(String(e)));
 
-    await page.goto(`http://localhost:${PORT}/`);
+    await page.goto(`http://127.0.0.1:${PORT}/`);
     await seed(page, data);
 
     for (const [path, name] of ROUTES) {
-      await page.goto(`http://localhost:${PORT}${path}`);
+      await page.goto(`http://127.0.0.1:${PORT}${path}`);
       await page.waitForTimeout(450);
 
       const overflow = await page.evaluate(

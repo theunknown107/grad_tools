@@ -28,11 +28,14 @@ import postgres from 'postgres';
 
 export type Sql = postgres.Sql;
 
-export function createClient(databaseUrl: string): Sql {
+export function createClient(databaseUrl: string, max = 10): Sql {
   return postgres(databaseUrl, {
     // Small pool: this API is read-only reference data at development scale,
     // and managed Postgres tiers cap connections (docs/23 §23.4).
-    max: 10,
+    max,
+    // A transaction pooler (Vercel) gives each statement any backend, so a named
+    // prepared statement may not be there the second time.
+    prepare: false,
     idle_timeout: 20,
     connect_timeout: 10,
     // Never let the driver print a connection string or query values.

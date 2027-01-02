@@ -22,7 +22,7 @@ import type {
   SemesterResult,
   SemesterStatus,
 } from '../src/domain/types.js';
-import { createMemoryRepositories, renderWith } from './helpers.js';
+import { choose, createMemoryRepositories, emptyProfile, renderWith } from './helpers.js';
 
 const profileId = asStudentProfileId('11111111-1111-1111-1111-111111111111');
 
@@ -75,7 +75,7 @@ afterEach(cleanup);
  */
 async function openSemester(number: number): Promise<void> {
   await userEvent.click(
-    await screen.findByRole('button', { name: new RegExp(`^Semester ${String(number)},`) }),
+    await screen.findByRole('button', { name: new RegExp(`^Semester ${String(number)}(?!\\d)`) }),
   );
 }
 
@@ -85,10 +85,10 @@ describe('the degree screen', () => {
 
     // Queried as the cards' own names: "Semester 1" is also a backlog select
     // option, and the card's label carries the state as well as the number.
-    expect(await screen.findByRole('button', { name: /^Semester 1,/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Semester 1(?!\d)/ })).toBeTruthy();
     for (const number of [2, 3, 4, 5, 6, 7, 8]) {
       expect(
-        screen.getByRole('button', { name: new RegExp(`^Semester ${String(number)},`) }),
+        screen.getByRole('button', { name: new RegExp(`^Semester ${String(number)}(?!\\d)`) }),
       ).toBeTruthy();
     }
   });
@@ -120,7 +120,7 @@ describe('the degree screen', () => {
      * many semesters ARE the present. The invariant under test is unchanged:
      * exactly one semester carries each lifecycle state.
      */
-    await screen.findByRole('button', { name: /^Semester 1,/ });
+    await screen.findByRole('button', { name: /^Semester 1(?!\d)/ });
     const panel = screen.getByRole('heading', { name: 'Semester progression' }).closest('section');
     expect(panel).not.toBeNull();
 
@@ -139,8 +139,8 @@ describe('the degree screen', () => {
     renderWith(<SemestersPage />, { repositories: bundle });
 
     await openSemester(5);
-    const select = await screen.findByLabelText('Semester 5 status');
-    await userEvent.selectOptions(select, 'in_progress');
+    await screen.findByRole('combobox', { name: 'Semester 5 status' });
+    await choose('Semester 5 status', 'In progress');
 
     await waitFor(() => {
       expect(peek.semesters().find((s) => s.number === 5)?.status).toBe('in_progress');
@@ -153,12 +153,42 @@ describe('the degree screen', () => {
     renderWith(<SemestersPage />, { repositories: bundle });
 
     await openSemester(5);
-    await userEvent.selectOptions(await screen.findByLabelText('Semester 5 status'), 'in_progress');
+    await screen.findByRole('combobox', { name: 'Semester 5 status' });
+    await choose('Semester 5 status', 'In progress');
 
     await waitFor(() => {
       expect(peek.semesters().find((s) => s.number === 4)?.status).toBe('planned');
       expect(peek.semesters().find((s) => s.number === 5)?.status).toBe('in_progress');
     });
+  });
+
+  it('announces semester progress once, in the units it is shown in', async () => {
+    const { bundle } = createMemoryRepositories({
+      results: [result(1, [['BMATS101', 4, 'O']]), result(2, [['BMATS201', 4, 'O']])],
+    });
+    renderWith(<SemestersPage />, { repositories: bundle });
+
+    const bar = await screen.findByRole('progressbar', { name: 'Semesters graded' });
+    expect(bar.getAttribute('aria-valuetext')).toBe('2 of 8');
+    expect(screen.getByText('2 of 8').closest('[aria-hidden="true"]')).not.toBeNull();
+    /*
+     * An SGPA bar beside its own figure is decorative. Labelled, it was read
+     * out as a percentage ("100%" for an SGPA of 10.00).
+     */
+    expect(screen.queryAllByRole('progressbar', { name: /SGPA/ })).toHaveLength(0);
+  });
+
+  it('lays the standing figures on the card, not in tiles inside it', async () => {
+    renderWith(<SemestersPage />);
+    const hero = await screen.findByLabelText('Degree standing');
+    const figures = within(hero).getAllByRole('group');
+    expect(
+      figures.map(
+        (group) =>
+          document.getElementById(group.getAttribute('aria-labelledby') ?? '')?.textContent,
+      ),
+    ).toEqual(['CGPA', 'Standing', 'Credits earned', 'Credits left']);
+    for (const figure of figures) expect(figure.className).not.toMatch(/\bgt-metric\b|\brounded-/);
   });
 
   it('shows the cumulative standing from completed semesters', async () => {
@@ -234,8 +264,8 @@ describe('subject insights', () => {
     });
     renderWith(<SemestersPage />, { repositories: bundle });
 
-    expect(await screen.findByText(/measured against your own average/)).toBeTruthy();
-    expect(screen.getByText(/full grade point above it is strong/)).toBeTruthy();
+    await userEvent.click(await screen.findByRole('button', { name: 'About Subjects' }));
+    expect(await screen.findByText(/full grade point above your own average/)).toBeTruthy();
     expect(screen.getAllByText('Strong').length).toBe(2);
     expect(screen.getAllByText('Weak').length).toBe(2);
   });
@@ -296,10 +326,72 @@ describe('backlogs', () => {
     const { bundle, peek } = createMemoryRepositories({ backlogs: [backlog] });
     renderWith(<SemestersPage />, { repositories: bundle });
 
-    await userEvent.selectOptions(await screen.findByLabelText('Status for BCS301'), 'attempted');
+    await screen.findByRole('combobox', { name: 'Status for BCS301' });
+    await choose('Status for BCS301', 'Sat, awaiting result');
 
     await waitFor(() => {
       expect(peek.backlogs()[0]?.status).toBe('attempted');
+      expect(peek.backlogs()[0]?.attempts).toBe(1);
+    });
+  });
+
+  /* A recorded re-exam pass clears the backlog and is kept whole; SGPA is untouched. */
+  it('records a re-exam result and clears the backlog on a printed pass', async () => {
+    const backlog: BacklogRecord = {
+      id: 'b1',
+      profileId,
+      subjectCode: 'BCS301',
+      subjectTitle: 'BCS301',
+      originSemester: 3,
+      status: 'active',
+      attempts: 0,
+      clearedInSemester: null,
+      updatedAt: '2026-01-01T00:00:00Z',
+    };
+    const { bundle, peek } = createMemoryRepositories({ backlogs: [backlog] });
+    renderWith(<SemestersPage />, { repositories: bundle });
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: /record a re-exam for BCS301/i }),
+    );
+    await userEvent.type(screen.getByLabelText('Exam session'), 'Summer / Makeup - 2026');
+    await choose('Result', 'Passed (P)');
+    await userEvent.click(screen.getByRole('button', { name: /^record$/i }));
+
+    await waitFor(() => {
+      expect(peek.courseAttempts()).toHaveLength(1);
+      expect(peek.courseAttempts()[0]?.session).toBe('Summer / Makeup - 2026');
+      expect(peek.courseAttempts()[0]?.resultStatus).toBe('P');
+      expect(peek.backlogs()[0]?.status).toBe('cleared');
+    });
+  });
+
+  /* A printed fail is another attempt, not a clear. */
+  it('records a failed re-exam as another attempt, keeping the backlog uncleared', async () => {
+    const backlog: BacklogRecord = {
+      id: 'b1',
+      profileId,
+      subjectCode: 'BCS301',
+      subjectTitle: 'BCS301',
+      originSemester: 3,
+      status: 'active',
+      attempts: 0,
+      clearedInSemester: null,
+      updatedAt: '2026-01-01T00:00:00Z',
+    };
+    const { bundle, peek } = createMemoryRepositories({ backlogs: [backlog] });
+    renderWith(<SemestersPage />, { repositories: bundle });
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: /record a re-exam for BCS301/i }),
+    );
+    await userEvent.type(screen.getByLabelText('Exam session'), 'Dec 2026');
+    await choose('Result', 'Not passed (F)');
+    await userEvent.click(screen.getByRole('button', { name: /^record$/i }));
+
+    await waitFor(() => {
+      expect(peek.courseAttempts()).toHaveLength(1);
+      expect(peek.backlogs()[0]?.status).toBe('active');
       expect(peek.backlogs()[0]?.attempts).toBe(1);
     });
   });
@@ -399,7 +491,8 @@ describe('persistence', () => {
     const first = renderWith(<SemestersPage />, { repositories: bundle });
 
     await openSemester(5);
-    await userEvent.selectOptions(await screen.findByLabelText('Semester 5 status'), 'in_progress');
+    await screen.findByRole('combobox', { name: 'Semester 5 status' });
+    await choose('Semester 5 status', 'In progress');
     await waitFor(() => {
       expect(peek.semesters().length).toBe(1);
     });
@@ -407,7 +500,7 @@ describe('persistence', () => {
     first.unmount();
     renderWith(<SemestersPage />, { repositories: bundle });
 
-    await screen.findByRole('button', { name: /^Semester 5, in progress/ });
+    await screen.findByRole('button', { name: /^Semester 5 ?in progress/i });
     expect(
       screen.getAllByText('In progress').filter((node) => node.tagName === 'SPAN').length,
     ).toBe(1);
@@ -494,16 +587,19 @@ describe('current semester on the dashboard', () => {
      * Scoped to the snapshot strip: the attendance list further down shows the
      * same figure per subject, so an unscoped match would prove nothing.
      */
-    const strip = document.querySelector('dl') as HTMLElement;
-    expect(within(strip).getByText('86.0%')).toBeTruthy();
+    const strip = (await screen.findByRole('group', { name: 'Attendance' }))
+      .parentElement as HTMLElement;
+    expect(within(strip).getByRole('group', { name: 'Attendance' }).textContent).toMatch(
+      /86\.0\s*%/,
+    );
     /*
-     * The strip carries the six figures the approved design lays out, and
-     * "Subjects" is not among them — it lives on My degree, where the subject
-     * list itself is. What matters here is unchanged: the attendance figure
-     * for the semester in progress is on the dashboard, from the engine.
+     * "Subjects" is not in the strip — it lives on My degree, where the subject
+     * list itself is — and neither is semester progress, which the hero's bar
+     * carries once. What matters here is unchanged: the attendance figure for
+     * the semester in progress is on the dashboard, from the engine.
      */
     expect(within(strip).getByText('Attendance')).toBeTruthy();
-    expect(within(strip).getByText('Semesters')).toBeTruthy();
+    expect(within(strip).queryByRole('group', { name: 'Semesters' })).toBeNull();
   });
 
   /*
@@ -511,7 +607,10 @@ describe('current semester on the dashboard', () => {
    * would be the most quietly misleading number on the screen.
    */
   it('never estimates an SGPA for a semester still running', async () => {
-    const { bundle } = createMemoryRepositories({ semesters: [semester(5, 'in_progress')] });
+    const { bundle } = createMemoryRepositories({
+      semesters: [semester(5, 'in_progress')],
+      profile: emptyProfile(),
+    });
     renderWith(<DashboardPage />, { repositories: bundle });
 
     /*
@@ -521,7 +620,8 @@ describe('current semester on the dashboard', () => {
      * the semester, not which element does it.
      */
     expect((await screen.findAllByText(/Semester 5/)).length).toBeGreaterThan(0);
-    const strip = document.querySelector('dl') as HTMLElement;
+    const strip = (await screen.findByRole('group', { name: 'Attendance' }))
+      .parentElement as HTMLElement;
 
     /*
      * The only SGPA on the snapshot is labelled as a PAST semester's. With no
@@ -535,7 +635,7 @@ describe('current semester on the dashboard', () => {
     expect(within(strip).getByText('Latest SGPA')).toBeTruthy();
     expect(within(strip).queryByText('Current SGPA')).toBeNull();
 
-    const lastSgpa = within(strip).getByText('Latest SGPA').closest('div');
+    const lastSgpa = within(strip).getByRole('group', { name: 'Latest SGPA' });
     expect(lastSgpa?.textContent ?? '').toMatch(/Unavailable/);
     expect(lastSgpa?.textContent ?? '').not.toMatch(/\d\.\d\d/);
   });
@@ -584,9 +684,16 @@ describe('a semester whose rules this build does not have', () => {
    * dashes that read as "you have not entered this" — which the student had.
    */
   it('names the subjects that stopped an SGPA rather than only dashing it', async () => {
+    /*
+     * A code the published catalogue does not cover (BXX299), graded but with no
+     * credit the student recorded and none in the catalogue to fall back to, is
+     * the genuine "no credits" case: SGPA cannot be formed and the subject is
+     * named. (A code the catalogue knows now resolves its official credits and
+     * no longer stalls here — see subject-metadata.test.ts.)
+     */
     const noCredits: SemesterResult = {
-      ...result(2, [['BMATS201', 4, 'O']]),
-      subjects: result(2, [['BMATS201', 4, 'O']]).subjects.map((subject) => ({
+      ...result(2, [['BXX299', 4, 'O']]),
+      subjects: result(2, [['BXX299', 4, 'O']]).subjects.map((subject) => ({
         ...subject,
         credits: null,
       })),
@@ -595,7 +702,7 @@ describe('a semester whose rules this build does not have', () => {
     renderWith(<SemestersPage />, { repositories: bundle });
     await openSemester(2);
 
-    expect(await screen.findByText(/BMATS201 has no credits/)).toBeTruthy();
+    expect(await screen.findByText(/BXX299 has no credits/)).toBeTruthy();
   });
 
   it('does not show an SGPA worked out under the current rules', async () => {

@@ -31,13 +31,17 @@
 | Testing | Vitest + Supertest + Playwright + axe-core + fast-check | Jest + Cypress | Vitest shares Vite's transform pipeline; fast-check adds property-based testing for the rules engine, which is where it genuinely pays |
 | Lint/format | ESLint (typescript-eslint) + Prettier | Biome | Mature plugin ecosystem (a11y, security rules) |
 | Monorepo | pnpm workspaces | npm workspaces; Turborepo | pnpm's strict node_modules prevents phantom dependencies; Turborepo adds caching complexity not yet needed |
-| Frontend hosting | Static host with CDN (Netlify / Vercel / Cloudflare Pages) | Self-hosted nginx | Static SPA, free tier adequate |
-| API hosting | Long-running container host (Railway / Fly.io / Render) | Serverless functions | See §6.2 — decisive |
-| Database hosting | Managed Postgres (Neon / Supabase) | Self-managed | Backups, PITR and patching handled; a solo operator should not run a database |
+| Frontend hosting | Vercel | Self-hosted nginx | Static SPA, free tier adequate |
+| API hosting | One Vercel Function running the Express app | Long-running container host | Decided 2026-12-25; see §6.2 |
+| Database hosting | Supabase PostgreSQL | Self-managed | Backups, PITR and patching handled; a solo operator should not run a database |
 | Object storage | S3-compatible (Cloudflare R2 / Backblaze B2) | Postgres bytea; local disk | PDFs are large and immutable; the DB stores metadata and a key |
 | Observability | `pino` structured logs + Sentry + `/health` endpoints | Full APM stack | See `24` |
 
-## 6.2 Why a long-running API host, not serverless
+## 6.2 Why a long-running API host, not serverless (superseded 2026-12-25)
+
+> **Superseded.** The three workloads below never reached the API: documents are read on the device,
+> there are no embeddings, and nothing is scheduled in the process. The API now runs as a Vercel
+> Function ([target architecture](architecture/TARGET_ARCHITECTURE.md)). Kept for the reasoning.
 
 This follows directly from `DEC-005` and constrains deployment (`25`).
 
@@ -182,26 +186,15 @@ These are stated but **not yet proven** for this project. Each must be validated
 
 | Package | Version | Licence | Why it is here |
 |---|---|---|---|
-| `tesseract.js` | 7.0.0 | Apache-2.0 | The only maintained OCR engine that runs entirely in a browser |
-| `tesseract.js-core` | 7.0.0 | Apache-2.0 | Its WebAssembly engine; transitive |
-| `@tesseract.js-data/eng` | 1.0.0 | MIT | The English LSTM model |
+| `onnxruntime-web` | 1.31.1 | MIT | Runs the recognition networks in a browser worker |
+| `@gutenye/ocr-models` | 1.4.2 | MIT; the networks are Apache-2.0 | PaddleOCR PP-OCRv4 detection and recognition |
 
-**Self-hosted, not CDN-loaded.** `scripts/vendor-ocr-assets.mjs` copies five
-files into `apps/web/public/ocr/` from `prebuild` and `predev`. The directory is
-gitignored: several megabytes of build output that npm already holds
-canonically. The copy step exists because tesseract.js builds two of its asset
-URLs by string concatenation, so a bundler's content-hashed import cannot serve
-them.
+These replaced `tesseract.js` on 2026-12-24. The reasons, the measurements and what
+it costs a student: [`architecture/DOCUMENT_PROCESSING_ENGINE_DECISION.md`](architecture/DOCUMENT_PROCESSING_ENGINE_DECISION.md).
 
-**What is served, and what a browser actually fetches.** Three LSTM core
-variants are copied (14.08MB on disk) because `getCore` picks one at runtime by
-SIMD support; a given browser fetches exactly one. The download is the worker
-(111kB) + one core (~3.9MB) + the model (2.95MB) ≈ **6.65MB**, on first picture
-import only, then browser-cached.
+**Self-hosted, not CDN-loaded.** `scripts/vendor-ocr-assets.mjs` copies the two
+networks and their character list into `apps/web/public/ocr/` from `prebuild` and
+`predev`; the directory is gitignored. Vite bundles the WebAssembly engine. Both
+come from our own origin the first time a picture is imported: 30 MB raw, 17 to
+18 MB compressed. A text PDF fetches neither.
 
-**`4.0.0_best_int`, not `4.0.0`.** The integer-quantised LSTM model is 2.95MB
-against 10.9MB; the larger file's extra size is legacy-engine data this build
-never uses.
-
-**The legacy-engine cores are deliberately absent.** They need the 10.9MB model
-for worse results on printed text.

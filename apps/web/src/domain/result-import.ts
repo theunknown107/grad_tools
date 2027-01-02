@@ -44,6 +44,8 @@
  * special handling, because it is never matched — it is what is left over.
  */
 
+import { schemeCompatibility } from './scheme-compat.js';
+import { readResultTables, type TableRow, type TableText } from './result-table.js';
 import type { ResultSubject } from './types.js';
 import { normalizeResultSubject } from './results.js';
 import { subjectKey } from './subjects.js';
@@ -59,6 +61,7 @@ export type RowWarningKind =
   | 'unreadable_code'
   /** The code belongs to a scheme family other than the student's (OQ-053). */
   | 'scheme_mismatch'
+  | 'equivalence_course'
   /** No title was printed between the code and the marks. */
   | 'missing_title'
   /** A status letter the card's own legend does not list. */
@@ -70,7 +73,11 @@ export type RowWarningKind =
   /** A line looked like a subject row but could not be read as one. */
   | 'unreadable_row'
   /** The row carried more numbers than a result row has columns. */
-  | 'ambiguous_marks';
+  | 'ambiguous_marks'
+  /** The recogniser was unsure of a value on this row. */
+  | 'low_confidence'
+  /** The page printed a semester outside the 1–8 the product models (OQ-057). */
+  | 'unsupported_semester';
 
 export interface RowWarning {
   readonly kind: RowWarningKind;
@@ -102,6 +109,13 @@ export interface ParsedRow {
 export interface ParsedCard {
   /** Null when the document did not state one. NEVER taken from a filename (§11). */
   readonly semester: number | null;
+  /**
+   * The semester the page printed when it lies outside 1–8 (OQ-057), else null.
+   *
+   * Never stored and never offered as a choice: `semester` stays null, and the
+   * import is refused with the reason rather than filed under 1–8.
+   */
+  readonly unsupportedSemester: number | null;
   readonly rows: readonly ParsedRow[];
   /**
    * Lines that begin with a course code but could not be read as a row.
@@ -112,6 +126,13 @@ export interface ParsedCard {
    * their card — never repaired, never guessed at.
    */
   readonly unreadableRows: readonly ImportLine[];
+  /**
+   * Rows printed under a DIFFERENT semester's heading further down the page.
+   *
+   * Left out of `rows`, and shown to the student: filing them under the first
+   * semester would put one semester's marks into another's SGPA.
+   */
+  readonly otherSemesterRows?: readonly ImportLine[];
   /**
    * Whether this document looks like a result card at all.
    *
@@ -136,14 +157,20 @@ export interface ParsedCard {
 /* -------------------------------------------------------------------------- */
 
 /**
- * A VTU course code, in either family.
+ * A VTU course code, in any scheme family this app can name.
  *
  * The optional leading digit is deliberate and is the M10A.3 lesson: a 2022
  * pattern run over a later-scheme code matches its tail, so `1BMATC101`
  * silently becomes `BMATC101` — a real code for a different course. Matching
  * the whole thing and reporting the mismatch is the only safe reading (§87).
+ *
+ * The second branch is the older schemes' two-digit year prefix (`18CS51`,
+ * `21MAT11`), for the known years only. Without it an older-scheme card lost
+ * every row instead of being read and compared with the student's scheme
+ * (scheme-compat.ts). A USN (one leading digit), a date or a clause reference
+ * such as "22OB 6.1" cannot match it.
  */
-const COURSE_CODE = /^(1?B[A-Z]{2,6}\d{3}[A-Z]?)\b/;
+const COURSE_CODE = /^(1?B[A-Z]{2,6}\d{3}[A-Z]?|(?:10|15|17|18|21)[A-Z]{2,6}\d{2,3}[A-Z]?)\b/;
 
 /**
  * The trailing block: three marks, then an optional status and date.
@@ -162,8 +189,19 @@ const COURSE_CODE = /^(1?B[A-Z]{2,6}\d{3}[A-Z]?)\b/;
  */
 const TRAILING = /\s(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})(?:\s+([A-Za-z]{1,2})[.,]?)?(?:\s+(\S+))?\s*$/;
 
-/** `Semester : 4`, however it is spaced or punctuated. */
-const SEMESTER_LINE = /semester\s*[:-]?\s*(\d)\b/i;
+/**
+ * `Semester : 4`, however it is spaced or punctuated.
+ *
+ * One or two digits, so `Semester 10` is recognised and refused by name rather
+ * than read as "not printed" (OQ-057). Not more: a year such as
+ * `Semester 2024` must not become semester 2024.
+ */
+const SEMESTER_LINE = /semester\s*[:-]?\s*(\d{1,2})\b/i;
+
+/** Why a document printed with semester `printed` (outside 1–8) is not imported. */
+export function unsupportedSemesterMessage(printed: number): string {
+  return `This document is for semester ${String(printed)}. GradTools covers semesters 1–8 (B.E./B.Tech, 2022 scheme), so it cannot be imported.`;
+}
 
 /**
  * A seat-number shape: digit, two letters, two digits, two letters, three
@@ -207,6 +245,9 @@ export interface ImportLine {
   readonly page: number;
 }
 
+/** Below this (0-100) a recognised row is put in front of the student to check. */
+export const SURE = 80;
+
 /* -------------------------------------------------------------------------- */
 /* Parsing                                                                    */
 /* -------------------------------------------------------------------------- */
@@ -225,7 +266,14 @@ export interface ImportLine {
  * correcting the marks (M10A.6C §6).
  */
 function stripRules(text: string): string {
-  return text.replace(/[|¦]+/g, ' ').replace(/\s+$/, '');
+  // A ruled table's vertical borders come back from OCR not only as pipes but as
+  // brackets and quotes — a real card read "ALGORITHMS LAB ]" and
+  // "UNIVERSAL HUMAN "VALUES COURSE", the ] and " being a column rule beside the
+  // title. None of `| ¦ [ ] "` is ever a digit, a letter of a course code, or
+  // part of a status or a VTU subject title, so removing them reads the table
+  // rather than altering a value (M10A.6C §6). `~` is what the specks left by an
+  // erased border come back as.
+  return text.replace(/[|¦[\]"~]+/g, ' ').replace(/\s+$/, '');
 }
 
 /**
@@ -241,6 +289,28 @@ function looksLikeSubjectRow(text: string): boolean {
       .trimStart()
       .replace(/^[^A-Za-z0-9]+/, ''),
   );
+}
+
+/**
+ * Whether a line ENDS in a marks triple (internal, external, total, with
+ * internal + external = total) even though its leading code is unreadable.
+ *
+ * The other half of catch-don't-drop. `looksLikeSubjectRow` keys on the course
+ * code; when OCR corrupts the code's first glyph (`BCS408` → `8CS408`) the code
+ * test fails, yet the row still plainly carries its marks. Without this such a
+ * line matches neither the full parse nor the code test and vanishes silently —
+ * the exact nine-becomes-eight loss the block below exists to prevent. The
+ * internal + external = total invariant is a strong, low-false-positive signal
+ * (a date or a clause reference does not satisfy it); the total floor rules out
+ * a coincidental small sum. A false positive only asks the student to check a
+ * line, which is far cheaper than a dropped subject.
+ */
+function looksLikeMarksRow(text: string): boolean {
+  const numbers = stripRules(text)
+    .split(/\s+/)
+    .filter((token) => /^\d{1,3}$/.test(token));
+  const triple = rightmostConsistentTriple(numbers);
+  return triple !== null && (wholeNumber(triple[2]) ?? 0) >= 10;
 }
 
 /**
@@ -291,6 +361,105 @@ function wholeNumber(raw: string): number | null {
   return Number(raw);
 }
 
+/** Everything about one row's values that the student should look at. */
+function rowWarnings(
+  row: {
+    readonly code: string;
+    readonly title: string;
+    readonly internal: number | null;
+    readonly external: number | null;
+    readonly total: number | null;
+    readonly status: string | undefined;
+  },
+  profileSchemeId: string,
+): RowWarning[] {
+  const { code, title, internal, external, total, status } = row;
+  const warnings: RowWarning[] = [];
+
+  if (internal === null || external === null || total === null) {
+    warnings.push({
+      kind: 'non_numeric_mark',
+      message: 'A mark on this row could not be read as a whole number.',
+    });
+  } else if (total !== internal + external) {
+    /*
+     * REPORTED, NEVER REPAIRED (§17). Recomputing the total here would turn a
+     * transcription or OCR error into a confident wrong number, and the student
+     * would have no way to see that it had happened.
+     */
+    warnings.push({
+      kind: 'total_mismatch',
+      message: `Total does not match the component marks: ${String(internal)} + ${String(external)} = ${String(internal + external)}, but ${String(total)} was read.`,
+    });
+  }
+
+  if (title === '') {
+    warnings.push({ kind: 'missing_title', message: 'No subject name was read on this row.' });
+  }
+
+  if (status === undefined) {
+    warnings.push({
+      kind: 'missing_status',
+      message: 'No pass or fail letter was read on this row. Choose one before importing.',
+    });
+  } else if (!KNOWN_STATUSES.has(status)) {
+    warnings.push({
+      kind: 'unknown_status',
+      message: `"${status}" is not one of the statuses this card legends. It has been kept as printed.`,
+    });
+  }
+
+  /*
+   * ANOTHER SCHEME'S CODE IS NOT REINTERPRETED (§87, OQ-053). `1BMATC101` is a
+   * real course in a scheme this student may not be on; stripping the digit to
+   * make it match would attribute someone else's course to their degree. A
+   * VTU-notified equivalence is named as one; anything else is a mismatch to
+   * check (scheme-compat.ts).
+   */
+  const compatibility = schemeCompatibility(code, profileSchemeId);
+  if (compatibility.message !== null) {
+    warnings.push({
+      kind: compatibility.status === 'equivalence' ? 'equivalence_course' : 'scheme_mismatch',
+      message: compatibility.message,
+    });
+  }
+
+  return warnings;
+}
+
+/**
+ * A row read by its table's own headings (result-table.ts).
+ *
+ * Null when it holds no mark at all, so a code printed in passing is not a row.
+ */
+function tableRow(row: TableRow, profileSchemeId: string): ParsedRow | null {
+  const mark = (column: 'internal' | 'external' | 'total'): number | null =>
+    wholeNumber(row.cells[column] ?? '');
+  const [internal, external, total] = [mark('internal'), mark('external'), mark('total')];
+  if (internal === null && external === null && total === null) return null;
+  const { code, title, page, line } = row;
+  const { status, date } = row.cells;
+  const warnings = rowWarnings({ code, title, internal, external, total, status }, profileSchemeId);
+  if (row.confidence !== null && row.confidence < SURE) {
+    warnings.push({
+      kind: 'low_confidence',
+      message: 'Part of this row was hard to read. Check it against your card.',
+    });
+  }
+  return {
+    subjectCode: subjectKey(code),
+    subjectTitle: title,
+    internal,
+    external,
+    total,
+    resultStatus: status ?? null,
+    announcedOn: date !== undefined && ISO_DATE.test(date) ? date : null,
+    page,
+    sourceLine: line,
+    warnings,
+  };
+}
+
 /**
  * One printed row, read from both ends.
  *
@@ -298,7 +467,12 @@ function wholeNumber(raw: string): number | null {
  * a page number. That is the common case and is not a warning: most lines of a
  * result card are not rows.
  */
-export function parseRow(line: ImportLine, schemeFamily2022: boolean): ParsedRow | null {
+export function parseRow(
+  line: ImportLine,
+  profileSchemeId: string,
+  /** The page's headings name the external mark before the internal one. */
+  externalFirst = false,
+): ParsedRow | null {
   const text = stripRules(line.text);
   /*
    * Leading punctuation is stripped before the code is matched. A table's
@@ -358,8 +532,8 @@ export function parseRow(line: ImportLine, schemeFamily2022: boolean): ParsedRow
     });
   }
 
-  const internal = wholeNumber(rawA);
-  const external = wholeNumber(rawB);
+  const internal = wholeNumber(externalFirst ? rawB : rawA);
+  const external = wholeNumber(externalFirst ? rawA : rawB);
   const total = wholeNumber(rawC);
 
   /* Whatever was taken as a mark is not part of the printed subject name. */
@@ -369,50 +543,9 @@ export function parseRow(line: ImportLine, schemeFamily2022: boolean): ParsedRow
     .join(' ')
     .trim();
 
-  if (internal === null || external === null || total === null) {
-    warnings.push({
-      kind: 'non_numeric_mark',
-      message: 'A mark on this row could not be read as a whole number.',
-    });
-  } else if (total !== internal + external) {
-    /*
-     * REPORTED, NEVER REPAIRED (§17). Recomputing the total here would turn a
-     * transcription or OCR error into a confident wrong number, and the student
-     * would have no way to see that it had happened.
-     */
-    warnings.push({
-      kind: 'total_mismatch',
-      message: `Total does not match the component marks: ${String(internal)} + ${String(external)} = ${String(internal + external)}, but ${String(total)} was read.`,
-    });
-  }
-
-  if (title === '') {
-    warnings.push({ kind: 'missing_title', message: 'No subject name was read on this row.' });
-  }
-
-  if (status === undefined) {
-    warnings.push({
-      kind: 'missing_status',
-      message: 'No pass or fail letter was read on this row. Choose one before importing.',
-    });
-  } else if (!KNOWN_STATUSES.has(status)) {
-    warnings.push({
-      kind: 'unknown_status',
-      message: `"${status}" is not one of the statuses this card legends. It has been kept as printed.`,
-    });
-  }
-
-  /*
-   * A LATER-SCHEME CODE IS NOT REINTERPRETED (§87, OQ-053). `1BMATC101` is a
-   * real course in a scheme this student is not on; stripping the digit to make
-   * it match would attribute someone else's course to their degree.
-   */
-  if (schemeFamily2022 && code.startsWith('1B')) {
-    warnings.push({
-      kind: 'scheme_mismatch',
-      message: `${code} belongs to a different VTU scheme from your profile. It has not been reinterpreted — check before importing.`,
-    });
-  }
+  warnings.push(
+    ...rowWarnings({ code, title, internal, external, total, status }, profileSchemeId),
+  );
 
   return {
     subjectCode: subjectKey(code),
@@ -429,6 +562,28 @@ export function parseRow(line: ImportLine, schemeFamily2022: boolean): ParsedRow
 }
 
 /**
+ * Whether three or more rows could only have come off a result: a VTU course
+ * code, internal + external = total, and one of the card's own result letters.
+ *
+ * A screenshot cropped to the table has no heading left to recognise it by, and
+ * was refused although every row had been read. A scheme or syllabus table can
+ * print a code and marks that add up, but never a pass or fail beside them.
+ */
+export function hasResultRows(rows: readonly ParsedRow[]): boolean {
+  return (
+    rows.filter(
+      (row) =>
+        row.internal !== null &&
+        row.external !== null &&
+        row.internal + row.external === row.total &&
+        row.resultStatus !== null &&
+        KNOWN_STATUSES.has(row.resultStatus) &&
+        !row.warnings.some((warning) => warning.kind === 'ambiguous_marks'),
+    ).length >= 3
+  );
+}
+
+/**
  * A whole document.
  *
  * The semester comes from the PAGE, never from the filename: `result_s3.pdf` is
@@ -438,10 +593,24 @@ export function parseRow(line: ImportLine, schemeFamily2022: boolean): ParsedRow
  */
 export function parseResultCard(
   lines: readonly ImportLine[],
-  options: { readonly schemeFamily2022?: boolean } = {},
+  /** The student's recorded scheme; the codes on the card are compared with it. */
+  options: {
+    readonly profileSchemeId?: string;
+    /** The same text with its positions, where the document has them. */
+    readonly placed?: readonly TableText[];
+  } = {},
 ): ParsedCard {
-  const schemeFamily2022 = options.schemeFamily2022 ?? true;
+  const profileSchemeId = options.profileSchemeId ?? 'vtu-2022';
   const joined = lines.map((line) => line.text).join('\n');
+  /*
+   * ROWS READ BY COLUMN WIN OVER ROWS READ BY ORDER. A line says what is on a
+   * row; only the headings say which number is the internal mark.
+   */
+  const table = readResultTables(options.placed ?? []).marks;
+  const headed = lines.find((line) => /internal/i.test(line.text) && /external/i.test(line.text));
+  const externalFirst =
+    headed !== undefined &&
+    headed.text.toLowerCase().indexOf('external') < headed.text.toLowerCase().indexOf('internal');
 
   const rows: ParsedRow[] = [];
   /*
@@ -454,30 +623,65 @@ export function parseResultCard(
    * recognition lost one mark out of a row, and the row vanished with it.
    */
   const unreadable: ImportLine[] = [];
+  const elsewhere: ImportLine[] = [];
+  let first: string | undefined;
+  let current: string | undefined;
   for (const line of lines) {
-    const row = parseRow(line, schemeFamily2022);
+    const heading = SEMESTER_LINE.exec(line.text)?.[1];
+    if (heading !== undefined) {
+      current = heading;
+      first ??= heading;
+    }
+    if (current !== first && looksLikeSubjectRow(line.text)) {
+      elsewhere.push(line);
+      continue;
+    }
+    const row = parseRow(line, profileSchemeId, externalFirst);
     if (row !== null) {
       rows.push(row);
-    } else if (looksLikeSubjectRow(line.text)) {
+    } else if (looksLikeSubjectRow(line.text) || looksLikeMarksRow(line.text)) {
       unreadable.push(line);
     }
+  }
+
+  const semesterMatch = SEMESTER_LINE.exec(joined);
+  const printed = semesterMatch?.[1] === undefined ? null : Number(semesterMatch[1]);
+
+  const leftOut = new Set<string>();
+  const read = table.flatMap((row) => {
+    const parsed = tableRow(row, profileSchemeId);
+    if (parsed === null) return [];
+    if (row.semester !== null && printed !== null && row.semester !== printed) {
+      leftOut.add(parsed.subjectCode);
+      if (!elsewhere.some((line) => line.text.includes(row.code)))
+        elsewhere.push({ text: row.line, page: row.page });
+      return [];
+    }
+    return [parsed];
+  });
+  if (read.length > 0) {
+    const codes = new Set(read.map((row) => row.subjectCode));
+    const others = rows.filter(
+      (row) => !codes.has(row.subjectCode) && !leftOut.has(row.subjectCode),
+    );
+    rows.splice(0, rows.length, ...read, ...others);
+    const isRead = (line: ImportLine): boolean =>
+      table.some((row) => codes.has(subjectKey(row.code)) && line.text.includes(row.code));
+    unreadable.splice(0, unreadable.length, ...unreadable.filter((line) => !isRead(line)));
   }
 
   const cues = CARD_CUES.filter((cue) => cue.test(joined)).length;
   /*
    * A document is a result card when it says so AND has rows in it. Rows alone
    * would admit any table; cues alone would admit a covering letter about
-   * results that contains no marks.
+   * results that contains no marks. The exception is rows that nothing but a
+   * result prints (`hasResultRows`).
    */
-  const looksLikeResultCard = cues >= 2 && rows.length > 0;
+  const looksLikeResultCard = (cues >= 2 && rows.length > 0) || hasResultRows(rows);
 
-  const semesterMatch = SEMESTER_LINE.exec(joined);
-  const semester =
-    semesterMatch?.[1] === undefined
-      ? null
-      : Number(semesterMatch[1]) >= 1 && Number(semesterMatch[1]) <= 8
-        ? Number(semesterMatch[1])
-        : null;
+  // A printed 0 stays "not printed", as before.
+  const semester = printed !== null && printed >= 1 && printed <= 8 ? printed : null;
+  const unsupportedSemester = printed !== null && printed > 8 ? printed : null;
 
   const warnings: RowWarning[] = [];
   if (unreadable.length > 0) {
@@ -489,7 +693,12 @@ export function parseResultCard(
           : `${String(unreadable.length)} lines look like subject rows but could not be read. Check them against your card and add any that are missing by hand.`,
     });
   }
-  if (looksLikeResultCard && semester === null) {
+  if (unsupportedSemester !== null) {
+    warnings.push({
+      kind: 'unsupported_semester',
+      message: unsupportedSemesterMessage(unsupportedSemester),
+    });
+  } else if (looksLikeResultCard && semester === null) {
     warnings.push({
       kind: 'unknown_status',
       message: 'The semester was not printed on this document. Choose it before importing.',
@@ -498,8 +707,10 @@ export function parseResultCard(
 
   return {
     semester,
+    unsupportedSemester,
     rows,
     unreadableRows: unreadable,
+    otherSemesterRows: elsewhere,
     looksLikeResultCard,
     seatNumber: SEAT_NUMBER.exec(joined)?.[1] ?? null,
     warnings,
@@ -539,6 +750,11 @@ export function rowToSubject(
     gradePoint: null,
     credits: reference?.credits ?? null,
     hasSee: reference?.hasSee ?? null,
-    provenance: reference === null ? 'manual' : 'catalogue',
+    /* `catalogue` only when the reference actually supplied a value — a match
+       with nothing in it has vouched for nothing. */
+    provenance:
+      reference !== null && (reference.credits !== null || reference.hasSee !== null)
+        ? 'catalogue'
+        : 'manual',
   });
 }

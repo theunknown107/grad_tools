@@ -8,12 +8,18 @@
  */
 
 import { render, type RenderResult } from '@testing-library/react';
+import { screen } from '@testing-library/dom';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import type {
   AttendanceRecord,
   BacklogRecord,
-  ClassMark,
+  CourseAttempt,
+  GradeCardSemester,
+  DayOverride,
+  LedgerEntry,
+  RemoteSnapshot,
   SemesterRecord,
   SemesterResult,
   SchemeCourse,
@@ -27,7 +33,10 @@ import type { SavedExamTimetable, StoredExamEvent } from '../src/domain/exam-imp
 import type { NotificationPreferences, NotificationRecord } from '../src/domain/notifications.js';
 import type { RepositoryBundle } from '../src/repositories/types.js';
 import { RepositoryProvider } from '../src/repositories/context.js';
-import { ToastProvider } from '../src/components/ui/Toast.js';
+import { asStudentProfileId } from '../src/domain/identity.js';
+import { TooltipProvider } from '../src/components/ui/tooltip.js';
+import { Toaster } from '../src/components/ui/feedback.js';
+import { ThemeProvider } from '../src/hooks/useTheme.js';
 
 export interface MemorySeed {
   profile?: StudentProfile | null;
@@ -38,10 +47,14 @@ export interface MemorySeed {
   semesterSubjects?: SemesterSubject[];
   backlogs?: BacklogRecord[];
   calendars?: SavedCalendar[];
-  classMarks?: ClassMark[];
+  attendanceLedger?: LedgerEntry[];
+  timetableOverrides?: DayOverride[];
+  remoteSnapshots?: RemoteSnapshot[];
   schemeCourses?: SchemeCourse[];
   examTimetables?: SavedExamTimetable[];
   examEvents?: StoredExamEvent[];
+  gradeCards?: GradeCardSemester[];
+  courseAttempts?: CourseAttempt[];
   timetableImports?: SavedTimetable[];
   notificationState?: NotificationRecord[];
   notificationPreferences?: NotificationPreferences | null;
@@ -73,11 +86,15 @@ export function createMemoryRepositories(seed: MemorySeed = {}) {
   const semesterSubjects = listRepo<SemesterSubject>(seed.semesterSubjects ?? []);
   const backlogs = listRepo<BacklogRecord>(seed.backlogs ?? []);
   const calendars = listRepo<SavedCalendar>(seed.calendars ?? []);
-  const classMarks = listRepo<ClassMark>(seed.classMarks ?? []);
+  const attendanceLedger = listRepo<LedgerEntry>(seed.attendanceLedger ?? []);
+  const timetableOverrides = listRepo<DayOverride>(seed.timetableOverrides ?? []);
+  const remoteSnapshots = listRepo<RemoteSnapshot>(seed.remoteSnapshots ?? []);
   const schemeCourses = listRepo<SchemeCourse>(seed.schemeCourses ?? []);
   const timetableImports = listRepo<SavedTimetable>(seed.timetableImports ?? []);
   const examTimetables = listRepo<SavedExamTimetable>(seed.examTimetables ?? []);
   const examEvents = listRepo<StoredExamEvent>(seed.examEvents ?? []);
+  const gradeCards = listRepo<GradeCardSemester>(seed.gradeCards ?? []);
+  const courseAttempts = listRepo<CourseAttempt>(seed.courseAttempts ?? []);
   let notificationState: NotificationRecord[] = [...(seed.notificationState ?? [])];
   let notificationPreferences: NotificationPreferences | null =
     seed.notificationPreferences ?? null;
@@ -102,10 +119,14 @@ export function createMemoryRepositories(seed: MemorySeed = {}) {
     backlogs,
     calendars,
     timetableImports,
-    classMarks,
+    attendanceLedger,
+    timetableOverrides,
+    remoteSnapshots,
     schemeCourses,
     examTimetables,
     examEvents,
+    gradeCards,
+    courseAttempts,
     notifications: {
       async listStates() {
         return notificationState;
@@ -134,10 +155,14 @@ export function createMemoryRepositories(seed: MemorySeed = {}) {
       backlogs: backlogs.peek,
       calendars: calendars.peek,
       timetableImports: timetableImports.peek,
-      classMarks: classMarks.peek,
+      attendanceLedger: attendanceLedger.peek,
+      timetableOverrides: timetableOverrides.peek,
+      remoteSnapshots: remoteSnapshots.peek,
       schemeCourses: schemeCourses.peek,
       examTimetables: examTimetables.peek,
       examEvents: examEvents.peek,
+      gradeCards: gradeCards.peek,
+      courseAttempts: courseAttempts.peek,
       notificationState: () => notificationState,
       notificationPreferences: () => notificationPreferences,
     },
@@ -153,16 +178,48 @@ export function renderWith(
     <MemoryRouter initialEntries={[route]}>
       <RepositoryProvider repositories={repositories}>
         {/*
-          THE TOAST PROVIDER, BECAUSE THE APP ALWAYS HAS ONE.
-          
-          `AppShell` mounts it around every route, so any component in the
-          product can announce a confirmation. A page rendered bare in a test
-          has no shell, and `useToast` throws by design rather than doing
-          nothing quietly — so the harness supplies what the app supplies, and
-          a page test exercises the same tree the browser does.
+          THE PROVIDERS THE SHELL ALWAYS SUPPLIES: appearance, tooltips and toasts.
+          A page rendered bare in a test gets the same tree the browser does.
         */}
-        <ToastProvider>{ui}</ToastProvider>
+        <ThemeProvider>
+          <TooltipProvider>
+            {ui}
+            <Toaster />
+          </TooltipProvider>
+        </ThemeProvider>
       </RepositoryProvider>
     </MemoryRouter>,
   );
+}
+
+/**
+ * Picks an option from a Radix Select: open the trigger named `label`, then
+ * press the option named `option`. Radix renders its list in a portal, so the
+ * option is found on the whole screen rather than inside the trigger.
+ */
+export async function choose(label: RegExp | string, option: RegExp | string): Promise<void> {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('combobox', { name: label }));
+  await user.click(await screen.findByRole('option', { name: option }));
+}
+
+/**
+ * A saved profile with no academic data — an "empty account", NOT a brand-new
+ * user. Seed it where a test needs the full dashboard (standing, Today) to
+ * render its honest empty states, rather than the stripped first-run.
+ */
+export function emptyProfile(): StudentProfile {
+  return {
+    id: asStudentProfileId('99999999-9999-4999-8999-999999999999'),
+    authUserId: null,
+    displayName: null,
+    usn: null,
+    collegeName: null,
+    schemeId: 'vtu-2022',
+    programme: null,
+    branch: null,
+    currentSemester: null,
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-01-01T00:00:00Z',
+  };
 }

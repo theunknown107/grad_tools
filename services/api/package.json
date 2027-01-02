@@ -1,20 +1,21 @@
 {
   "name": "@gradtools/api",
-  "license": "MIT",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "GradTools reference-data API. Read-only public academic reference data. No student data (docs/33 \u00a733.3).",
+  "description": "GradTools reference-data API. Read-only public academic reference data. No student data (docs/33 §33.3).",
   "main": "./src/main.ts",
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "start": "tsx src/main.ts",
     "worker": "tsx scripts/vtu-monitor.ts --fanout",
     "migrate": "tsx src/db/migrate.ts",
+    "retention:audit": "tsx scripts/retention-audit.ts",
     "seed": "tsx src/db/seed.ts",
     "seed:demo": "tsx src/db/seed-demo.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "tsc --noEmit -p tsconfig.build.json",
+    "bundle:vercel": "node scripts/bundle-vercel.mjs",
     "reference:coverage": "tsx scripts/reference-coverage.ts",
     "source:inventory": "tsx scripts/source-inventory.ts",
     "vtu:discover": "tsx scripts/vtu-discover.ts",
@@ -22,15 +23,20 @@
     "vtu:monitor": "tsx scripts/vtu-monitor.ts",
     "vtu:normalize": "tsx scripts/vtu-normalize.ts",
     "vtu:smoke": "tsx scripts/vtu-smoke.ts",
+    "vtu:supply": "tsx scripts/vtu-supply.ts",
     "vtu:sync": "tsx scripts/vtu-sync.ts",
     "vtu:validate": "tsx scripts/vtu-validate.ts"
   },
   "dependencies": {
+    "@clerk/express": "2.1.77",
+    "@google/genai": "^2.24.0",
     "@gradtools/academic-rules": "workspace:*",
     "@gradtools/shared-types": "workspace:*",
     "@gradtools/vtu-catalogue": "workspace:*",
+    "@vercel/functions": "4.0.8",
     "cors": "^2.8.6",
     "express": "^5.3.0",
+    "express-rate-limit": "^7.5.1",
     "helmet": "^8.2.0",
     "jose": "^6.2.19",
     "pdfjs-dist": "^6.5.438",
@@ -43,7 +49,9 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/supertest": "^7.2.1",
+    "esbuild": "0.28.2",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15"
-  }
+  },
+  "license": "MIT"
 }

@@ -7,10 +7,33 @@
  * package so there is exactly one implementation of what a VTU scheme says.
  */
 export type { PositionedText } from './positioned-text.js';
+export { codeScheme } from './code-scheme.js';
 export {
+  departmentColumn,
+  nextTableCodeX,
   parseScheme,
   schemePages,
+  selectReading,
+} from './scheme-import.js';
+export {
+  PUBLICATION_SCOPE_2022,
+  CATALOGUE_EXCLUSIONS_2022,
+  inScope,
+  exclusionFor,
+  mergeCatalogue,
+  type PublicationScope,
+  type CatalogueExclusion,
+  type PublicationIdentity,
+  type MergeAction,
+  type MergeDecision,
+  type MergeRow,
+  type MergeResult,
+} from './publication.js';
+export {
   semesterTotalsOf,
+  suspectTitle,
+  supersedingPairIn,
+  type SupersedingCode,
   type ParsedScheme,
   type SchemeCourse,
   type SchemePage,
@@ -47,3 +70,30 @@ export {
   type CourseProvenance,
   type CreditBasis,
 } from './types.js';
+
+export {
+  cycleGroupOf,
+  optionCellsOf,
+  streamMembershipOf,
+  streamForProgramme,
+  resolveFirstYearForStream,
+  type StreamMembership,
+  type ResolvedFirstYearCourse,
+  type UnresolvedFirstYearSlot,
+  type FirstYearResolution,
+  type OptionCell,
+} from './first-year-streams.js';
+
+export {
+  buildResultCards,
+  findVtuResultSession,
+  vtuResultCards,
+  vtuResultCatalog,
+  type RawResultEntry,
+  type VtuResultCard,
+  type VtuResultCatalog,
+  type VtuResultSection,
+  type VtuResultSession,
+  type VtuResultType,
+  type VtuSessionAnomaly,
+} from './result-sessions.js';

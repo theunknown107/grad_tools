@@ -1,0 +1,36 @@
+# A few small reads a day, so Supabase Free is less likely to pause the projects.
+#
+# NOT AN UPTIME GUARANTEE. Supabase pauses a free project after about a week of
+# low activity and does not define "activity" exactly. GitHub can also delay or
+# drop a scheduled run. A paused project keeps its data; resume it in the dashboard.
+#
+# The request asks for a table that signed-out visitors may not read. PostgreSQL
+# itself answers 42501 (permission denied), which proves the database was awake,
+# and no data can come back. The publishable key is public: every browser has it.
+name: keepalive
+on:
+  schedule:
+    - cron: '17 3,9,15 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [STAGING, PRODUCTION]
+    steps:
+      - env:
+          URL: ${{ vars[format('{0}_SUPABASE_URL', matrix.project)] }}
+          KEY: ${{ vars[format('{0}_SUPABASE_PUBLISHABLE_KEY', matrix.project)] }}
+        run: |
+          [ -n "$URL" ] && [ -n "$KEY" ] || { echo '::error::URL or publishable key variable is not set.'; exit 1; }
+          for attempt in 1 2 3; do
+            body="$(curl -sS --max-time 30 -H "apikey: $KEY" "$URL/rest/v1/student_profiles?select=id&limit=1" || true)"
+            case "$body" in *'"42501"'*) echo 'The database answered.'; exit 0 ;; '[]') echo 'The database answered.'; exit 0 ;; esac
+            sleep $((attempt * 15))
+          done
+          echo '::error::No answer from the database. It may be paused: open the Supabase dashboard.'
+          exit 1

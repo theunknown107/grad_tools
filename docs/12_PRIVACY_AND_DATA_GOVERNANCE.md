@@ -1,6 +1,7 @@
 # 12 — Privacy and Data Governance
 
 **Status:** Phase 1 draft
+**Public policy:** `packages/shared-types/src/privacy.ts` (draft, not in force). It was written from the current code; where this older internal document disagrees with it, for example on Sentry, email delivery, automatic inactive-account deletion or backups, the policy is the accurate one.
 **Audience:** includes non-engineers — a college representative or a privacy reviewer should be able to read this document alone and understand exactly what GradTools holds.
 
 ---
@@ -60,6 +61,8 @@ Every category, its purpose, legal basis, storage location and retention. This t
 | 3 | **USN** | Labelling saved results | Consent, optional (`DEC-002`) | Local; server if account | Until deletion |
 | ~~4~~ | ~~Date of birth~~ | **Not collected** — removed by `DEC-008`; no approved feature requires it | — | — | — |
 | 5 | **College, scheme, branch, semester** | Selecting the correct rule set and subjects | Consent | Local; server if account | Until deletion |
+| 5a | **Admission year, expected passout year, entry route (PUC/Diploma), identity-confirmed time** | Profile facts the student states at setup (`DEC-046`); nothing is derived from them | Consent, optional | Local; server if account | Until deletion |
+| 5b | **Result provenance** (`source`: kind, VTU session id, import time, parser version) | Showing where an imported result came from | Consent | Local only — not synced | Until deletion |
 | 6 | **Semester results (marks, grades)** | SGPA/CGPA, backlogs, analytics | Consent | Local; server if account | Until deletion |
 | 7 | **Attendance counts** | Attendance % and bunk planning | Consent | Local; server if account | Until deletion |
 | 8 | **Timetable** | Schedule display, reminders | Consent | Local; server if account | Until deletion |
@@ -198,7 +201,8 @@ Concrete decisions where less was chosen over more:
 | Data | Retention | Trigger |
 |---|---|---|
 | Student academic and personal data | Until deletion requested | User action |
-| Inactive account (no sign-in for 24 months) | Warning email, then deletion 30 days later | Automated |
+| Inactive account | **Kept. Nothing deletes one.** A policy is [proposed](legal/RETENTION_PROPOSAL.md), not approved | None |
+| Deletion entries (`record_tombstones`: owner, collection, record id, revision, time; no content) | Until the account is deleted | Account deletion |
 | Login tokens | 24 h | Nightly purge |
 | Sessions | 30 days after expiry | Nightly purge |
 | Server logs | 30 days | Rotation |
@@ -325,11 +329,12 @@ nothing to request the deletion of.
 
 ### Browser notifications
 
-Permission is **never requested on page load**. It is requested only when a
-student presses the control that asks for it, and the UI states before they
-press it that the notification works only while GradTools is open — because
-without a server there is no push, and implying otherwise would be a promise the
-app cannot keep.
+**Browser notification permission is never requested.** GradTools shows no
+browser or system notification — no `Notification` call, no service worker, no
+push — so Settings → Notifications says that browser notifications are not
+available yet and offers no control. (An earlier control asked for permission
+and then reported notifications as on while nothing ever showed one; it was
+removed rather than left as a promise the app could not keep.)
 
 ### Demo content
 
@@ -538,6 +543,31 @@ Git history was therefore rewritten as well, on 2026-08-31 — see `31` §31.19
 for the purge and, importantly, for what it did **not** achieve. Do not read
 this section as a claim that the data is gone from the internet.
 
+### A second exposure, found 2026-11-01
+
+The 2026-08-31 search covered file contents, not commit messages, and it looked for
+the document rather than the numbers in it. A first note on this exposure, written
+the same day, called it one row. That was wrong: comparing against the private
+pre-purge fixture showed the whole card.
+
+All nine rows came back in test files after the purge, renamed to invented `BQ`
+course codes, and four commit messages and `docs/16` quote some of them. Changing a
+course code does not make a mark synthetic.
+
+The public branches and the `v1.0.0` tag were rewritten on 2026-11-01. GitHub still
+has to clear `refs/pull/*`, cached views and old commits reachable by SHA, so do not
+read this as a claim that the data has gone. The working trees hold invented values.
+
+Three checks now apply. `apps/web/test/fixture-privacy.test.ts` counts every
+result-shaped row in the tests, whatever its course code, so a new row needs a
+person to confirm its marks were invented. `tests/private-record-scan.mjs` compares
+real values held outside the repository, including inside Office files. Local git
+hooks run the same comparison on commits, commit messages and pushes.
+
+None of them reads text inside an image: the card also sat in a PNG fixture as
+pixels, so review image fixtures by eye. The rule stands: invent test marks, never
+transcribe them, and never quote a real value in a commit message.
+
 ## 12.17 Reading a result card that is a picture (M10A.6B)
 
 A student can now import a photograph or a scan of a result card. The claim
@@ -550,19 +580,16 @@ device, and neither does anything read from it.**
 |---|---|
 | The image | Decoded, recognised and discarded in the tab. Never uploaded. |
 | The recognised text | Held in memory for review. Only the result a student confirms is saved. |
-| The recogniser | Tesseract, compiled to WebAssembly, running in a worker on the page. |
+| The recogniser | PaddleOCR networks on ONNX Runtime, compiled to WebAssembly, running in a worker on the page. |
 | Its assets | Copied out of `node_modules` into `apps/web/public/ocr/` at build time and served from our own origin. |
 | External OCR APIs | None. No OpenAI, no Anthropic, no Gemini, no cloud OCR service. |
 
 ### The CDN was the whole problem
 
-tesseract.js defaults `workerPath`, `corePath` and `langPath` to jsDelivr. Left
-alone, a page with a student's result card open in it would fetch ~6.6MB from a
-third party, telling that third party **when a student reads their marks** — and
-the feature would stop working with the network off. All three paths are set
-explicitly, and the two that matter are built by string concatenation
-(`${langPath}/${lang}.traineddata.gz`), which is why a bundler import cannot
-serve them and a copy step into `public/` can.
+The first engine, tesseract.js, fetched its files from jsDelivr by default. That
+would have told a third party **when a student reads their marks**, and stopped
+the feature working offline. The current engine has no such default, and the rule
+is unchanged: every file it needs is served from our own origin.
 
 That is a claim about a running page, not about a configuration file, so it is
 checked as one: `tests/ocr-qa.mjs` records every request the page makes while
@@ -572,7 +599,7 @@ writing: three requests to `/ocr/`, all local; **zero off-origin**.
 ### What a student pays for it
 
 Nothing until they import a picture. The engine is a lazily-loaded chunk, and
-the ~6.65MB of worker, core and language model is fetched on first use and then
+the engine and its networks (17 to 18 MB compressed) are fetched on first use and then
 cached by the browser. A student who only ever imports text PDFs never
 downloads any of it.
 
@@ -617,9 +644,7 @@ file" is a claim about what is on the device afterwards:
 | Key | Size | What it is |
 |---|---|---|
 | `gradtools:v1:anon:results` | 3,091 B | The confirmed semesters. Numbers. |
-| `./eng.traineddata` | ~5 MB | **tesseract.js's own cache of its language model.** |
+| `./eng.traineddata` | ~5 MB | The old engine's cache of its language model. **No longer written; deleted the next time a picture is read.** |
 
-The engine's cache is intentional: it is what stops a student re-downloading the
-model on every import and what lets recognition work offline. It is not a
-document. No binary value, no PDF or data-URL signature, and nothing at all in
+Since 2026-12-24 the engine's files are held only by the browser's own HTTP cache. No binary value, no PDF or data-URL signature, and nothing at all in
 local or session storage — asserted on every run of the workflow harness.

@@ -24,6 +24,7 @@ import {
   normalizeResultSubject,
   semesterBacklogs,
   resolveSubjectGrade,
+  semesterCsv,
   semesterSgpa,
   sgpaInputs,
   validateResultSubject,
@@ -120,7 +121,7 @@ describe('validation', () => {
     // No grade, no grade point, no credits, no SGPA — and it saves. This is the
     // whole of OQ-049 in one assertion.
     const issues = validateResultSubject(
-      subject({ internal: 38, external: 18, total: 56, resultStatus: 'P' }),
+      subject({ internal: 38, external: 21, total: 59, resultStatus: 'P' }),
       ruleSet,
     );
     expect(issues).toEqual([]);
@@ -157,9 +158,9 @@ describe('validation', () => {
      * 50, because a course with no SEE is assessed on CIE over the whole 100
      * (22OB 6.1(3)). Bounding every internal at 50 would refuse a printed row.
      */
-    expect(validateResultSubject(subject({ hasSee: false, internal: 72 }), ruleSet)).toEqual([]);
+    expect(validateResultSubject(subject({ hasSee: false, internal: 96 }), ruleSet)).toEqual([]);
     expect(
-      validateResultSubject(subject({ hasSee: true, internal: 72 }), ruleSet).map((i) => i.field),
+      validateResultSubject(subject({ hasSee: true, internal: 96 }), ruleSet).map((i) => i.field),
     ).toEqual(['internal']);
   });
 
@@ -264,7 +265,7 @@ describe('backlog and SEE applicability', () => {
      * Row `b` is the genuinely ambiguous one: `hasSee` unknown, an external of
      * 0, AND an internal that fits the CIE scale. All three matter now. A
      * positive external resolves (marks prove the exam happened) and an
-     * internal ABOVE `cieMax` resolves the other way (72 is not a mark out of
+     * internal ABOVE `cieMax` resolves the other way (96 is not a mark out of
      * 50), so the only shape left unanswerable is this one — which is exactly
      * the case DEC-037 describes.
      */
@@ -429,7 +430,7 @@ describe('the calculated total', () => {
 
   it('agrees silently when the columns add up', () => {
     const evaluation = evaluateResultSubject(
-      subject({ hasSee: true, internal: 38, external: 18, total: 56 }),
+      subject({ hasSee: true, internal: 38, external: 21, total: 59 }),
       ruleSet,
     );
     expect(evaluation.totalDisagrees).toBe(false);
@@ -461,7 +462,7 @@ describe('SGPA from a semester', () => {
     // A real fourth semester. Nothing anywhere assumes eight.
     const { sgpa, credits } = semesterSgpa(result(graded(9)), ruleSet);
     expect(sgpa).toBeCloseTo(8, 5);
-    expect(credits).toBe(36); // nine subjects of 4 credits
+    expect(credits).toBe(36);
   });
 
   it('refuses to grade a semester where one subject has no grade', () => {
@@ -539,8 +540,8 @@ describe('SGPA from a semester', () => {
      * prints none. The rules engine was already banding these totals correctly
      * a few lines away in `evaluateResultSubject`; nothing passed the answer on.
      *
-     * 80/100 is A+ (9) and 72/100 is A (8), both by 22OB 6.1's percentage
-     * bands. Credit-weighted over 4 and 2 credits: (9x4 + 8x2) / 6 = 8.67.
+     * 80/100 is A+ (9) and 96/100 is O (10), both by 22OB 6.1's percentage
+     * bands. Credit-weighted over 4 and 2 credits: (9x4 + 10x2) / 6 = 9.33.
      */
     const provisional = result([
       subject({
@@ -612,6 +613,105 @@ describe('SGPA from a semester', () => {
     expect(resolveSubjectGrade(failed, ruleSet)).toBeNull();
     expect(sgpaInputs(result([failed]), ruleSet).missing).toEqual([
       { subjectCode: 'BCS401', reason: 'no grade' },
+    ]);
+  });
+
+  /* A passed 4-credit A+ (9 points) beside each failed row below. */
+  const passed = subject({
+    id: 'p',
+    subjectCode: 'BCS402',
+    internal: 46,
+    external: 34,
+    total: 80,
+    hasSee: true,
+    credits: 4,
+  });
+
+  it('counts a printed F as 0 points with its credits in the denominator', () => {
+    const printed = subject({ id: 'f', subjectCode: 'BCS401', credits: 4, gradeLetter: 'F' });
+    // (9x4 + 0x4) / 8 = 4.5 — an F is a real attempt (docs/16 §16.4).
+    expect(semesterSgpa(result([passed, printed]), ruleSet).sgpa).toBe(4.5);
+  });
+
+  it('grades F where every reading agrees: F band, CIE passed, SEE sat (OQ-054)', () => {
+    /*
+     * Total 35 bands to F under 22OB 6.1 and fails the overall head, so
+     * "band by percentage" and "a failed course is F" both say F. CIE 25
+     * passed (not DX); external 10 > 0 (sat, not AB). Only the SEE head and
+     * the total failed.
+     */
+    const failed = subject({
+      id: 'f',
+      subjectCode: 'BCS401',
+      internal: 25,
+      external: 10,
+      total: 35,
+      hasSee: true,
+      credits: 4,
+    });
+    expect(resolveSubjectGrade(failed, ruleSet)).toEqual({ letter: 'F', from: 'computed' });
+    const { sgpa, inputs } = semesterSgpa(result([passed, failed]), ruleSet);
+    expect(inputs.complete).toBe(true);
+    expect(sgpa).toBe(4.5);
+  });
+
+  it('still refuses a failed course whose total bands to a passing letter (F or P?)', () => {
+    // SEE 15 is below 35% of 50; the total of 40 bands to P. OQ-054 proper.
+    const failed = subject({
+      id: 'f',
+      subjectCode: 'BCS401',
+      internal: 25,
+      external: 15,
+      total: 40,
+      hasSee: true,
+      credits: 4,
+    });
+    expect(resolveSubjectGrade(failed, ruleSet)).toBeNull();
+    expect(sgpaInputs(result([passed, failed]), ruleSet).missing).toEqual([
+      { subjectCode: 'BCS401', reason: 'no grade' },
+    ]);
+  });
+
+  it('still refuses a CIE shortfall (DX?) and an external of 0 (AB?)', () => {
+    const shortfall = subject({
+      id: 'f1',
+      subjectCode: 'BCS401',
+      internal: 12,
+      external: 20,
+      total: 32,
+      hasSee: true,
+      credits: 4,
+    });
+    const absent = subject({
+      id: 'f2',
+      subjectCode: 'BCS403',
+      internal: 30,
+      external: 0,
+      total: 30,
+      hasSee: true,
+      credits: 4,
+    });
+    expect(resolveSubjectGrade(shortfall, ruleSet)).toBeNull();
+    expect(resolveSubjectGrade(absent, ruleSet)).toBeNull();
+    expect(semesterSgpa(result([passed, shortfall, absent]), ruleSet).sgpa).toBeNull();
+  });
+
+  it('still refuses a row whose SEE applicability or marks are unknown', () => {
+    const unknownSee = subject({
+      id: 'u1',
+      subjectCode: 'BCS401',
+      internal: 25,
+      external: 0,
+      total: 25,
+      hasSee: null,
+      credits: 4,
+    });
+    const noMarks = subject({ id: 'u2', subjectCode: 'BCS403', hasSee: true, credits: 4 });
+    expect(resolveSubjectGrade(unknownSee, ruleSet)).toBeNull();
+    expect(resolveSubjectGrade(noMarks, ruleSet)).toBeNull();
+    expect(sgpaInputs(result([passed, unknownSee, noMarks]), ruleSet).missing).toEqual([
+      { subjectCode: 'BCS401', reason: 'no grade' },
+      { subjectCode: 'BCS403', reason: 'no grade' },
     ]);
   });
 });
@@ -732,5 +832,100 @@ describe('a link to the catalogue, and taking it back', () => {
       provenance: 'manual',
     });
     expect(row.catalogueCode).toBeNull();
+  });
+});
+
+describe('semesterCsv', () => {
+  const base = normalizeResultSubject({
+    id: 'x',
+    subjectCode: 'BCS401',
+    subjectTitle: 'Algorithms',
+  });
+  const result = (subjects: ReturnType<typeof normalizeResultSubject>[]) =>
+    ({
+      id: 'r4',
+      profileId: 'p',
+      semester: 4,
+      schemeId: 'vtu-2022',
+      ruleSetId: vtu2022RuleSet.id,
+      sgpaAsserted: null,
+      subjects,
+      createdAt: '',
+      updatedAt: '',
+    }) as unknown as SemesterResult;
+
+  it('writes the printed values and leaves the unknown ones empty', () => {
+    const csv = semesterCsv(
+      result([
+        {
+          ...base,
+          internal: 46,
+          external: 34,
+          total: 80,
+          credits: 4,
+          gradeLetter: 'A',
+          resultStatus: 'P',
+        },
+      ]),
+      vtu2022RuleSet,
+    );
+    expect(csv.split('\r\n')[0]).toBe(
+      'Semester,Code,Course,Internal,External,Total,Credits,Grade,Result',
+    );
+    expect(csv.split('\r\n')[1]).toBe('4,BCS401,Algorithms,46,34,80,4,A,P');
+    const blank = semesterCsv(result([base]), vtu2022RuleSet).split('\r\n')[1];
+    expect(blank).toBe('4,BCS401,Algorithms,,,,,,');
+  });
+
+  it('quotes commas and quotes, and never lets a title run as a formula', () => {
+    const csv = semesterCsv(
+      result([
+        { ...base, subjectTitle: 'Design, "Analysis"' },
+        { ...base, id: 'y', subjectTitle: '=HYPERLINK("http://x")' },
+      ]),
+      vtu2022RuleSet,
+    ).split('\r\n');
+    expect(csv[1]).toContain('"Design, ""Analysis"""');
+    expect(csv[2]).toContain(`"'=HYPERLINK(""http://x"")"`);
+  });
+});
+
+describe('semesterSgpa grade points', () => {
+  it('reports the credit-weighted sum behind the SGPA, and nothing when there is no SGPA', () => {
+    const subject = (id: string, credits: number | null, gradeLetter: string | null) =>
+      normalizeResultSubject({
+        id,
+        subjectCode: `BCS30${id}`,
+        subjectTitle: id,
+        credits,
+        gradeLetter,
+      });
+    const semester = (subjects: ReturnType<typeof normalizeResultSubject>[]) =>
+      ({
+        id: 'r',
+        profileId: 'p',
+        semester: 3,
+        schemeId: 'vtu-2022',
+        ruleSetId: vtu2022RuleSet.id,
+        sgpaAsserted: null,
+        subjects,
+        createdAt: '',
+        updatedAt: '',
+      }) as unknown as SemesterResult;
+
+    // 4 × A (8) + 3 × O (10) = 62.
+    const graded = semesterSgpa(
+      semester([subject('1', 4, 'A'), subject('2', 3, 'O')]),
+      vtu2022RuleSet,
+    );
+    expect(graded.gradePoints).toBe(62);
+    expect(graded.sgpa).toBeCloseTo(62 / 7, 2);
+
+    const partial = semesterSgpa(
+      semester([subject('1', 4, 'A'), subject('2', null, null)]),
+      vtu2022RuleSet,
+    );
+    expect(partial.sgpa).toBeNull();
+    expect(partial.gradePoints).toBeNull();
   });
 });

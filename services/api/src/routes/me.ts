@@ -30,9 +30,12 @@ import { Router, type Request, type Response } from 'express';
 import express from 'express';
 import { z } from 'zod';
 import {
+  CURRENT_TERMS,
   STUDENT_ROUTES,
+  TERMS_ROUTES,
   profileInputSchema,
   syncPushSchema,
+  termsAcceptanceInputSchema,
   type CloudProfile,
   type SyncOutcome,
   type SyncRecord,
@@ -47,7 +50,9 @@ import {
   unreadCount,
 } from '../monitor/inbox.js';
 import { addListener, forClient, MAX_CONNECTIONS_PER_USER } from '../monitor/realtime.js';
-import { requireSession, sessionOf, type Verifier } from '../auth/session.js';
+import { requireSession, sessionOf, type SessionSource } from '../auth/session.js';
+import { supportIdFor } from '../support/id.js';
+import { acceptTerms, readAcceptance } from '../account/terms-store.js';
 import { ApiError, notFound } from '../http/errors.js';
 import {
   COLLECTION_TABLES,
@@ -59,13 +64,17 @@ import {
 
 export interface StudentRouterDeps {
   readonly cloud: Sql;
-  readonly verify: Verifier;
+  readonly verify: SessionSource;
   /**
    * Present only where an admin connection is configured. Returns false when
    * the account was already gone, so "deleted" and "there was nothing to
    * delete" stay distinguishable (docs/25 §25.15).
    */
   readonly deleteAccount?: (userId: string) => Promise<boolean>;
+  /** `false` where nothing can ring the doorbell (a serverless host). */
+  readonly realtime?: boolean | undefined;
+  /** Whether this deployment can read documents with AI, so the app offers it only then. */
+  readonly documentAi?: boolean;
 }
 
 export function createStudentRouter(deps: StudentRouterDeps): Router {
@@ -94,7 +103,12 @@ export function createStudentRouter(deps: StudentRouterDeps): Router {
    */
   router.get(STUDENT_ROUTES.me, guard, async (req: Request, res: Response) => {
     const session = sessionOf(req);
-    const profile = await withUser(deps.cloud, session, (tx) => readProfile(tx));
+    // Profile and Terms acceptance are read in ONE RLS-scoped transaction, so the
+    // onboarding gate sees a consistent view of both in a single round trip.
+    const { profile, terms } = await withUser(deps.cloud, session, async (tx) => ({
+      profile: await readProfile(tx),
+      terms: await readAcceptance(tx, CURRENT_TERMS.version),
+    }));
 
     res.json({
       identity: {
@@ -105,12 +119,57 @@ export function createStudentRouter(deps: StudentRouterDeps): Router {
             ?.provider === 'string'
             ? (session.claims as { app_metadata: { provider: string } }).app_metadata.provider
             : null,
+        /*
+         * The Support ID a student quotes when reporting a problem. Derived
+         * from the verified subject (support/id.ts), so it exposes neither the
+         * Clerk user id nor the Supabase uuid, and is stable for this account.
+         */
+        supportId: supportIdFor(session.userId),
       },
       profile,
       /* A student with no cloud profile has not finished onboarding. */
       onboarded: profile !== null,
+      /*
+       * Terms gate state (TERMS-AND-ONBOARDING). `currentVersion` is what the
+       * client must have accepted; `terms` is this account's acceptance of it,
+       * or null. The onboarding gate reads this — never localStorage.
+       */
+      termsCurrentVersion: CURRENT_TERMS.version,
+      terms,
+      documentAi: deps.documentAi === true,
     });
   });
+
+  /* ---------------------------------------------------------------------- */
+  /* Terms & Conditions acceptance                                          */
+  /* ---------------------------------------------------------------------- */
+
+  /**
+   * Records the authenticated user's acceptance of the CURRENT Terms version.
+   *
+   * The client sends the exact version it displayed; any other version is
+   * refused, so a stale tab cannot record acceptance of terms the user never
+   * saw. The write is RLS-scoped to the verified subject and idempotent, and the
+   * stored record (version + timestamp) is returned so the client can confirm it
+   * persisted before advancing — acceptance is never assumed on the client.
+   */
+  router.post(
+    TERMS_ROUTES.acceptance,
+    guard,
+    express.json({ limit: '4kb' }),
+    async (req: Request, res: Response) => {
+      const session = sessionOf(req);
+      const { version } = termsAcceptanceInputSchema.parse(req.body);
+      if (version !== CURRENT_TERMS.version) {
+        throw new ApiError(
+          'VALIDATION_FAILED',
+          'Those are not the current Terms. Reload and try again.',
+        );
+      }
+      const acceptance = await withUser(deps.cloud, session, (tx) => acceptTerms(tx, version));
+      res.status(201).json(acceptance);
+    },
+  );
 
   /* ---------------------------------------------------------------------- */
   /* The profile                                                            */
@@ -156,7 +215,7 @@ export function createStudentRouter(deps: StudentRouterDeps): Router {
   /**
    * Pull everything that changed since a cursor.
    *
-   * Tombstones are INCLUDED. A deletion is a change like any other, and a pull
+   * Deletions are INCLUDED, without content. A deletion is a change like any other, and a pull
    * that omitted them would resurrect deleted records on the next push
    * (M9 §68).
    */
@@ -168,17 +227,23 @@ export function createStudentRouter(deps: StudentRouterDeps): Router {
         ? new Date(rawSince).toISOString()
         : null;
 
-    const result = await withUser(deps.cloud, session, async (tx) => ({
-      profile: await readProfile(tx),
-      records: await pullChanges(tx, since),
-    }));
+    const { cursor, ...result } = await withUser(deps.cloud, session, async (tx) => {
+      const [clock] = await tx<{ at: Date }[]>`SELECT now() - interval '2 minutes' AS at`;
+      return {
+        cursor: (clock as { at: Date }).at.toISOString(),
+        profile: await readProfile(tx),
+        records: await pullChanges(tx, since),
+      };
+    });
 
     res.json({
       ...result,
-      // The cursor the client should send next time. Taken from the server's
-      // clock, never the device's — a device with a fast clock would otherwise
-      // skip records written in the gap.
-      syncedAt: new Date().toISOString(),
+      // The cursor the client should send next time. The DATABASE's clock, which
+      // also stamps the rows, minus the longest a request may run (vercel.json
+      // `maxDuration`): a change is stamped when its transaction starts, so one
+      // still being saved during this pull would otherwise be skipped for good.
+      // The overlap sends some records twice; the client ignores repeats.
+      syncedAt: cursor,
     } satisfies { profile: CloudProfile | null; records: SyncRecord[]; syncedAt: string });
   });
 
@@ -207,6 +272,20 @@ export function createStudentRouter(deps: StudentRouterDeps): Router {
           throw new ApiError(
             'VALIDATION_FAILED',
             'Set up your profile before syncing academic records.',
+          );
+        }
+        /*
+         * TERMS ARE ENFORCED HERE, not just by the client (M9 §… terms gate).
+         * The honest client withholds the upload until the current Terms are
+         * accepted (useSync), but a stale or modified client — or any caller
+         * with a valid token and an existing profile — must not be able to
+         * write records the server considers unauthorised. Mirrors the profile
+         * guard above; refuses the UPLOAD only, local data is untouched.
+         */
+        if ((await readAcceptance(tx, CURRENT_TERMS.version)) === null) {
+          throw new ApiError(
+            'VALIDATION_FAILED',
+            'Accept the current Terms before syncing academic records.',
           );
         }
 
@@ -271,9 +350,11 @@ export function createStudentRouter(deps: StudentRouterDeps): Router {
    * Delete the account and everything in it.
    *
    * COMPLETE DELETION IS THE DEFAULT and there is no retention exception
-   * (M9 §34). Removing the `auth.users` row cascades through every student
-   * table by foreign key, so there is no list of tables here to fall out of
-   * date — the schema deletes itself.
+   * (M9 §34). Removing the `accounts` row (as the user, under RLS) cascades
+   * through every student table by foreign key, so there is no list of tables
+   * here to fall out of date — the schema deletes itself. Only then is the
+   * identity (the Clerk user) deleted, server-side (db/cloud.ts). Support reports
+   * and events live in another database and go first (`forgetSupportSubject`).
    *
    * Local data on the device is NOT touched by this route, and the interface
    * says so: it is the student's copy, on their machine, and deleting the cloud
@@ -332,6 +413,14 @@ export function createStudentRouter(deps: StudentRouterDeps): Router {
    * authority, and the client reads it on connect (§22, §26, §74).
    */
   router.get(STUDENT_ROUTES.meNotificationsStream, guard, (req: Request, res: Response) => {
+    /*
+     * 204 is how SSE tells a client not to reconnect. Holding a function open
+     * for every student would use up the free plan to deliver nothing.
+     */
+    if (deps.realtime === false) {
+      res.status(204).end();
+      return;
+    }
     const session = sessionOf(req);
 
     const send = (event: string, data: unknown): void => {

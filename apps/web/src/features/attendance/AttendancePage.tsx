@@ -1,238 +1,202 @@
 /**
- * Attendance overview and bunk planner.
+ * Attendance, drawn as a register: a verdict, then one row per course on a
+ * shared scale, worst first.
  *
- * Authority: docs/03 UF-07, docs/16 §16.7/§16.9, M3 continuation §17-§18.
+ * THE RULE IS PER COURSE, so the page leads with how many courses clear it and
+ * not with a pooled percentage, which can read as safe while one course is
+ * below the DX floor. The pooled figure stays, labelled as what it is.
  *
- * ---------------------------------------------------------------------------
- * TONE
- * ---------------------------------------------------------------------------
- * This screen reports arithmetic. It never advises a student to skip a class,
- * and never moralises about whether they should (docs/19 §19.11, docs/28
- * §28.6). "You can miss 3 more and stay above 85%" is arithmetic. "You should
- * skip tomorrow" is advice, and GradTools does not give it.
- *
- * Condonation is shown as DISCRETIONARY, never as an entitlement: the Vice
- * Chancellor may condone up to 10 points on the Principal's recommendation
- * with documented grounds (22OB 3.7(1)).
+ * Every percentage and verdict comes from @gradtools/academic-rules and the
+ * official rule set, unmodified (lib/attendance-criteria): 85% per course is
+ * the requirement, a shortage of up to 10 points may be condoned at the Vice
+ * Chancellor's discretion, and below 75% the course is DX (22OB 3.7). A
+ * personal target only adds its own line to the plan. No "attendance
+ * over time" chart is drawn: the product stores counts, not a dated history,
+ * and a trend line through numbers it does not have would be invented.
  */
 
-import { useState } from 'react';
+import { InfoButton } from '../../components/ui/info-button.js';
+import { SchemeNotice, useSchemeRules } from '../../hooks/useSchemeRules.js';
 import {
   calculateAttendance,
   calculateClassesCanMiss,
   calculateClassesMustAttend,
-  vtu2022RuleSet,
   type AttendanceStatus,
 } from '@gradtools/academic-rules';
-import type { AttendanceRecord, SemesterSubject } from '../../domain/types.js';
-import { markClass, type ClassOutcome } from '../../domain/attendance.js';
-import { PageHeader } from '../../components/AppShell.js';
-import { MetaPill } from '../../components/ui/tone.js';
-import { Icon } from '../../components/icons.js';
+import { CalendarCheck2, Check, MoreHorizontal, Plus, Trash2, X } from 'lucide-react';
+import { useState } from 'react';
+import { ExplanationDisclosure } from '../../components/academic/ExplanationDisclosure.js';
+import { Button, IconButton } from '../../components/ui/button.js';
+import { Card, CardHeader, CardRows } from '../../components/ui/card.js';
+import { Dialog, DialogBody, DialogContent } from '../../components/ui/dialog.js';
+import { Callout, EmptyState, Unavailable, toast } from '../../components/ui/feedback.js';
 import {
-  Button,
-  EmptyState,
-  ExplanationDisclosure,
-  monoClass,
-  Notice,
-  Panel,
-  StatusPill,
-  statusIcons,
-  TextField,
-  type PillTone,
-} from '../../components/ui/index.js';
-import { formatCount, formatPercent } from '../../lib/format.js';
-import { MetricStrip } from '../../components/ui/layout.js';
-import { Tooltip } from '../../components/ui/Tooltip.js';
-import { Sheet } from '../../components/ui/Sheet.js';
-import { newId, nowIso } from '../../lib/id.js';
-import { useAttendance, useProfile, useSemesterSubjects } from '../../hooks/useCollection.js';
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '../../components/ui/menu.js';
+import { Field, Input, Select } from '../../components/ui/field.js';
+import { Metric, MetricStrip } from '../../components/ui/metric.js';
+import { PageHeader } from '../../components/ui/page.js';
+import { PageSkeleton } from '../../components/ui/skeleton.js';
+import { Tooltip } from '../../components/ui/tooltip.js';
+import {
+  countDelta,
+  markClass,
+  openingFor,
+  openingOf,
+  shiftOpening,
+  type ClassOutcome,
+} from '../../domain/attendance.js';
+import { buildSemesterViews, currentSemester } from '../../domain/academics.js';
 import { asStudentProfileId } from '../../domain/identity.js';
-import styles from './attendance.module.css';
+import { type AttendanceRecord, type SemesterSubject } from '../../domain/types.js';
+import { effectiveDay } from '../../domain/day-schedule.js';
+import { Segmented } from '../../components/ui/segmented.js';
+import {
+  useAttendance,
+  useAttendanceLedger,
+  useProfile,
+  useSemesterSubjects,
+  useSemesters,
+  useTimetable,
+  useTimetableOverrides,
+} from '../../hooks/useCollection.js';
+import { SEMESTER_OPTIONS } from '../import/CalendarReview.js';
+import { useNow, useTodayLabel } from '../../hooks/useNow.js';
+import { DateView } from './DateView.js';
+import { DayView, NowLine } from './DayView.js';
+import { HistoryView } from './HistoryView.js';
+import {
+  PERSONAL_TARGET_OPTIONS,
+  attendanceRules,
+  setPersonalTarget,
+  targetRules,
+  usePersonalTarget,
+} from '../../lib/attendance-criteria.js';
+import { cn } from '../../lib/cn.js';
+import { formatCount, formatPercent } from '../../lib/format.js';
+import { newId, nowIso } from '../../lib/id.js';
 
-const ruleSet = vtu2022RuleSet;
+/* The official VTU rules, unmodified (lib/attendance-criteria). */
+const rules = attendanceRules;
 
-const STATUS_PRESENTATION: Record<
-  AttendanceStatus,
-  { tone: PillTone; label: string; icon: (typeof statusIcons)[keyof typeof statusIcons] }
-> = {
-  safe: { tone: 'success', label: 'Safe', icon: statusIcons.safe },
-  below_requirement: {
-    tone: 'warning',
-    label: 'Below requirement',
-    icon: statusIcons.below,
-  },
-  dx_risk: { tone: 'danger', label: 'DX risk', icon: statusIcons.risk },
+const STATUS: Record<AttendanceStatus, { label: string; ink: string; fill: string }> = {
+  safe: { label: 'Meets requirement', ink: 'text-ink', fill: 'bg-ink-2' },
+  below_requirement: { label: 'Below requirement', ink: 'text-warning', fill: 'bg-warning' },
+  dx_risk: { label: 'Below 75% (DX)', ink: 'text-danger', fill: 'bg-danger' },
 };
 
-/** The verdict, as a tone. Derived from the ENGINE's status, never a threshold. */
-const TONE_OF: Record<AttendanceStatus, 'safe' | 'warning' | 'danger'> = {
-  safe: 'safe',
-  below_requirement: 'warning',
-  dx_risk: 'danger',
-};
+/** Where one course stands, and the classes between it and the rule. */
+function standingOf(record: AttendanceRecord) {
+  const attendance = calculateAttendance(record.attended, record.conducted, rules());
+  if (!attendance.ok) return null;
+  const { percentage, status } = attendance.value;
+  const canMiss = calculateClassesCanMiss(record.attended, record.conducted, rules());
+  const mustAttend = calculateClassesMustAttend(record.attended, record.conducted, rules());
+  const margin =
+    status === 'safe'
+      ? canMiss.ok && canMiss.value > 0
+        ? `Margin of ${String(canMiss.value)}`
+        : 'No margin'
+      : mustAttend.ok && mustAttend.value > 0
+        ? `Attend next ${String(mustAttend.value)}`
+        : STATUS[status].label;
+  return { percentage, status, margin };
+}
 
-/** A course's real name, or null when the student has not entered one. */
+/**
+ * The student's own goal, at or above the requirement. It never changes a
+ * verdict: it only adds its own line to each course's plan.
+ */
+function TargetPicker({ value }: { readonly value: number }) {
+  return (
+    <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1.5 sm:w-auto sm:flex-nowrap sm:gap-x-3">
+      <span
+        className="w-full shrink-0 text-label font-medium text-ink sm:w-auto"
+        aria-hidden="true"
+      >
+        Personal target
+      </span>
+      <Select
+        aria-label="Personal target"
+        value={String(value)}
+        onValueChange={(next) => setPersonalTarget(Number(next))}
+        options={PERSONAL_TARGET_OPTIONS.map((percent) => ({
+          value: String(percent),
+          label:
+            percent === rules().attendanceRequiredPct
+              ? `${String(percent)}% (the VTU requirement)`
+              : `${String(percent)}% per course`,
+        }))}
+        className="w-auto min-w-0 flex-1 sm:min-w-44 sm:flex-none"
+      />
+      <InfoButton label="About the personal target">
+        Your own goal. Every verdict on this page uses VTU&rsquo;s rule, whatever you pick here.
+      </InfoButton>
+    </div>
+  );
+}
+
+/** The register's scale starts at 50%: the decisions all happen above it. */
+const SCALE_FLOOR = 50;
+const onScale = (percentage: number): number =>
+  (Math.max(percentage - SCALE_FLOOR, 0) / (100 - SCALE_FLOOR)) * 100;
+
+/** Today is the default: the screen is opened to mark the day's classes. */
+type View = 'today' | 'courses' | 'calendar' | 'history';
+
 function subjectName(code: string, subjects: readonly SemesterSubject[]): string | null {
   return subjects.find((subject) => subject.code === code)?.title ?? null;
 }
 
 /**
- * The overall figure, and the one sentence that follows from it.
- *
- * M9.6F §9: the page answers "can I miss this class". A per-subject list
- * answers it subject by subject and never answers it for the semester, which
- * is the question a student asks first.
- *
- * Computed by the rules engine over the pooled totals — NOT an average of the
- * per-subject percentages. Averaging percentages weights a 12-class lab the
- * same as a 60-class lecture and produces a number that is nobody's attendance.
- *
- * ---------------------------------------------------------------------------
- * WHY THIS IS NOT THE DESIGN'S CHART
- * ---------------------------------------------------------------------------
- *
- * The approved design draws attendance over time, with the threshold as a
- * reference line. GradTools stores attendance as COUNTS, not as per-class
- * events (docs/08 §8.9) — there is no week-by-week history to plot, and
- * inventing one would be fabricating the student's own record.
- *
- * So the same fact is drawn the way the data supports it: the standing against
- * both thresholds, on one track, with each threshold marked where it falls.
+ * Attendance, gated on the scheme. Every verdict on this page — the 85% line,
+ * the DX floor, what may be missed — is a 2022 rule, so a profile on another
+ * scheme sees that plainly rather than figures judged by the wrong regulation.
  */
-function OverallStanding({ items }: { readonly items: readonly AttendanceRecord[] }) {
-  const attended = items.reduce((total, record) => total + record.attended, 0);
-  const conducted = items.reduce((total, record) => total + record.conducted, 0);
-  if (conducted === 0) return null;
-
-  const overall = calculateAttendance(attended, conducted, ruleSet);
-  if (!overall.ok) return null;
-
-  const { percentage, status } = overall.value;
-
-  return (
-    <Panel title="Where you stand">
-      <div className={styles.gaugeFigure}>
-        <span className={styles.gaugeValue} data-tone={TONE_OF[status]}>
-          {formatPercent(percentage)}
-        </span>
-        <StatusPill tone={STATUS_PRESENTATION[status].tone} icon={STATUS_PRESENTATION[status].icon}>
-          {STATUS_PRESENTATION[status].label}
-        </StatusPill>
+export function AttendancePage() {
+  const rules = useSchemeRules();
+  if (!rules.builtIn) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title="Attendance" />
+        <SchemeNotice rules={rules} what="Attendance requirements" />
       </div>
-
-      <div className={styles.gauge}>
-        <span className={styles.gaugeTrack} aria-hidden="true">
-          <span
-            className={styles.gaugeFill}
-            data-tone={TONE_OF[status]}
-            style={{ inlineSize: `${String(Math.max(0, Math.min(100, percentage)))}%` }}
-          />
-          {/* Both thresholds, where they actually fall on the scale. */}
-          <span
-            className={styles.gaugeMark}
-            data-kind="floor"
-            style={{ insetInlineStart: `${String(ruleSet.attendanceDxFloorPct)}%` }}
-          />
-          <span
-            className={styles.gaugeMark}
-            data-kind="required"
-            style={{ insetInlineStart: `${String(ruleSet.attendanceRequiredPct)}%` }}
-          />
-        </span>
-        {/*
-          One legend, not two floating labels: the floor and the requirement
-          are ten points apart, and positioned labels collide there.
-        */}
-        <p className={styles.gaugeScale}>
-          <span data-kind="floor">{ruleSet.attendanceDxFloorPct}% DX floor</span>
-          <span data-kind="required">{ruleSet.attendanceRequiredPct}% required</span>
-        </p>
-      </div>
-
-      <p className={styles.standingNote}>
-        {/*
-          The pooled figure is NOT what the regulation checks — 22OB 3.7 is per
-          course — so saying only "you are at 82%" would be reassuring and
-          wrong. The sentence names which figure this is and points at the one
-          that actually decides.
-        */}
-        {attended} of {conducted} classes attended, pooled across every course you track. The
-        requirement is applied <strong>per course</strong> (22OB 3.7), so the list beside this is
-        what decides whether you can sit each exam.
-      </p>
-
-      <ExplanationDisclosure explanation={overall.explanation} />
-    </Panel>
-  );
+    );
+  }
+  return <AttendanceBody />;
 }
 
-export function AttendancePage() {
+function AttendanceBody() {
   const { items, loading, save, remove } = useAttendance();
+  const { items: ledger, save: saveEntry } = useAttendanceLedger();
   const { profile } = useProfile();
-  /** The record as it was before the last mark, so one tap can be taken back. */
-  const [undo, setUndo] = useState<{ record: AttendanceRecord; label: string } | null>(null);
-  /** The course whose planner is open. */
-  const [planning, setPlanning] = useState<AttendanceRecord | null>(null);
-
+  const { items: semesters, loading: semestersLoading } = useSemesters();
   const { items: semesterSubjects } = useSemesterSubjects();
-  /* Whether the DX rule needs stating at all — said once, at the list. */
-  const anyAtRisk = items.some((record) => {
-    const verdict = calculateAttendance(record.attended, record.conducted, ruleSet);
-    return verdict.ok && verdict.value.status === 'dx_risk';
-  });
-  const [subjectCode, setSubjectCode] = useState('');
-  const [attended, setAttended] = useState('');
-  const [conducted, setConducted] = useState('');
-  const [formError, setFormError] = useState<string | undefined>(undefined);
+  const { items: timetable } = useTimetable();
+  const { items: overrides } = useTimetableOverrides();
+  const [planning, setPlanning] = useState<AttendanceRecord | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [view, setView] = useState<View>('today');
+  /*
+   * The date comes from the clock, not from this render: a student who leaves
+   * the app open across midnight must not mark tomorrow's class against
+   * yesterday (hooks/useNow).
+   */
+  const now = useNow();
+  const label = useTodayLabel();
+  const target = usePersonalTarget();
+
+  if (loading || semestersLoading) return <PageSkeleton label="Loading attendance" />;
 
   const profileId = profile?.id ?? asStudentProfileId('local');
-
-  const addRecord = () => {
-    const attendedValue = Number(attended);
-    const conductedValue = Number(conducted);
-
-    if (subjectCode.trim() === '') {
-      setFormError('Enter a subject code.');
-      return;
-    }
-    if (!Number.isInteger(attendedValue) || !Number.isInteger(conductedValue)) {
-      setFormError('Attended and conducted must be whole numbers.');
-      return;
-    }
-    if (attendedValue > conductedValue) {
-      setFormError(
-        `Attended (${String(attendedValue)}) cannot be more than conducted (${String(conductedValue)}).`,
-      );
-      return;
-    }
-    if (attendedValue < 0 || conductedValue < 1) {
-      setFormError('Enter the classes held so far and how many you attended.');
-      return;
-    }
-
-    setFormError(undefined);
-    void save({
-      id: newId(),
-      profileId,
-      semester: profile?.currentSemester ?? 1,
-      subjectCode: subjectCode.trim().toUpperCase(),
-      // The semester list is the one place a subject is named; reuse its title
-      // rather than storing the code twice.
-      subjectTitle:
-        semesterSubjects.find((subject) => subject.code === subjectCode.trim().toUpperCase())
-          ?.title ?? subjectCode.trim().toUpperCase(),
-      attended: attendedValue,
-      conducted: conductedValue,
-      updatedAt: nowIso(),
-    });
-    setSubjectCode('');
-    setAttended('');
-    setConducted('');
-  };
-
-  /* The four figures the design puts across the top, each from the engine. */
-  const tracked = items.filter((record) => record.conducted > 0);
+  /* The degree first, the profile second — the Dashboard's rule. Null is unset. */
+  const semester =
+    currentSemester(buildSemesterViews(semesters, []))?.number ?? profile?.currentSemester ?? null;
   const pooled = items.reduce(
     (running, record) => ({
       attended: running.attended + record.attended,
@@ -241,566 +205,759 @@ export function AttendancePage() {
     { attended: 0, conducted: 0 },
   );
   const overall =
-    pooled.conducted === 0 ? null : calculateAttendance(pooled.attended, pooled.conducted, ruleSet);
-  const atRisk = items.filter((record) => {
-    const verdict = calculateAttendance(record.attended, record.conducted, ruleSet);
-    return verdict.ok && verdict.value.status !== 'safe';
-  }).length;
+    pooled.conducted === 0 ? null : calculateAttendance(pooled.attended, pooled.conducted, rules());
+  const standings = items.map(standingOf);
+  const dxCount = standings.filter((standing) => standing?.status === 'dx_risk').length;
+  const belowCount = standings.filter(
+    (standing) => standing?.status === 'below_requirement',
+  ).length;
+  const judged = standings.filter((standing) => standing !== null).length;
+  const anyDx = dxCount > 0;
+  /* Worst first: the course that needs attention is never below the fold. */
+  const register = [...items].sort(
+    (a, b) =>
+      (standingOf(a)?.percentage ?? Number.POSITIVE_INFINITY) -
+      (standingOf(b)?.percentage ?? Number.POSITIVE_INFINITY),
+  );
+
+  const todayClasses = effectiveDay(now.today, timetable, overrides);
+  const markableToday = todayClasses.filter((entry) => entry.markable);
+
+  /**
+   * The quick mark on the course list: one more class, no date attached.
+   *
+   * It goes into the subject's OPENING BALANCE rather than inventing a
+   * `ClassOccurrence`, because this control genuinely does not know which class
+   * it was — the row is a subject, not an hour. Dated marking lives on Today,
+   * where there is a class to point at.
+   *
+   * The ledger and the counter move together, so the derived figure and the one
+   * on screen cannot drift apart between syncs.
+   */
+  const mark = (record: AttendanceRecord, outcome: ClassOutcome): AttendanceRecord => {
+    const next = markClass(record, outcome);
+    const opening = openingFor(ledger, record.subjectCode);
+    void saveEntry(shiftOpening(opening, countDelta(null, outcome)));
+    void save(next);
+    toast(`Recorded a ${outcome} class for ${record.subjectCode}.`, {
+      description: `${String(next.attended)}/${String(next.conducted)} classes`,
+      tone: outcome === 'attended' ? 'success' : 'warning',
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          void saveEntry(
+            shiftOpening(openingFor(ledger, record.subjectCode), countDelta(outcome, null)),
+          );
+          void save(record);
+        },
+      },
+    });
+    return next;
+  };
+
+  const semesterLabel = semester === null ? 'Semester attendance' : `Semester ${String(semester)}`;
 
   return (
-    <>
+    <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Semester attendance"
+        eyebrow={semesterLabel}
         title="Attendance"
-        subtitle={`The requirement is ${String(ruleSet.attendanceRequiredPct)}% per course (clause 22OB 3.7). Below ${String(ruleSet.attendanceDxFloorPct)}% a course is marked DX and you cannot sit its exam.`}
-        pills={
-          items.length === 0 ? undefined : (
-            <>
-              <MetaPill>{formatCount(items.length, 'course')}</MetaPill>
-              <MetaPill>{String(ruleSet.attendanceRequiredPct)}% required</MetaPill>
-            </>
+        description={`VTU requires ${String(rules().attendanceRequiredPct)}% in each course (22OB 3.7). Between ${String(rules().attendanceDxFloorPct)}% and ${String(rules().attendanceRequiredPct)}% a shortage may be condoned, at the Vice Chancellor's discretion. Below ${String(rules().attendanceDxFloorPct)}% the course is marked DX and you cannot sit its exam.`}
+        actions={
+          /* When nothing is tracked yet the empty state below carries this action, once. */
+          items.length === 0 && timetable.length === 0 ? undefined : (
+            <Button variant="primary" icon={<Plus />} onClick={() => setAdding(true)}>
+              Add a course
+            </Button>
           )
         }
       />
 
-      <div className={styles.stack}>
-        {items.length > 0 && (
-          <MetricStrip
-            metrics={[
-              {
-                label: 'Overall attendance',
-                value:
-                  overall?.ok === true ? formatPercent(overall.value.percentage) : 'Unavailable',
-                ...(overall?.ok === true && overall.value.status !== 'safe'
-                  ? {
-                      tone:
-                        overall.value.status === 'dx_risk'
-                          ? ('danger' as const)
-                          : ('warning' as const),
-                    }
-                  : {}),
-                note: `${String(ruleSet.attendanceRequiredPct)}% required`,
-              },
-              {
-                label: 'Courses at risk',
-                value: String(atRisk),
-                ...(atRisk > 0 ? { tone: 'warning' as const } : {}),
-                note: atRisk > 0 ? 'Below the requirement' : 'All clear',
-              },
-              {
-                label: 'Classes held',
-                value: String(pooled.conducted),
-                note: 'Across every course',
-              },
-              {
-                label: 'Tracked courses',
-                value: String(tracked.length),
-                ...(items.length - tracked.length > 0
-                  ? { note: `${String(items.length - tracked.length)} awaiting data` }
-                  : {}),
-              },
-            ]}
-          />
-        )}
+      <TargetPicker value={target} />
 
-        {/*
-          -------------------------------------------------------------------
-          M9.6F: LEAD WITH THE ANSWER, NOT WITH A FORM
-          -------------------------------------------------------------------
-
-          The first thing on this page was "Add a course" — a data-entry form —
-          and the figures a student actually opened the page for were below it.
-          The question this page exists to answer is "can I miss this class",
-          and the overall standing is the first half of that answer.
-        */}
-        {loading ? null : items.length === 0 ? (
-          <Panel title="Your courses" flush>
-            <EmptyState title="No courses tracked yet" icons={['attendance']}>
-              Add the courses you are taking this semester and GradTools will show how many classes
-              you can still miss.
-            </EmptyState>
-          </Panel>
-        ) : (
-          <div className={styles.twoUp}>
-            <OverallStanding items={items} />
-
-            <Panel
-              title="By course"
-              flush
-              /*
-               * SAID ONCE, NOT PER COURSE (M9.3 §13). The DX rule used to be
-               * repeated in full inside every at-risk card; with three such
-               * courses a student read the same paragraph three times and the
-               * page became mostly warning.
-               */
-              action={anyAtRisk ? <span className={styles.dxHint}>DX rule below</span> : undefined}
-            >
-              <ul className={styles.courseList}>
-                {items.map((record) => (
-                  <AttendanceRow
-                    key={record.id}
-                    record={record}
-                    name={subjectName(record.subjectCode, semesterSubjects)}
-                    onPlan={() => {
-                      setPlanning(record);
-                    }}
-                    onMark={(outcome) => {
-                      /*
-                       * The previous record is kept, not recomputed. Undo by
-                       * subtracting would happily take a count below zero if it
-                       * were ever reached twice, and an irreversible counter
-                       * with a mis-tappable button is worse than no button.
-                       */
-                      setUndo({ record, label: record.subjectCode });
-                      void save(markClass(record, outcome));
-                    }}
-                  />
-                ))}
-              </ul>
-              {anyAtRisk && (
-                <p className={styles.dxNote}>
-                  Below {String(ruleSet.attendanceDxFloorPct)}% a course is marked DX and you are
-                  not permitted to sit its Semester End Examination (clause 22OB 3.7(5)). A shortage
-                  of up to {String(ruleSet.attendanceCondonablePct)} points may be condoned by the
-                  Vice Chancellor on the Principal&rsquo;s recommendation with supporting documents.
-                  This is discretionary, not automatic.
-                </p>
+      {items.length === 0 && timetable.length === 0 ? (
+        <EmptyState
+          icon={<CalendarCheck2 />}
+          title="No courses tracked yet"
+          description="Add a course, or import your timetable."
+          actions={
+            <Button variant="primary" icon={<Plus />} onClick={() => setAdding(true)}>
+              Add a course
+            </Button>
+          }
+        />
+      ) : (
+        <>
+          <section aria-labelledby="attendance-verdict">
+            <h2
+              id="attendance-verdict"
+              className={cn(
+                'font-display text-[22px] leading-tight font-semibold',
+                anyDx ? 'text-danger' : belowCount > 0 ? 'text-warning' : 'text-ink',
               )}
-            </Panel>
-          </div>
-        )}
-
-        {/*
-          ONE STEP OF UNDO, WHICH IS THE STEP THAT GETS USED. A mis-tap on a
-          counter is the ordinary mistake here — the buttons sit next to each
-          other and get pressed while walking out of a lecture — and the fix has
-          to be as cheap as the error.
-        */}
-        {undo !== null && (
-          <div className={styles.undoBar}>
-            <span>Recorded a class for {undo.label}.</span>
-            <Button
-              small
-              onClick={() => {
-                void save(undo.record);
-                setUndo(null);
-              }}
             >
-              Undo
-            </Button>
-          </div>
-        )}
+              {judged === 0
+                ? 'No classes counted yet'
+                : anyDx
+                  ? `${formatCount(dxCount, 'course')} below the DX floor`
+                  : belowCount > 0
+                    ? `${formatCount(belowCount, 'course')} below ${String(rules().attendanceRequiredPct)}%`
+                    : `All ${formatCount(judged, 'course')} at ${String(rules().attendanceRequiredPct)}% or above`}
+            </h2>
+            {anyDx && (
+              <p className="mt-1 text-[13px] text-ink-2">
+                Below {rules().attendanceDxFloorPct}% you cannot sit that course&rsquo;s exam.
+              </p>
+            )}
+            {anyDx && belowCount > 0 && (
+              <p className="mt-1 text-[13px] text-warning">
+                {formatCount(belowCount, 'more course')} below {rules().attendanceRequiredPct}%
+              </p>
+            )}
+            <MetricStrip className="mt-4 grid-cols-3">
+              <Metric
+                plain
+                size="compact"
+                label="Overall attendance"
+                value={overall?.ok === true ? overall.value.percentage.toFixed(1) : 'Unavailable'}
+                unit={overall?.ok === true ? '%' : undefined}
+                state={overall?.ok === true ? 'resolved' : 'unavailable'}
+                sub="Pooled"
+              />
+              <Metric
+                plain
+                size="compact"
+                label="Classes today"
+                value={markableToday.length}
+                sub={
+                  timetable.length === 0
+                    ? 'No timetable saved'
+                    : todayClasses.length === 0
+                      ? 'Nothing scheduled'
+                      : 'On the timetable'
+                }
+              />
+              <Metric
+                plain
+                size="compact"
+                label="Classes held"
+                value={pooled.conducted}
+                sub={`${String(pooled.attended)} attended`}
+              />
+            </MetricStrip>
+          </section>
 
-        <details className={styles.addCourse}>
-          <summary className={styles.addSummary}>
-            <Icon name="plus" size="nav" />
-            Add a course
-          </summary>
-          <div className={styles.addRow}>
-            {/*
-              THE SUBJECT IS DEFINED ONCE (M6 §16). The semester's subject list
-              suggests codes here rather than this screen keeping its own copy.
-              Still free text, because a student may be tracking something they
-              have not added to the semester yet.
-            */}
-            <TextField
-              label="Subject code"
-              placeholder="BCS304"
-              mono
-              list="semester-subject-codes"
-              hint={
-                semesterSubjects.length > 0 ? 'Your semester subjects are suggested.' : undefined
-              }
-              value={subjectCode}
-              onChange={(event) => {
-                setSubjectCode(event.target.value);
-              }}
-            />
-            <datalist id="semester-subject-codes">
-              {semesterSubjects.map((subject) => (
-                <option key={subject.id} value={subject.code}>
-                  {subject.title}
-                </option>
-              ))}
-            </datalist>
-            <TextField
-              label="Attended"
-              inputMode="numeric"
-              placeholder="42"
-              value={attended}
-              onChange={(event) => {
-                setAttended(event.target.value);
-              }}
-            />
-            <TextField
-              label="Conducted"
-              inputMode="numeric"
-              placeholder="50"
-              value={conducted}
-              onChange={(event) => {
-                setConducted(event.target.value);
-              }}
-            />
-            <Button variant="primary" onClick={addRecord}>
-              <Icon name="plus" size="nav" />
-              Add
-            </Button>
-          </div>
-          {formError !== undefined && (
-            <div className={styles.formError} role="alert">
-              <Notice tone="danger">{formError}</Notice>
+          <Segmented<View>
+            label="Which attendance view"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: 'today', label: 'Today' },
+              { value: 'courses', label: 'Courses' },
+              { value: 'calendar', label: 'Calendar' },
+              { value: 'history', label: 'History' },
+            ]}
+            className="w-full sm:w-fit"
+          />
+
+          {view === 'today' && (
+            <div className="flex flex-col gap-4">
+              <NowLine date={label.date} clock={label.clock} />
+              <DayView
+                date={now.today}
+                time={now.time}
+                slots={timetable}
+                overrides={overrides}
+                titleFor={(code) => subjectName(code, semesterSubjects)}
+                standingFor={(code) => {
+                  const record = items.find((item) => item.subjectCode === code);
+                  const standing = record === undefined ? null : standingOf(record);
+                  return standing === null
+                    ? null
+                    : `${formatPercent(standing.percentage)} · ${standing.margin}`;
+                }}
+                showTiming
+                emptyTitle={timetable.length === 0 ? 'No timetable yet' : 'Nothing on today'}
+                emptyDescription={
+                  timetable.length === 0
+                    ? 'Import or enter your weekly timetable and today’s classes appear here, ready to mark.'
+                    : 'Your timetable has no classes for today. Enjoy it.'
+                }
+              />
             </div>
           )}
-        </details>
-      </div>
 
-      <BunkPlanner
-        record={planning}
-        onClose={() => {
-          setPlanning(null);
-        }}
-        onMark={(record, outcome) => {
-          setUndo({ record, label: record.subjectCode });
-          const next = markClass(record, outcome);
-          void save(next);
-          setPlanning(next);
-        }}
-        onRemove={(record) => {
-          setPlanning(null);
-          void remove(record.id);
+          {view === 'calendar' && (
+            <DateView
+              today={now.today}
+              time={now.time}
+              slots={timetable}
+              entries={ledger}
+              profile={profile ?? null}
+              subjects={semesterSubjects}
+              titleFor={(code) => subjectName(code, semesterSubjects)}
+            />
+          )}
+
+          {view === 'history' && (
+            <HistoryView
+              entries={ledger}
+              overrides={overrides}
+              titleFor={(code) => subjectName(code, semesterSubjects)}
+            />
+          )}
+
+          {view === 'courses' && (
+            <div className="flex flex-col gap-4">
+              <Card className="overflow-hidden">
+                <CardHeader title="By course" />
+                {items.length === 0 ? (
+                  <div className="p-5">
+                    <EmptyState
+                      compact
+                      icon={<CalendarCheck2 />}
+                      title="No courses tracked yet"
+                      description="Mark a class, or add a course."
+                    />
+                  </div>
+                ) : (
+                  <>
+                    <ScaleHeader />
+                    <CardRows>
+                      {register.map((record) => (
+                        <CourseRow
+                          key={record.id}
+                          record={record}
+                          name={subjectName(record.subjectCode, semesterSubjects)}
+                          onPlan={() => setPlanning(record)}
+                          onMark={(outcome) => void mark(record, outcome)}
+                          onRemove={() => {
+                            void remove(record.id);
+                            toast(`Stopped tracking ${record.subjectCode}`);
+                          }}
+                        />
+                      ))}
+                    </CardRows>
+                  </>
+                )}
+                {(belowCount > 0 || anyDx) && (
+                  <p className="border-t border-line px-5 py-4 text-caption leading-relaxed text-ink-2">
+                    Below {rules().attendanceRequiredPct}%: requirement not met. Below{' '}
+                    {rules().attendanceDxFloorPct}%: DX, and you cannot sit its exam (22OB 3.7).
+                    <InfoButton label="Can a shortage be condoned?">
+                      A shortage of up to {rules().attendanceCondonablePct} points may be condoned
+                      by the Vice Chancellor on the Principal&rsquo;s recommendation with supporting
+                      documents. This is discretionary, not automatic.
+                    </InfoButton>
+                  </p>
+                )}
+              </Card>
+              <Standing pooled={pooled} />
+            </div>
+          )}
+        </>
+      )}
+
+      <AddCourseDialog
+        open={adding}
+        onOpenChange={setAdding}
+        subjects={semesterSubjects}
+        semester={semester}
+        onAdd={(record) => {
+          /*
+           * The totals the student types are an OPENING BALANCE: classes that
+           * happened before this device was counting. Writing only the counter
+           * would leave the ledger disagreeing with the screen, and the next
+           * sync would re-derive the figure back down to nothing.
+           */
+          void saveEntry(
+            openingOf(record.subjectCode, {
+              attended: record.attended,
+              conducted: record.conducted,
+            }),
+          );
+          void save({ ...record, profileId });
+          toast(`Tracking ${record.subjectCode}`, { tone: 'success' });
         }}
       />
-    </>
+
+      <BunkPlanner
+        target={target}
+        record={planning}
+        name={planning === null ? null : subjectName(planning.subjectCode, semesterSubjects)}
+        onClose={() => setPlanning(null)}
+      />
+    </div>
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* One course                                                                 */
-/* -------------------------------------------------------------------------- */
+/* --------------------------------------------------------------- Standing */
 
-/**
- * One course, as the approved design's row: the verdict as a mark, the course,
- * how much of it has been attended, and the way into planning against it.
- *
- * The two marking buttons are not in the design, and they stay: recording a
- * class is the thing a student does weekly, and the only alternatives this
- * product has ever offered are retyping both totals or deleting the course.
- */
-function AttendanceRow({
+/** The pooled figure and its working, below the register that actually decides. */
+function Standing({
+  pooled,
+}: {
+  readonly pooled: { readonly attended: number; readonly conducted: number };
+}) {
+  if (pooled.conducted === 0) return null;
+  const overall = calculateAttendance(pooled.attended, pooled.conducted, rules());
+  if (!overall.ok) return null;
+  return (
+    <div className="px-1">
+      <p className="text-[13px] leading-relaxed text-ink-2">
+        {pooled.attended} of {pooled.conducted} classes attended across every course.
+        <InfoButton label="Does this total decide my exams?">
+          No. The requirement applies per course (22OB 3.7), so the register above is what decides
+          whether you can sit each exam.
+        </InfoButton>
+      </p>
+      <ExplanationDisclosure explanation={overall.explanation} className="mt-2" />
+    </div>
+  );
+}
+
+/* --------------------------------------------------------------- Register */
+
+/** The two lines every row is read against, labelled once, above the rows. */
+function ScaleHeader() {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] border-b border-line px-5 py-2 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_11.5rem] sm:gap-4">
+      <span className="hidden text-[12px] text-ink-3 sm:block">Course</span>
+      <div className="relative h-4 font-mono text-[12px] text-ink-3" aria-hidden="true">
+        <span
+          className="absolute -translate-x-full pr-1 text-danger"
+          style={{ left: `${String(onScale(rules().attendanceDxFloorPct))}%` }}
+        >
+          {rules().attendanceDxFloorPct}
+        </span>
+        <span
+          className="absolute pl-1"
+          style={{ left: `${String(onScale(rules().attendanceRequiredPct))}%` }}
+        >
+          {rules().attendanceRequiredPct}
+        </span>
+      </div>
+      <span className="sr-only">
+        Scale marks: {rules().attendanceDxFloorPct}% DX floor, {rules().attendanceRequiredPct}%
+        requirement
+      </span>
+    </div>
+  );
+}
+
+function Scale({ percentage, fill }: { readonly percentage: number; readonly fill: string }) {
+  return (
+    <div className="relative h-1.5 rounded-sm bg-sunken" aria-hidden="true">
+      <div
+        className={cn('h-full rounded-sm', fill)}
+        style={{ width: `${String(onScale(percentage))}%` }}
+      />
+      <span
+        className="absolute -top-1 h-3.5 w-px bg-danger"
+        style={{ left: `${String(onScale(rules().attendanceDxFloorPct))}%` }}
+      />
+      <span
+        className="absolute -top-1 h-3.5 w-px bg-ink"
+        style={{ left: `${String(onScale(rules().attendanceRequiredPct))}%` }}
+      />
+    </div>
+  );
+}
+
+function CourseRow({
   record,
   name,
   onMark,
   onPlan,
+  onRemove,
 }: {
   readonly record: AttendanceRecord;
   readonly name: string | null;
   readonly onMark: (outcome: ClassOutcome) => void;
   readonly onPlan: () => void;
+  readonly onRemove: () => void;
 }) {
-  const attendance = calculateAttendance(record.attended, record.conducted, ruleSet);
-
-  if (!attendance.ok) {
-    return (
-      <li className={styles.courseRow}>
-        <span className={styles.courseMark} data-tone="unknown" aria-hidden="true">
-          <Icon name="empty" size="nav" />
-        </span>
-        <span className={styles.courseBody}>
-          <span className={styles.courseName}>{name ?? record.subjectCode}</span>
-          <span className={styles.courseMeta}>{attendance.detail}</span>
-        </span>
-        <Button small onClick={onPlan}>
-          Plan
-        </Button>
-      </li>
-    );
-  }
-
-  const { percentage, status } = attendance.value;
-  const tone = TONE_OF[status];
-
-  return (
-    <li className={styles.courseRow}>
-      <span className={styles.courseMark} data-tone={tone} aria-hidden="true">
-        <Icon name={STATUS_PRESENTATION[status].icon} size="nav" />
-      </span>
-
-      <span className={styles.courseBody}>
-        <span className={styles.courseName}>{name ?? record.subjectCode}</span>
-        <span className={`${styles.courseMeta ?? ''} ${monoClass}`}>
-          {record.subjectCode} · {record.attended}/{record.conducted} classes
-        </span>
-      </span>
-
-      <span className={styles.courseBar} aria-hidden="true">
-        <span data-tone={tone} style={{ inlineSize: `${String(Math.min(100, percentage))}%` }} />
-      </span>
-
-      {/*
-        The tooltip EXPLAINS the figure; it never carries one. The percentage,
-        the counts and the verdict are all already on the row, so nothing is
-        lost on a touchscreen or in a printout — what it adds is which
-        threshold this subject is measured against (M9.6D §16).
-      */}
-      <Tooltip
-        content={
-          status === 'safe'
-            ? `At or above the ${String(ruleSet.attendanceRequiredPct)}% requirement (22OB 3.7).`
-            : status === 'dx_risk'
-              ? `Below the ${String(ruleSet.attendanceDxFloorPct)}% floor: the course carries a DX and cannot be sat.`
-              : `Below the ${String(ruleSet.attendanceRequiredPct)}% requirement but above the ${String(ruleSet.attendanceDxFloorPct)}% floor.`
-        }
+  const attendance = calculateAttendance(record.attended, record.conducted, rules());
+  const standing = standingOf(record);
+  const title = name ?? record.subjectTitle;
+  const meta = [
+    title === record.subjectCode ? null : record.subjectCode,
+    `${String(record.attended)}/${String(record.conducted)} classes`,
+  ]
+    .filter((part) => part !== null)
+    .join(' · ');
+  const actions = (
+    <div className="flex shrink-0 items-center">
+      <Button
+        size="sm"
+        variant="ghost"
+        aria-label={`Plan against ${record.subjectCode}`}
+        onClick={onPlan}
       >
-        <span className={styles.coursePercent} data-tone={tone} tabIndex={0}>
-          {formatPercent(percentage)}
-        </span>
-      </Tooltip>
-
-      <span className={styles.courseActions}>
-        {/*
-          QUICK MARKING, WHERE THERE IS ROOM FOR IT. The design's row carries
-          one button; this product also has to record a class, which is the
-          thing a student does weekly. Below 1440px the two marks would squeeze
-          the course NAME to an ellipsis, so there they live in the planner
-          — one tap away, and always present there.
-        */}
-        <span className={styles.courseMarks}>
-          <Button
-            small
-            aria-label={`Mark a class attended for ${record.subjectCode}`}
-            onClick={() => {
-              onMark('attended');
-            }}
+        Plan
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <IconButton size="sm" label={`More actions for ${record.subjectCode}`}>
+            <MoreHorizontal />
+          </IconButton>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuLabel>Record a class</DropdownMenuLabel>
+          <DropdownMenuItem
+            icon={<Check />}
+            label={`Mark a class attended for ${record.subjectCode}`}
+            onSelect={() => onMark('attended')}
           >
             Attended
-          </Button>
-          <Button
-            small
-            aria-label={`Mark a class missed for ${record.subjectCode}`}
-            onClick={() => {
-              onMark('missed');
-            }}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            icon={<X />}
+            label={`Mark a class missed for ${record.subjectCode}`}
+            onSelect={() => onMark('missed')}
           >
             Missed
-          </Button>
-        </span>
-        <Button small aria-label={`Plan against ${record.subjectCode}`} onClick={onPlan}>
-          Plan
-        </Button>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            icon={<Trash2 />}
+            destructive
+            label={`Stop tracking ${record.subjectCode}`}
+            onSelect={onRemove}
+          >
+            Stop tracking
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+  const heading = (
+    <div className="min-w-0">
+      <div className="truncate text-[14px] font-medium text-ink">{title}</div>
+      <div className="truncate font-mono text-[12px] text-ink-3">{meta}</div>
+    </div>
+  );
+
+  if (!attendance.ok || standing === null) {
+    return (
+      <div className="flex items-center gap-4 px-5 py-3.5">
+        <div className="min-w-0 flex-1">{heading}</div>
+        <Unavailable reason={attendance.ok ? 'Not available' : attendance.detail} />
+        {actions}
+      </div>
+    );
+  }
+  const { percentage, status, margin } = standing;
+  const presentation = STATUS[status];
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_11.5rem]">
+      <div className="sm:row-span-2">{heading}</div>
+      <div className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+        <Scale percentage={percentage} fill={presentation.fill} />
+      </div>
+      <div className="col-start-2 row-start-1 text-right sm:col-start-3">
+        <Tooltip
+          content={
+            status === 'safe'
+              ? `Meets VTU's ${String(rules().attendanceRequiredPct)}% requirement (22OB 3.7(1)).`
+              : status === 'dx_risk'
+                ? `Below ${String(rules().attendanceDxFloorPct)}%: the DX threshold is crossed. The course is marked DX and its exam cannot be sat (22OB 3.7(5)).`
+                : `Below the ${String(rules().attendanceRequiredPct)}% requirement. A shortage of up to ${String(rules().attendanceCondonablePct)} points may be condoned at the Vice Chancellor's discretion; it is not automatic.`
+          }
+        >
+          <button
+            type="button"
+            aria-label={`${formatPercent(percentage)}, ${presentation.label}. What this means`}
+            className={cn(
+              'tnum shrink-0 cursor-help text-right text-[16px] font-semibold',
+              presentation.ink,
+            )}
+          >
+            {formatPercent(percentage)}
+          </button>
+        </Tooltip>
+      </div>
+      <span
+        className={cn(
+          'row-start-3 text-[12px] sm:col-start-2 sm:row-start-2',
+          status === 'safe' ? 'text-ink-2' : presentation.ink,
+        )}
+      >
+        {status === 'safe' || margin === presentation.label
+          ? margin
+          : `${presentation.label} · ${margin}`}
       </span>
-    </li>
+      <div className="col-start-2 row-start-3 flex justify-end sm:col-start-3 sm:row-start-2">
+        {actions}
+      </div>
+    </div>
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* Bunk planner                                                               */
-/* -------------------------------------------------------------------------- */
+/* ------------------------------------------------------------ Add course */
 
-/**
- * What one course can still afford, and what happens if you spend it.
- *
- * The design opens this from the course row, and states the two figures a
- * student is really asking for: where they are now, and where the requirement
- * is. Everything below that — the projection — is this product's own, and is
- * the reason the planner exists at all.
- *
- * Every figure comes from the rules engine. This component decides nothing
- * about attendance and advises nothing: "you can miss three more" is
- * arithmetic; "you should skip tomorrow" is advice, and GradTools does not
- * give it (docs/19 §19.11).
- */
-function BunkPlanner({
-  record,
-  onClose,
-  onRemove,
-  onMark,
+function AddCourseDialog({
+  open,
+  onOpenChange,
+  subjects,
+  semester,
+  onAdd,
 }: {
-  readonly record: AttendanceRecord | null;
-  readonly onClose: () => void;
-  readonly onRemove: (record: AttendanceRecord) => void;
-  readonly onMark: (record: AttendanceRecord, outcome: ClassOutcome) => void;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly subjects: readonly SemesterSubject[];
+  /** The resolved current semester, pre-filled; null when the student has not said. */
+  readonly semester: number | null;
+  readonly onAdd: (record: AttendanceRecord) => void;
 }) {
-  const [plannedClasses, setPlannedClasses] = useState('10');
-  const [classesToMiss, setClassesToMiss] = useState('2');
+  const [code, setCode] = useState('');
+  const [picked, setPicked] = useState<string | null>(null);
+  const chosen = picked ?? (semester === null ? '' : String(semester));
+  const [attended, setAttended] = useState('');
+  const [conducted, setConducted] = useState('');
+  const [error, setError] = useState<string | null>(null);
 
-  const attendance =
-    record === null ? null : calculateAttendance(record.attended, record.conducted, ruleSet);
-  const canMiss =
-    record === null ? null : calculateClassesCanMiss(record.attended, record.conducted, ruleSet);
-  const mustAttend =
-    record === null ? null : calculateClassesMustAttend(record.attended, record.conducted, ruleSet);
-
-  const planned = Number(plannedClasses);
-  const missed = Number(classesToMiss);
-  const inputsValid =
-    Number.isInteger(planned) && Number.isInteger(missed) && planned >= 0 && missed >= 0;
-  const missedExceedsPlanned = inputsValid && missed > planned;
-
-  const projectedAttended = (record?.attended ?? 0) + Math.max(0, planned - missed);
-  const projectedConducted = (record?.conducted ?? 0) + Math.max(0, planned);
-  const projection =
-    record !== null && inputsValid && !missedExceedsPlanned
-      ? calculateAttendance(projectedAttended, projectedConducted, ruleSet)
-      : null;
-
-  /* If the projection lands below the threshold, how many of the remaining
-     classes would need to be attended instead. Still arithmetic, not advice. */
-  const recovery =
-    projection?.ok === true && projection.value.status !== 'safe'
-      ? calculateClassesMustAttend(projectedAttended, projectedConducted, ruleSet)
-      : null;
-
-  const safe = attendance?.ok === true && attendance.value.status === 'safe';
+  const submit = (): void => {
+    const cleaned = code.trim().toUpperCase();
+    const attendedValue = Number(attended);
+    const conductedValue = Number(conducted);
+    if (cleaned === '') return setError('Enter a subject code.');
+    if (chosen === '') return setError('Choose the semester this course is in.');
+    if (
+      attended.trim() === '' ||
+      conducted.trim() === '' ||
+      !Number.isInteger(attendedValue) ||
+      !Number.isInteger(conductedValue)
+    ) {
+      return setError('Attended and conducted must be whole numbers.');
+    }
+    if (attendedValue > conductedValue) {
+      return setError(
+        `Attended (${String(attendedValue)}) cannot be more than conducted (${String(conductedValue)}).`,
+      );
+    }
+    if (attendedValue < 0 || conductedValue < 1)
+      return setError('Enter the classes held so far and how many you attended.');
+    setError(null);
+    onAdd({
+      id: newId(),
+      profileId: asStudentProfileId('local'),
+      semester: Number(chosen),
+      subjectCode: cleaned,
+      subjectTitle: subjects.find((subject) => subject.code === cleaned)?.title ?? cleaned,
+      attended: attendedValue,
+      conducted: conductedValue,
+      updatedAt: nowIso(),
+    });
+    setCode('');
+    setPicked(null);
+    setAttended('');
+    setConducted('');
+    onOpenChange(false);
+  };
 
   return (
-    <Sheet
-      open={record !== null}
-      onClose={onClose}
-      side="bottom"
-      title="Bunk planner"
-      /* Not "BCS501 · BCS501": the title falls back to the code when a course
-         has no name, and printing it twice reads as a bug. */
-      description={
-        record === null
-          ? ''
-          : record.subjectTitle === record.subjectCode
-            ? record.subjectCode
-            : `${record.subjectTitle} · ${record.subjectCode}`
-      }
-    >
-      {record !== null && attendance?.ok === true && (
-        <div className={styles.planner}>
-          <div className={styles.plannerFigures}>
-            <div className={styles.plannerFigure}>
-              <span className={styles.plannerLabel}>Current attendance</span>
-              <span className={styles.plannerValue} data-tone={TONE_OF[attendance.value.status]}>
-                {formatPercent(attendance.value.percentage)}
-              </span>
-              <span className={styles.plannerNote}>
-                {record.attended} of {record.conducted} classes
-              </span>
-            </div>
-            <div className={styles.plannerFigure}>
-              <span className={styles.plannerLabel}>Required</span>
-              <span className={styles.plannerValue}>
-                {formatPercent(attendance.value.requiredPct)}
-              </span>
-              <span className={styles.plannerNote}>University minimum, per course</span>
-            </div>
-          </div>
-
-          {/* WHAT THIS COURSE CAN AFFORD, or what it would take to recover. */}
-          <div className={styles.plannerVerdict} data-tone={safe ? 'safe' : 'attention'}>
-            <span className={styles.plannerVerdictMark} aria-hidden="true">
-              <Icon name={safe ? 'success' : 'warning'} size="medium" />
-            </span>
-            <div>
-              <p className={styles.plannerVerdictTitle}>
-                {safe && canMiss?.ok === true
-                  ? canMiss.value > 0
-                    ? `You can miss ${formatCount(canMiss.value, 'more class', 'more classes')}`
-                    : 'You cannot miss any more classes'
-                  : mustAttend?.ok === true && mustAttend.value > 0
-                    ? `Attend the next ${formatCount(mustAttend.value, 'class', 'classes')} to recover`
-                    : 'Attendance is below the requirement'}
-              </p>
-              <p className={styles.plannerVerdictBody}>
-                {safe
-                  ? `Attendance stays at or above ${String(attendance.value.requiredPct)}% if you do. Assumes no further classes beyond the ones counted here.`
-                  : `Reaching ${String(attendance.value.requiredPct)}% is calculated from recorded classes only.`}
-              </p>
-            </div>
-          </div>
-
-          {/* THE PROJECTION — this product's own, and the reason to plan. */}
-          <div className={styles.plannerControls}>
-            <TextField
-              label="Classes still to be held"
-              inputMode="numeric"
-              value={plannedClasses}
-              onChange={(event) => {
-                setPlannedClasses(event.target.value);
-              }}
-            />
-            <TextField
-              label="Of those, classes you would miss"
-              inputMode="numeric"
-              value={classesToMiss}
-              error={
-                missedExceedsPlanned ? 'Cannot miss more classes than will be held.' : undefined
-              }
-              onChange={(event) => {
-                setClassesToMiss(event.target.value);
-              }}
-            />
-          </div>
-
-          {projection?.ok === true && (
-            <div className={styles.plannerResult}>
-              <span className={styles.plannerLabel}>Attendance would become</span>
-              <span className={styles.plannerValue} data-tone={TONE_OF[projection.value.status]}>
-                {formatPercent(projection.value.percentage)}
-              </span>
-              <span className={styles.plannerNote}>
-                {String(projectedAttended)} of {String(projectedConducted)} classes ·{' '}
-                {String(projection.value.requiredPct)}% required
-              </span>
-              <StatusPill
-                tone={STATUS_PRESENTATION[projection.value.status].tone}
-                icon={STATUS_PRESENTATION[projection.value.status].icon}
-              >
-                {STATUS_PRESENTATION[projection.value.status].label}
-              </StatusPill>
-              {recovery?.ok === true && recovery.value > 0 && (
-                <p className={styles.plannerNote}>
-                  Reaching {String(projection.value.requiredPct)}% from there would take{' '}
-                  {formatCount(recovery.value, 'further class', 'further classes')} attended in a
-                  row.
-                </p>
-              )}
-              <ExplanationDisclosure explanation={projection.explanation} />
-            </div>
-          )}
-
-          {/*
-            RECORDING A CLASS, from the same place you plan one. Both raise
-            the classes-held count, because attendance is a ratio and not a
-            score — missing a class is not the same as the class not happening.
-          */}
-          <div className={styles.plannerMark}>
-            <span className={styles.plannerLabel}>Record a class</span>
-            <span className={styles.plannerMarkButtons}>
-              <Button
-                onClick={() => {
-                  onMark(record, 'attended');
-                }}
-              >
-                Attended
-              </Button>
-              <Button
-                onClick={() => {
-                  onMark(record, 'missed');
-                }}
-              >
-                Missed
-              </Button>
-            </span>
-          </div>
-
-          <div className={styles.plannerFoot}>
-            <Button
-              variant="danger"
-              aria-label={`Remove ${record.subjectCode}`}
-              onClick={() => {
-                onRemove(record);
-              }}
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent title="Add a course" description="Enter the counts so far.">
+        <DialogBody>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              submit();
+            }}
+            className="flex flex-col gap-4"
+          >
+            <Field
+              label="Subject code"
+              {...(subjects.length > 0 ? { hint: 'Your semester subjects are suggested.' } : {})}
             >
-              <Icon name="trash" size="nav" />
-              Stop tracking this course
-            </Button>
-          </div>
-        </div>
+              <Input
+                className="font-mono"
+                placeholder="BCS304"
+                list="semester-subject-codes"
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+              />
+            </Field>
+            <datalist id="semester-subject-codes">
+              {subjects.map((subject) => (
+                <option key={subject.id} value={subject.code}>
+                  {subject.title}
+                </option>
+              ))}
+            </datalist>
+            <Field
+              label="Semester"
+              {...(semester === null
+                ? { hint: 'No current semester is set, so it cannot be guessed.' }
+                : {})}
+            >
+              <Select
+                value={chosen}
+                onValueChange={setPicked}
+                placeholder="Choose…"
+                options={SEMESTER_OPTIONS}
+              />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Attended">
+                <Input
+                  inputMode="numeric"
+                  placeholder="42"
+                  value={attended}
+                  onChange={(event) => setAttended(event.target.value)}
+                />
+              </Field>
+              <Field label="Conducted">
+                <Input
+                  inputMode="numeric"
+                  placeholder="50"
+                  value={conducted}
+                  onChange={(event) => setConducted(event.target.value)}
+                />
+              </Field>
+            </div>
+            {error !== null && (
+              <Callout tone="danger" role="alert">
+                {error}
+              </Callout>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => onOpenChange(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" icon={<Plus />}>
+                Add
+              </Button>
+            </div>
+          </form>
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* -------------------------------------------------------- Attendance plan */
+
+function BunkPlanner({
+  target,
+  record,
+  name,
+  onClose,
+}: {
+  readonly target: number;
+  readonly record: AttendanceRecord | null;
+  readonly name: string | null;
+  readonly onClose: () => void;
+}) {
+  const attendance =
+    record === null ? null : calculateAttendance(record.attended, record.conducted, rules());
+  const canMiss =
+    record === null ? null : calculateClassesCanMiss(record.attended, record.conducted, rules());
+  const mustAttend =
+    record === null ? null : calculateClassesMustAttend(record.attended, record.conducted, rules());
+  const safe = attendance?.ok === true && attendance.value.status === 'safe';
+  /* The personal target, as its own line: never a verdict. */
+  const aboveRequirement = target > rules().attendanceRequiredPct;
+  const targetMiss =
+    record === null || !aboveRequirement
+      ? null
+      : calculateClassesCanMiss(record.attended, record.conducted, targetRules(target));
+  const targetAttend =
+    record === null || !aboveRequirement
+      ? null
+      : calculateClassesMustAttend(record.attended, record.conducted, targetRules(target));
+
+  return (
+    <Dialog open={record !== null} onOpenChange={(open) => !open && onClose()}>
+      {record !== null && (
+        <DialogContent
+          title="Attendance plan"
+          description={
+            name === null || name === record.subjectCode
+              ? record.subjectCode
+              : `${name} · ${record.subjectCode}`
+          }
+        >
+          <DialogBody>
+            {attendance?.ok === true ? (
+              <>
+                <p
+                  role="status"
+                  className={cn(
+                    'font-display text-[20px] leading-snug font-semibold',
+                    safe ? 'text-ink' : STATUS[attendance.value.status].ink,
+                  )}
+                >
+                  {safe && canMiss?.ok === true
+                    ? canMiss.value > 0
+                      ? `Margin of ${formatCount(canMiss.value, 'class', 'classes')}`
+                      : 'No margin left'
+                    : mustAttend?.ok === true && mustAttend.value > 0
+                      ? `Attend the next ${formatCount(mustAttend.value, 'class', 'classes')} to recover`
+                      : 'Attendance is below the requirement'}
+                </p>
+                <p className="mt-1 text-[13px] text-ink-2">
+                  {safe
+                    ? `Missing more than this takes the course below ${String(attendance.value.requiredPct)}%.`
+                    : `Reaching ${String(attendance.value.requiredPct)}% requires attending ${
+                        mustAttend?.ok === true ? String(mustAttend.value) : 'the'
+                      } consecutive upcoming sessions.`}
+                </p>
+
+                <dl className="mt-4 grid grid-cols-2 divide-x divide-line border-y border-line">
+                  <div className="py-3 pr-4">
+                    <dt className="text-[12px] text-ink-3">Current</dt>
+                    <dd
+                      className={cn(
+                        'tnum mt-0.5 text-[22px] font-semibold',
+                        STATUS[attendance.value.status].ink,
+                      )}
+                    >
+                      {formatPercent(attendance.value.percentage)}
+                    </dd>
+                    <dd className="text-[12px] text-ink-3">
+                      {record.attended} of {record.conducted} classes
+                    </dd>
+                  </div>
+                  <div className="py-3 pl-4">
+                    <dt className="text-[12px] text-ink-3">Required</dt>
+                    <dd className="tnum mt-0.5 text-[22px] font-semibold">
+                      {formatPercent(attendance.value.requiredPct)}
+                    </dd>
+                    <dd className="text-[12px] text-ink-3">University minimum</dd>
+                  </div>
+                </dl>
+
+                {aboveRequirement && (
+                  <p className="mt-3 text-label text-ink-2">
+                    <span className="font-medium text-ink">Your {target}% target:</span>{' '}
+                    {targetMiss?.ok === true && targetMiss.value > 0
+                      ? `you can miss ${formatCount(targetMiss.value, 'class', 'classes')} and stay at it.`
+                      : targetAttend?.ok === true && targetAttend.value > 0
+                        ? `attend the next ${formatCount(targetAttend.value, 'class', 'classes')} to reach it.`
+                        : targetAttend?.ok === false || targetMiss?.ok === false
+                          ? 'not reachable with the classes recorded.'
+                          : 'met, with no margin.'}{' '}
+                    This is your goal, not the eligibility rule.
+                  </p>
+                )}
+                <p className="mt-3 text-[12px] text-ink-3">
+                  From recorded classes only, assuming the schedule stays fixed (22OB 3.7).
+                </p>
+              </>
+            ) : (
+              <Callout>
+                {attendance?.ok === false ? attendance.detail : 'No classes recorded yet.'}
+              </Callout>
+            )}
+
+            <div className="mt-5 flex justify-end gap-2">
+              <Button onClick={onClose}>Close</Button>
+            </div>
+          </DialogBody>
+        </DialogContent>
       )}
-    </Sheet>
+    </Dialog>
   );
 }

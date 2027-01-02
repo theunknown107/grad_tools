@@ -23,8 +23,8 @@
 import { chromium } from '@playwright/test';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
-import { extname, join, resolve } from 'node:path';
+import { extname, resolve } from 'node:path';
+import { staticFile } from './lib/static-file.mjs';
 
 const DIST = resolve('apps/web/dist');
 const PORT = 4322;
@@ -40,8 +40,7 @@ const TYPES = {
 function serve() {
   const server = createServer(async (req, res) => {
     const url = (req.url ?? '/').split('?')[0];
-    let file = join(DIST, url === '/' ? 'index.html' : url);
-    if (!existsSync(file) || extname(file) === '') file = join(DIST, 'index.html');
+    const file = staticFile(DIST, url === '/' ? 'index.html' : url);
     try {
       const body = await readFile(file);
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
@@ -50,7 +49,7 @@ function serve() {
       res.writeHead(404).end('not found');
     }
   });
-  return new Promise((ok) => server.listen(PORT, () => ok(server)));
+  return new Promise((ok) => server.listen(PORT, '127.0.0.1', () => ok(server)));
 }
 
 /* The canonical synthetic student, matching tests/m96b-qa.mjs. */
@@ -249,7 +248,7 @@ function announcementFeed() {
 const run = async () => {
   const server = await serve();
   const browser = await chromium.launch();
-  const base = `http://localhost:${PORT}`;
+  const base = `http://127.0.0.1:${PORT}`;
   const data = seedData();
 
   /* ---------------------------------------------------------------- desktop */

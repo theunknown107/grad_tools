@@ -88,12 +88,25 @@ const MONTHS: Record<string, number> = {
   dec: 12,
 };
 
+/*
+ * The separators are optional and the edges are digits, not word boundaries: a
+ * recogniser drops spaces between letters and digits ("03Dec 2027"). The month
+ * is spelled out instead, so "15 marks" is not the fifteenth of March.
+ */
+const MONTH =
+  '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?![a-z])';
 /** `07 Sep 2026`, `07-Sep-2026`, `7 September 2026`. */
-const NAMED = /\b(\d{1,2})\s*[-/. ]\s*([A-Za-z]{3,9})\.?\s*[-/. ,]\s*(\d{4})\b/;
+const NAMED = new RegExp(
+  String.raw`(?<!\d)(\d{1,2})\s*[-/.]?\s*${MONTH}\.?\s*[-/.,]?\s*(\d{4})(?!\d)`,
+  'i',
+);
 /** `07/09/2026` and `07-09-2026`. Day first, which is what these documents use. */
-const NUMERIC = /\b(\d{1,2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{4})\b/;
+const NUMERIC = /(?<!\d)(\d{1,2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{4})(?!\d)/;
 /** `07 Sep` with the year carried from the document's context. */
-const NAMED_NO_YEAR = /\b(\d{1,2})\s*[-/. ]\s*([A-Za-z]{3,9})\.?(?!\s*[-/. ,]\s*\d)/;
+const NAMED_NO_YEAR = new RegExp(
+  String.raw`(?<!\d)(\d{1,2})\s*[-/.]?\s*${MONTH}\.?(?!\s*[-/.,]?\s*\d)`,
+  'i',
+);
 
 function iso(year: number, month: number, day: number): string | null {
   if (month < 1 || month > 12 || day < 1 || day > 31) return null;
@@ -222,7 +235,7 @@ const SEMESTER_WORDS: Record<string, number> = {
 
 /** `2026-27`, `2026-2027`, `2026 – 27`. Kept exactly as a normalised pair. */
 function readAcademicYear(text: string): string | null {
-  const match = /\b(20\d{2})\s*[-–—/]\s*((?:20)?\d{2})\b/.exec(text);
+  const match = /(?<!\d)(20\d{2})\s*[-–—/]\s*((?:20)?\d{2})\b/.exec(text);
   if (match === null) return null;
   const start = match[1] as string;
   const tail = match[2] as string;
@@ -304,6 +317,11 @@ export function parseAcademicCalendar(
   }
 
   const warnings: string[] = [];
+  if (events.length === 0) {
+    warnings.push(
+      'No dates could be read from this calendar, so there is nothing to save. Try the PDF itself, or a clearer copy.',
+    );
+  }
   if (events.length > 0 && semester === null) {
     warnings.push(
       'This calendar does not print which semester it is for. Choose it before saving.',

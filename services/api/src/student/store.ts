@@ -173,9 +173,13 @@ const PROFILE_COLUMNS = (sql: Sql) => sql`
   programme,
   branch,
   current_semester AS "currentSemester",
+  admission_year   AS "admissionYear",
+  expected_passout_year AS "expectedPassoutYear",
+  entry_route      AS "entryRoute",
+  to_char(identity_confirmed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "identityConfirmedAt",
   revision,
-  to_char(created_at, 'YYYY-MM-DD"T"HH24:MI:SS.MSOF') AS "createdAt",
-  to_char(updated_at, 'YYYY-MM-DD"T"HH24:MI:SS.MSOF') AS "updatedAt"
+  to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "createdAt",
+  to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "updatedAt"
 `;
 
 /**
@@ -208,21 +212,30 @@ export async function upsertProfile(sql: Sql, input: ProfileInput): Promise<Prof
      */
     const rows = await sql<CloudProfile[]>`
       INSERT INTO student_profiles (
-        display_name, usn, college_name, scheme_id, programme, branch, current_semester
+        display_name, usn, college_name, scheme_id, programme, branch, current_semester,
+        admission_year, expected_passout_year, entry_route, identity_confirmed_at
       )
       VALUES (
         ${input.displayName ?? null}, ${input.usn ?? null}, ${input.collegeName ?? null},
         ${input.schemeId}, ${input.programme ?? null}, ${input.branch ?? null},
-        ${input.currentSemester ?? null}
+        ${input.currentSemester ?? null},
+        ${input.admissionYear ?? null}, ${input.expectedPassoutYear ?? null},
+        ${input.entryRoute ?? null}, ${input.identityConfirmedAt ?? null}
       )
+      ON CONFLICT (auth_user_id) DO NOTHING
       RETURNING ${PROFILE_COLUMNS(sql)}
     `;
-    return { kind: 'saved', profile: rows[0] as CloudProfile };
+    // No row: another request created the profile between our read and this
+    // INSERT. DO NOTHING rather than catching 23505, because a failed statement
+    // would abort the caller's transaction and the re-read with it.
+    if (rows[0] === undefined) return profileConflict(sql);
+    return { kind: 'saved', profile: rows[0] };
   }
 
   // A client that read revision 3 and writes while the server is at 4 is
   // working from something it has not seen. That is a conflict, not an update.
-  if (input.baseRevision !== undefined && input.baseRevision !== existing.revision) {
+  // A client that sends no base has seen nothing: same answer, never a blind overwrite.
+  if (input.baseRevision === undefined || input.baseRevision !== existing.revision) {
     return { kind: 'conflict', server: existing };
   }
 
@@ -234,10 +247,23 @@ export async function upsertProfile(sql: Sql, input: ProfileInput): Promise<Prof
       scheme_id        = ${input.schemeId},
       programme        = ${input.programme ?? null},
       branch           = ${input.branch ?? null},
-      current_semester = ${input.currentSemester ?? null}
+      current_semester = ${input.currentSemester ?? null},
+      admission_year   = ${input.admissionYear ?? null},
+      expected_passout_year = ${input.expectedPassoutYear ?? null},
+      entry_route      = ${input.entryRoute ?? null},
+      identity_confirmed_at = ${input.identityConfirmedAt ?? null}
+    WHERE revision = ${input.baseRevision}
     RETURNING ${PROFILE_COLUMNS(sql)}
   `;
-  return { kind: 'saved', profile: rows[0] as CloudProfile };
+  // Zero rows: a concurrent write moved the revision after our read.
+  if (rows[0] === undefined) return profileConflict(sql);
+  return { kind: 'saved', profile: rows[0] };
+}
+
+async function profileConflict(sql: Sql): Promise<ProfileOutcome> {
+  const server = await readProfile(sql);
+  if (server === null) throw new Error('profile conflict but no profile row is visible');
+  return { kind: 'conflict', server };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -245,7 +271,7 @@ export async function upsertProfile(sql: Sql, input: ProfileInput): Promise<Prof
 /* -------------------------------------------------------------------------- */
 
 /**
- * Everything that changed since a cursor, tombstones included.
+ * Everything that changed since a cursor, deletions included (without content).
  *
  * `since === null` means "everything", which is what a new device needs.
  */
@@ -265,26 +291,115 @@ export async function pullChanges(
       ORDER BY updated_at, id
     `;
 
-    for (const row of rows) {
-      const data: Record<string, unknown> = {};
-      for (const column of spec.columns) {
-        data[toField(column)] = row[column] ?? null;
-      }
-      records.push({
-        id: String(row.id),
-        collection: collection as SyncRecord['collection'],
-        revision: Number(row.revision),
-        updatedAt: new Date(row.updated_at as string).toISOString(),
-        deletedAt:
-          row.deleted_at === null || row.deleted_at === undefined
-            ? null
-            : new Date(row.deleted_at as string).toISOString(),
-        data,
-      });
-    }
+    for (const row of rows) records.push(toRecord(collection as CollectionName, row));
   }
 
+  const gone = await sql<TombstoneRow[]>`
+    SELECT collection, record_id::text, revision, deleted_at FROM record_tombstones
+    WHERE (${since}::timestamptz IS NULL OR deleted_at > ${since}::timestamptz)
+      AND (${only ?? null}::text IS NULL OR collection = ${only ?? null}::text)
+    ORDER BY deleted_at, record_id
+  `;
+  for (const row of gone) records.push(toTombstone(row));
+
   return records;
+}
+
+const NUMERIC_COLUMNS: ReadonlySet<string> = new Set([
+  'sgpa_asserted',
+  'internal',
+  'external',
+  'total',
+  'grade_point',
+  'credits',
+]);
+const TIME_COLUMNS: ReadonlySet<string> = new Set(['start_time', 'end_time']);
+
+/**
+ * A value in the form the device sent it. The driver hands back `"8.50"` for
+ * 8.5, `09:00:00` for 09:00 and a Date for a plain day; sent as they are, a
+ * device sees its own record as changed elsewhere, and a second one stores
+ * marks as text.
+ */
+function toWire(column: string, value: unknown): unknown {
+  if (value === null || value === undefined) return null;
+  if (NUMERIC_COLUMNS.has(column)) return Number(value);
+  if (TIME_COLUMNS.has(column)) return String(value).slice(0, 5);
+  return value instanceof Date ? value.toISOString().slice(0, 10) : value;
+}
+
+/** A stored row as it travels: the allowlisted columns, and never a deleted one. */
+function toRecord(collection: CollectionName, row: Record<string, unknown>): SyncRecord {
+  const data: Record<string, unknown> = {};
+  for (const column of COLLECTION_TABLES[collection].columns) {
+    data[toField(column)] = toWire(column, row[column]);
+  }
+  return {
+    id: String(row.id),
+    collection,
+    revision: Number(row.revision),
+    updatedAt: new Date(row.updated_at as string).toISOString(),
+    deletedAt: null,
+    data,
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Deletion (supabase/0015)                                                   */
+/* -------------------------------------------------------------------------- */
+
+interface TombstoneRow {
+  readonly collection: SyncRecord['collection'];
+  readonly record_id: string;
+  readonly revision: number;
+  readonly deleted_at: Date | string;
+}
+
+/** What is left of a deleted record: that it is gone, and since when. No content. */
+function toTombstone(row: TombstoneRow): SyncRecord {
+  const at = new Date(row.deleted_at).toISOString();
+  return {
+    id: row.record_id,
+    collection: row.collection,
+    revision: Number(row.revision),
+    updatedAt: at,
+    deletedAt: at,
+    data: {},
+  };
+}
+
+async function readTombstone(
+  sql: Sql,
+  collection: CollectionName,
+  id: string,
+): Promise<SyncRecord | null> {
+  const [row] = await sql<TombstoneRow[]>`
+    SELECT collection, record_id::text, revision, deleted_at FROM record_tombstones
+    WHERE collection = ${collection} AND record_id = ${id}::uuid
+  `;
+  return row === undefined ? null : toTombstone(row);
+}
+
+/**
+ * Erases one record the caller already holds a row lock on.
+ *
+ * A result's subject rows go with it by foreign key, so each gets its own line
+ * first: another device tracks them separately. The lock is what makes that
+ * list complete, because adding a subject needs a share lock on the same row.
+ */
+async function erase(sql: Sql, collection: CollectionName, id: string): Promise<void> {
+  const { table } = COLLECTION_TABLES[collection];
+  if (collection === 'results') {
+    await sql`
+      INSERT INTO record_tombstones (collection, record_id, revision)
+      SELECT 'resultSubjects', id, revision + 1 FROM result_subjects WHERE result_id = ${id}::uuid
+    `;
+  }
+  await sql`
+    INSERT INTO record_tombstones (collection, record_id, revision)
+    SELECT ${collection}, id, revision + 1 FROM ${sql(table)} WHERE id = ${id}::uuid
+  `;
+  await sql`DELETE FROM ${sql(table)} WHERE id = ${id}::uuid`;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -323,9 +438,35 @@ export async function pushRecord(
     };
   }
 
+  const collection = input.collection as CollectionName;
+
+  /*
+   * LOCKED, so two devices touching one record take turns: whoever comes second
+   * sees what the first one did, instead of a revision that is about to change.
+   */
   const [current] = await sql<{ revision: number }[]>`
-    SELECT revision FROM ${sql(spec.table)} WHERE id = ${input.id}::uuid
+    SELECT revision FROM ${sql(spec.table)} WHERE id = ${input.id}::uuid FOR UPDATE
   `;
+
+  /*
+   * DELETED IS FINAL. Asking again is answered the same way, so a retry is
+   * safe. Anything else is an old copy, and storing it would bring back what
+   * the student deleted, whatever revision the device names.
+   */
+  if (current === undefined) {
+    const gone = await readTombstone(sql, collection, input.id);
+    if (gone !== null) {
+      return {
+        id: input.id,
+        collection,
+        status: input.deleted ? 'applied' : 'conflict',
+        server: gone,
+        reason: input.deleted
+          ? null
+          : 'This was deleted from your account, so it was not uploaded again. Delete it here too, or add it again as a new record.',
+      };
+    }
+  }
 
   /*
    * Three ways this can be a conflict, and all three are reported rather than
@@ -423,12 +564,12 @@ export async function pushRecord(
         for (const [column, value] of entries) row[column] = value;
         await tx`INSERT INTO ${tx(spec.table)} ${tx(row as Record<string, never>)}`;
       } else if (input.deleted) {
-        await tx`UPDATE ${tx(spec.table)} SET deleted_at = now() WHERE id = ${input.id}::uuid`;
-      } else {
-        for (const [column, value] of entries) {
-          await tx`UPDATE ${tx(spec.table)} SET ${tx(column)} = ${value as never} WHERE id = ${input.id}::uuid`;
-        }
-        await tx`UPDATE ${tx(spec.table)} SET deleted_at = NULL WHERE id = ${input.id}::uuid`;
+        await erase(tx, collection, input.id);
+      } else if (entries.length > 0) {
+        // ONE statement: a check across two columns (attended within conducted)
+        // would refuse a valid edit seen half done.
+        const change = Object.fromEntries(entries) as Record<string, never>;
+        await tx`UPDATE ${tx(spec.table)} SET ${tx(change)} WHERE id = ${input.id}::uuid`;
       }
     });
   } catch (error) {
@@ -450,7 +591,9 @@ export async function pushRecord(
     id: input.id,
     collection: input.collection as SyncOutcome['collection'],
     status: 'applied',
-    server: await readOne(sql, input.collection as CollectionName, input.id),
+    server: input.deleted
+      ? await readTombstone(sql, collection, input.id)
+      : await readOne(sql, collection, input.id),
     reason: null,
   };
 }
@@ -465,22 +608,7 @@ async function readOne(
   const [row] = await sql<Record<string, unknown>[]>`
     SELECT * FROM ${sql(spec.table)} WHERE id = ${id}::uuid
   `;
-  if (row === undefined) return null;
-
-  const data: Record<string, unknown> = {};
-  for (const column of spec.columns) data[toField(column)] = row[column] ?? null;
-
-  return {
-    id: String(row.id),
-    collection,
-    revision: Number(row.revision),
-    updatedAt: new Date(row.updated_at as string).toISOString(),
-    deletedAt:
-      row.deleted_at === null || row.deleted_at === undefined
-        ? null
-        : new Date(row.deleted_at as string).toISOString(),
-    data,
-  };
+  return row === undefined ? null : toRecord(collection, row);
 }
 
 /**

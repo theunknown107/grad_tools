@@ -36,10 +36,13 @@
  * argued with.
  */
 
-import type { ImportLine } from './result-import.js';
+import { isGradeCard } from './grade-card-import.js';
+import { hasResultRows, parseResultCard, type ImportLine } from './result-import.js';
 
 export type DocumentType =
   | 'result'
+  /** A semester's grade card: letters, credits and SGPA, no marks (22OB 6.9). */
+  | 'grade_card'
   | 'academic_calendar'
   | 'college_timetable'
   /** A university EXAMINATION time table: dated papers, not a weekly shape. */
@@ -111,7 +114,7 @@ const CALENDAR_SIGNALS: readonly Signal[] = [
     weight: 2,
   },
   { name: 'odd/even semester naming', pattern: /\b(odd|even)\s+semester\b/i, weight: 2 },
-  { name: 'an academic year', pattern: /\b20\d{2}\s*[-–—/]\s*(20)?\d{2}\b/, weight: 1 },
+  { name: 'an academic year', pattern: /(?<!\d)20\d{2}\s*[-–—/]\s*(20)?\d{2}\b/, weight: 1 },
 ];
 
 /**
@@ -129,7 +132,10 @@ const TIMETABLE_SIGNALS: readonly Signal[] = [
     pattern: /\b\d{1,2}[:.]\d{2}\s*(am|pm)?\s*[-–—to]+\s*\d{1,2}[:.]\d{2}/i,
     weight: 3,
   },
-  { name: 'time table heading', pattern: /time\s*table/i, weight: 2 },
+  // `[\s-]*` so a hyphenated "Time-Table" counts: real NIT college timetables
+  // title themselves "Institute Time-Table", and without the hyphen the heading
+  // signal missed, leaving the weekday columns one point short of the floor.
+  { name: 'time table heading', pattern: /time[\s-]*table/i, weight: 2 },
   { name: 'a lunch or break row', pattern: /\b(lunch|break|recess)\b/i, weight: 1 },
 ];
 
@@ -310,6 +316,19 @@ export function classifyDocument(lines: readonly ImportLine[]): Classification {
       type: 'unsupported',
       reason: 'This looks like a question paper. GradTools does not read question papers.',
       signals: paper.names,
+    };
+  }
+
+  /* Before the marks readers: it prints letters and credits, not marks (22OB 6.9). */
+  if (best.total < MINIMUM && isGradeCard(lines)) {
+    return { type: 'grade_card', reason: 'This looks like a grade card.', signals: ['grade card'] };
+  }
+
+  if (best.total < MINIMUM && hasResultRows(parseResultCard(lines).rows)) {
+    return {
+      type: 'result',
+      reason: 'This looks like a result card.',
+      signals: [...best.names, 'rows of marks with a pass/fail letter'],
     };
   }
 

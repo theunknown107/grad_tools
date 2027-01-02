@@ -24,7 +24,7 @@
  *
  * The variable packages declare their families as "IBM Plex Sans Variable",
  * "Space Grotesk Variable" and "JetBrains Mono Variable". Every stack in
- * tokens.css — and the design those stacks came from — names them without the
+ * styles/index.css — and the design those stacks came from — names them without the
  * suffix, so importing that CSS would have meant renaming the families
  * everywhere or shipping a stack that silently never matched.
  *
@@ -42,7 +42,7 @@
  * Fontsource's own, copied rather than invented.
  *
  * `font-display: swap` so a slow load shows the system fallback immediately
- * rather than invisible text — and every stack in tokens.css still ends in a
+ * rather than invisible text — and every stack in index.css still ends in a
  * full system fallback, so a face that never arrives costs proportion, not
  * legibility.
  */

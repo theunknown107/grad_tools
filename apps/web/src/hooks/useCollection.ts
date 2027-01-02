@@ -6,11 +6,16 @@
  * @gradtools/academic-rules at the point of display (M3 continuation §15).
  */
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { publish, storeFor, useShared } from './shared-store.js';
 import type {
   AttendanceRecord,
   BacklogRecord,
-  ClassMark,
+  CourseAttempt,
+  GradeCardSemester,
+  DayOverride,
+  LedgerEntry,
+  RemoteSnapshot,
   SemesterRecord,
   SemesterResult,
   SchemeCourse,
@@ -21,7 +26,7 @@ import type {
 import type { SavedCalendar } from '../domain/calendar-import.js';
 import type { SavedTimetable } from '../domain/timetable-import.js';
 import type { SavedExamTimetable, StoredExamEvent } from '../domain/exam-import.js';
-import { useRepositories } from '../repositories/context.js';
+import { useRepositories, useRepositoriesReady } from '../repositories/context.js';
 
 interface ListLike<T> {
   list(): Promise<T[]>;
@@ -32,6 +37,14 @@ interface ListLike<T> {
 export interface CollectionState<T> {
   readonly items: readonly T[];
   readonly loading: boolean;
+  /**
+   * Storage could not be read. NOT the same as empty: `items` is then no
+   * statement that the student has no records, so a screen must say so rather
+   * than show its empty state.
+   */
+  readonly error: boolean;
+  /** Reads storage again after a failure. */
+  readonly reload: () => void;
   readonly save: (item: T) => Promise<void>;
   readonly remove: (id: string) => Promise<void>;
 }
@@ -41,114 +54,45 @@ export interface CollectionState<T> {
 /* -------------------------------------------------------------------------- */
 
 /**
- * THE STATE IS SHARED, AND THAT IS THE WHOLE POINT.
+ * The list lives beside the repository, not inside a component.
  *
- * This hook used to hold its records in a `useState` of its own. Two
- * components calling `useResults()` therefore held two INDEPENDENT copies of
- * the same list, and a save in one never reached the other.
- *
- * That is not a subtle inefficiency; it is the bug behind the reported
- * cluster. The import panel and the results page each call `useResults()`, so
- * confirming an import updated the panel's copy, wrote to storage, and left
- * the page behind it showing "No results yet". The dashboard, the degree page
- * and the analytics page were stale in exactly the same way, which is why a
- * student had to reload the browser to see anything they had just imported
- * (Phase 7C §19).
- *
- * So the list lives beside the repository instead of inside a component, and
- * every consumer subscribes to it. A WeakMap keyed on the repository object
- * means a new account scope gets a fresh list on its own and an abandoned one
- * is collected — there is no cache to invalidate, because there is only ever
- * one list.
+ * Two components calling `useResults()` used to hold two INDEPENDENT copies of
+ * the same list, so a save in one never reached the other: confirming an import
+ * updated the panel's copy, wrote to storage, and left the page behind it
+ * showing "No results yet" (Phase 7C §19). `shared-store.ts` holds the one copy
+ * every consumer subscribes to; see its comment for why.
  */
-interface Store<T> {
-  items: readonly T[];
-  loading: boolean;
-  /** Set once the first `list()` has been kicked off, so it happens once. */
-  started: boolean;
-  readonly listeners: Set<() => void>;
-  /** A stable snapshot identity, so `useSyncExternalStore` can compare it. */
-  snapshot: CollectionSnapshot<T>;
-}
-
 interface CollectionSnapshot<T> {
   readonly items: readonly T[];
   readonly loading: boolean;
+  readonly error: boolean;
 }
 
-const stores = new WeakMap<object, Store<never>>();
+const EMPTY = { items: [], loading: true, error: false };
 
-function storeFor<T extends { readonly id: string }>(repository: ListLike<T>): Store<T> {
-  const existing = stores.get(repository) as Store<T> | undefined;
-  if (existing !== undefined) return existing;
-
-  const created: Store<T> = {
-    items: [],
-    loading: true,
-    started: false,
-    listeners: new Set(),
-    snapshot: { items: [], loading: true },
-  };
-  stores.set(repository, created as unknown as Store<never>);
-  return created;
-}
-
-/**
- * Publishes a new list to every subscriber.
- *
- * The snapshot object is replaced rather than mutated because
- * `useSyncExternalStore` compares snapshots by identity; mutating in place
- * would leave every consumer rendering the old array forever.
- */
-function publish<T>(store: Store<T>, items: readonly T[], loading: boolean): void {
-  store.items = items;
-  store.loading = loading;
-  store.snapshot = { items, loading };
-  for (const listener of store.listeners) listener();
+/** A read that settles either way: a failure is recorded, never an empty list. */
+async function read<T>(repository: ListLike<T>): Promise<CollectionSnapshot<T>> {
+  try {
+    return { items: await repository.list(), loading: false, error: false };
+  } catch {
+    return { items: [], loading: false, error: true };
+  }
 }
 
 function useCollection<T extends { readonly id: string }>(
   repository: ListLike<T>,
 ): CollectionState<T> {
-  const store = storeFor(repository);
+  const store = storeFor<CollectionSnapshot<T>>(repository, () => EMPTY);
+  const ready = useRepositoriesReady();
 
-  const subscribe = useCallback(
-    (onChange: () => void) => {
-      store.listeners.add(onChange);
-      /*
-       * The first subscriber triggers the read. Later ones join the list that
-       * read produced, rather than issuing a duplicate query for records
-       * already in memory (§30).
-       */
-      if (!store.started) {
-        store.started = true;
-        void repository.list().then(
-          (loaded) => {
-            publish(store, loaded, false);
-          },
-          () => {
-            /*
-             * A failed read leaves the list empty and STOPS the loading state.
-             * Holding a skeleton on screen forever tells the student nothing;
-             * the empty state at least says there is nothing here, and the next
-             * write will still reach storage.
-             */
-            publish(store, store.items, false);
-          },
-        );
-      }
-      return () => {
-        store.listeners.delete(onChange);
-      };
-    },
-    [repository, store],
-  );
+  const snapshot = useShared(store, () => read(repository));
 
-  const snapshot = useSyncExternalStore(
-    subscribe,
-    () => store.snapshot,
-    () => store.snapshot,
-  );
+  const reload = useCallback(() => {
+    publish(store, EMPTY);
+    void read(repository).then((next) => {
+      publish(store, next);
+    });
+  }, [repository, store]);
 
   const save = useCallback(
     async (item: T) => {
@@ -157,32 +101,51 @@ function useCollection<T extends { readonly id: string }>(
        * the input on a storage round-trip makes typing feel laggy. Every
        * consumer sees it at once, because there is one list.
        */
-      const index = store.items.findIndex((candidate) => candidate.id === item.id);
-      publish(
-        store,
-        index === -1
-          ? [...store.items, item]
-          : store.items.map((candidate, position) => (position === index ? item : candidate)),
-        store.loading,
-      );
-      await repository.upsert(item);
+      const { items } = store.snapshot;
+      const index = items.findIndex((candidate) => candidate.id === item.id);
+      publish(store, {
+        ...store.snapshot,
+        items:
+          index === -1
+            ? [...items, item]
+            : items.map((candidate, position) => (position === index ? item : candidate)),
+      });
+      try {
+        await repository.upsert(item);
+      } catch (cause) {
+        /* Not stored, so not shown as stored: only this item goes back to what it was. */
+        const before = items[index];
+        publish(store, {
+          ...store.snapshot,
+          items: store.snapshot.items.flatMap((candidate) =>
+            candidate !== item ? [candidate] : before === undefined ? [] : [before],
+          ),
+        });
+        throw cause;
+      }
     },
     [repository, store],
   );
 
   const remove = useCallback(
     async (id: string) => {
-      publish(
-        store,
-        store.items.filter((candidate) => candidate.id !== id),
-        store.loading,
-      );
+      publish(store, {
+        ...store.snapshot,
+        items: store.snapshot.items.filter((candidate) => candidate.id !== id),
+      });
       await repository.remove(id);
     },
     [repository, store],
   );
 
-  return { items: snapshot.items, loading: snapshot.loading, save, remove };
+  return {
+    items: snapshot.items,
+    loading: !ready || snapshot.loading,
+    error: ready && snapshot.error,
+    reload,
+    save,
+    remove,
+  };
 }
 
 export function useAttendance(): CollectionState<AttendanceRecord> {
@@ -220,13 +183,24 @@ export function useTimetableImports(): CollectionState<SavedTimetable> {
 }
 
 /**
- * What the student said happened to a scheduled class (M10A.11).
+ * The attendance ledger: openings, per-class occurrences and adjustments.
  *
- * Not an attendance source. Every number still comes from `useAttendance`;
- * this only says which classes have already been answered for.
+ * THE AUTHORITY behind every attendance figure on a device that has upgraded.
+ * `useAttendance` above is the derived cache of this (domain/attendance
+ * `deriveCounts`), which is why nothing outside the marking path writes to it.
  */
-export function useClassMarks(): CollectionState<ClassMark> {
-  return useCollection(useRepositories().classMarks);
+export function useAttendanceLedger(): CollectionState<LedgerEntry> {
+  return useCollection(useRepositories().attendanceLedger);
+}
+
+/** What one date did to the recurring week. Device-local (see AccountPage). */
+export function useTimetableOverrides(): CollectionState<DayOverride> {
+  return useCollection(useRepositories().timetableOverrides);
+}
+
+/** Synced aggregates seen and not adopted. Never a fact until the student says. */
+export function useRemoteSnapshots(): CollectionState<RemoteSnapshot> {
+  return useCollection(useRepositories().remoteSnapshots);
 }
 
 /**
@@ -250,6 +224,16 @@ export function useExamEvents(): CollectionState<StoredExamEvent> {
   return useCollection(useRepositories().examEvents);
 }
 
+/** Grade-card SGPAs and credit totals the student typed (docs/53). */
+export function useGradeCards(): CollectionState<GradeCardSemester> {
+  return useCollection(useRepositories().gradeCards);
+}
+
+/** Later sittings of courses not passed (docs/53). */
+export function useCourseAttempts(): CollectionState<CourseAttempt> {
+  return useCollection(useRepositories().courseAttempts);
+}
+
 export interface ProfileState {
   readonly profile: StudentProfile | null;
   readonly loading: boolean;
@@ -258,16 +242,26 @@ export interface ProfileState {
 
 export function useProfile(): ProfileState {
   const repository = useRepositories().profile;
-  const [profile, setProfile] = useState<StudentProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const ready = useRepositoriesReady();
+  /*
+   * The profile is held WITH the repository it came from. When the scope
+   * changes (the session settles, or someone signs in or out) the previous
+   * scope's profile is stale at once, and reads as loading rather than being
+   * shown under the new account until the new read lands.
+   */
+  const [loaded, setLoaded] = useState<{
+    readonly from: typeof repository;
+    readonly profile: StudentProfile | null;
+  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    void repository.get().then((loaded) => {
-      if (!cancelled) {
-        setProfile(loaded);
-        setLoading(false);
-      }
+    const settle = (profile: StudentProfile | null): void => {
+      if (!cancelled) setLoaded({ from: repository, profile });
+    };
+    // A failed read settles as "no profile" — every field it feeds is optional.
+    void repository.get().then(settle, () => {
+      settle(null);
     });
     return () => {
       cancelled = true;
@@ -276,11 +270,15 @@ export function useProfile(): ProfileState {
 
   const save = useCallback(
     async (next: StudentProfile) => {
-      setProfile(next);
+      setLoaded({ from: repository, profile: next });
       await repository.save(next);
     },
     [repository],
   );
+
+  const current = loaded?.from === repository ? loaded : null;
+  const profile = ready ? (current?.profile ?? null) : null;
+  const loading = !ready || current === null;
 
   return { profile, loading, save };
 }

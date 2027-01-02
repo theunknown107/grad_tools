@@ -1,237 +1,346 @@
-/**
- * Backlogs — subjects not yet cleared.
- *
- * Authority: docs/08 §8.13 · M6 §10
- *
- * NO EXAM DATE FIELD, and none may be added. A re-sit date is a university
- * fact that has to come from a verified source; a student-entered one would
- * look identical on screen and be trusted the same way (M6 §10).
- *
- * `attempted` is deliberately not `cleared`: it means the exam was sat and the
- * result is not known. Folding the two together would quietly turn a hope into
- * a pass.
- */
-
-import { useState } from 'react';
-import type { BacklogRecord, BacklogStatus } from '../../domain/types.js';
-import type { StudentProfileId } from '../../domain/identity.js';
-import { Icon } from '../../components/icons.js';
+import { CircleCheck, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Fragment, useMemo, useState, type FormEvent } from 'react';
+import { Badge, type Tone } from '../../components/ui/badge.js';
+import { Button, IconButton } from '../../components/ui/button.js';
+import { Card } from '../../components/ui/card.js';
+import { Callout, EmptyState } from '../../components/ui/feedback.js';
+import { Field, Input, Select } from '../../components/ui/field.js';
+import { SectionTitle } from '../../components/ui/page.js';
 import {
-  Button,
-  EmptyState,
-  Panel,
-  SelectField,
-  StatusPill,
-  TextField,
-  numericClass,
-  tableClass,
-  TableScroll,
-} from '../../components/ui/index.js';
-import { newId, nowIso } from '../../lib/id.js';
-import { PastelCard, Rail } from '../../components/ui/tone.js';
-import { formatCount } from '../../lib/format.js';
+  ATTEMPT_KIND_LABEL,
+  attemptKey,
+  attemptOutcome,
+  courseAttemptHistories,
+} from '../../domain/course-attempts.js';
+import type { AttemptKind, CourseAttempt } from '../../domain/types.js';
+import { useCourseAttempts } from '../../hooks/useCollection.js';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHead,
+  numeric,
+} from '../../components/ui/table.js';
+import type { StudentProfileId } from '../../domain/identity.js';
+import type { BacklogRecord, BacklogStatus } from '../../domain/types.js';
 import { useBacklogs } from '../../hooks/useCollection.js';
-import styles from './semesters.module.css';
+import { newId, nowIso } from '../../lib/id.js';
+import { SEMESTER_OPTIONS } from '../import/CalendarReview.js';
 
 const STATUS_LABEL: Record<BacklogStatus, string> = {
   active: 'Not cleared',
   attempted: 'Sat, awaiting result',
   cleared: 'Cleared',
 };
-
-const STATUS_TONE: Record<BacklogStatus, 'warning' | 'accent' | 'success'> = {
+const STATUS_TONE: Record<BacklogStatus, Tone> = {
   active: 'warning',
   attempted: 'accent',
   cleared: 'success',
 };
 
-export function BacklogPanel({ profileId }: { readonly profileId: StudentProfileId }) {
+const RESULT_OPTIONS = [
+  { value: 'pending', label: 'Result awaited' },
+  { value: 'P', label: 'Passed (P)' },
+  { value: 'F', label: 'Not passed (F)' },
+];
+
+/**
+ * Records one re-exam a student sat for a backlog: the session, the kind, and
+ * what it printed. Student-entered, device-local, in the backup — never OCR,
+ * never a recomputed figure.
+ */
+function ReExamRecorder({
+  profileId,
+  record,
+  onRecord,
+  onCancel,
+}: {
+  readonly profileId: StudentProfileId;
+  readonly record: BacklogRecord;
+  readonly onRecord: (attempt: CourseAttempt) => void;
+  readonly onCancel: () => void;
+}) {
+  const [session, setSession] = useState('');
+  const [kind, setKind] = useState<AttemptKind>('makeup');
+  const [result, setResult] = useState('pending');
+
+  const submit = (event: FormEvent): void => {
+    event.preventDefault();
+    if (session.trim() === '') return;
+    onRecord({
+      id: newId(),
+      profileId,
+      semester: record.originSemester,
+      subjectCode: record.subjectCode,
+      kind,
+      session: session.trim(),
+      external: null,
+      total: null,
+      resultStatus: result === 'pending' ? null : result,
+      recordedAt: nowIso(),
+    });
+  };
+
+  return (
+    <form
+      onSubmit={submit}
+      aria-label={`Record a re-exam for ${record.subjectCode}`}
+      className="grid items-end gap-3 py-2 sm:grid-cols-[1.4fr_1fr_1fr_auto_auto]"
+    >
+      <Field label="Exam session">
+        <Input
+          placeholder="Summer / Makeup - 2026"
+          required
+          value={session}
+          onChange={(event) => setSession(event.target.value)}
+        />
+      </Field>
+      <Field label="Exam type">
+        <Select
+          value={kind}
+          onValueChange={(value) => setKind(value as AttemptKind)}
+          options={(Object.keys(ATTEMPT_KIND_LABEL) as AttemptKind[]).map((value) => ({
+            value,
+            label: ATTEMPT_KIND_LABEL[value],
+          }))}
+        />
+      </Field>
+      <Field label="Result">
+        <Select value={result} onValueChange={setResult} options={RESULT_OPTIONS} />
+      </Field>
+      <Button type="submit" size="sm" disabled={session.trim() === ''}>
+        Record
+      </Button>
+      <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+        Cancel
+      </Button>
+    </form>
+  );
+}
+
+/** The backlogs a student records themselves — their own list of what to clear. */
+export function BacklogPanel({
+  profileId,
+  clear,
+}: {
+  readonly profileId: StudentProfileId;
+  /**
+   * `hasNoBacklogs`. "No backlogs recorded" is always true of an empty list;
+   * "Nothing to clear" is a claim about the student, and needs the results too.
+   */
+  readonly clear: boolean;
+}) {
   const { items, save, remove } = useBacklogs();
+  const { items: attempts, save: saveAttempt } = useCourseAttempts();
   const [code, setCode] = useState('');
   const [title, setTitle] = useState('');
   const [semester, setSemester] = useState('1');
+  /* Which backlog row has its re-exam recorder open, and its draft. */
+  const [recording, setRecording] = useState<string | null>(null);
 
-  async function add(event: React.FormEvent) {
+  const historyByCourse = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof courseAttemptHistories>[number]>();
+    for (const history of courseAttemptHistories(attempts)) {
+      map.set(`${String(history.semester)}:${history.subjectCode.toUpperCase()}`, history);
+    }
+    return map;
+  }, [attempts]);
+
+  const add = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
-    if (code.trim() === '') return;
-
-    const record: BacklogRecord = {
+    const cleaned = code.trim().toUpperCase();
+    if (cleaned === '') return;
+    await save({
       id: newId(),
       profileId,
-      subjectCode: code.trim().toUpperCase(),
-      subjectTitle: title.trim() === '' ? code.trim().toUpperCase() : title.trim(),
+      subjectCode: cleaned,
+      subjectTitle: title.trim() === '' ? cleaned : title.trim(),
       originSemester: Number(semester),
       status: 'active',
       attempts: 0,
       clearedInSemester: null,
       updatedAt: nowIso(),
-    };
-    await save(record);
+    });
     setCode('');
     setTitle('');
-  }
+  };
 
-  async function setStatus(record: BacklogRecord, status: BacklogStatus) {
+  const setStatus = async (record: BacklogRecord, status: BacklogStatus): Promise<void> => {
     await save({
       ...record,
       status,
-      // Sitting the exam is what increments attempts; clearing it does not.
       attempts: status === 'attempted' ? record.attempts + 1 : record.attempts,
       clearedInSemester: status === 'cleared' ? record.clearedInSemester : null,
       updatedAt: nowIso(),
     });
-  }
+  };
+
+  /*
+   * A recorded re-exam is kept whole (session, kind, what it printed) alongside
+   * the quick attempt counter. It never recomputes an SGPA or CGPA — the
+   * regulation is not consistent about how a re-pass changes them (OQ-069,
+   * docs/53). On a printed pass the backlog is marked cleared; on a printed F
+   * it is counted as another attempt; anything else leaves the status alone.
+   */
+  const recordAttempt = async (record: BacklogRecord, attempt: CourseAttempt): Promise<void> => {
+    const already = attempts.find((existing) => attemptKey(existing) === attemptKey(attempt));
+    await saveAttempt({ ...attempt, id: already?.id ?? attempt.id });
+    const outcome = attemptOutcome(attempt);
+    if (outcome === 'passed') await setStatus(record, 'cleared');
+    else if (outcome === 'not_passed')
+      await save({ ...record, attempts: record.attempts + 1, updatedAt: nowIso() });
+    setRecording(null);
+  };
 
   return (
-    <Panel title="Backlogs">
-      <p className={styles.note}>
-        Subjects you still have to clear. GradTools does not know when the exams are — those come
-        from official notices, not from here.
-      </p>
-
-      {/*
-        THE TONE IS THE STATUS, not a rotation. A backlog still open takes the
-        attention tone and a cleared one takes the progress tone, so the state
-        of the degree is legible before a single row is read. Nothing here is
-        alarming red: the reference's palette says "deal with this", not
-        "something has gone wrong".
-      */}
-      {items.length > 0 && (
-        <Rail label="Backlogs">
-          {items.map((record) => {
-            const cleared = record.status === 'cleared';
-            return (
-              <PastelCard
-                key={record.id}
-                tone={cleared ? 'lime' : 'peach'}
-                pill={cleared ? 'Cleared' : 'Open'}
-                title={record.subjectCode}
-                body={
-                  cleared
-                    ? `Cleared${record.clearedInSemester === null ? '' : ` in semester ${String(record.clearedInSemester)}`}.`
-                    : `Carried from semester ${String(record.originSemester)}${
-                        record.attempts > 0 ? `, ${formatCount(record.attempts, 'attempt')}` : ''
-                      }.`
-                }
-              />
-            );
-          })}
-        </Rail>
-      )}
-
-      <form className={styles.backlogForm} onSubmit={(event) => void add(event)}>
-        {/*
-          REQUIRED, SO THE BROWSER SAYS SO. `add` returns early on an empty
-          code, which made "Add backlog" a control that could be pressed and
-          did nothing at all — no message, no focus move, nothing. A browser
-          sweep flagged it as a dead control, and it was one.
-
-          The constraint is declared rather than hand-written: the platform
-          already blocks the submit, moves focus to the field and announces
-          why, in the viewer's own language.
-        */}
-        <TextField
-          label="Subject code"
-          value={code}
-          onChange={(event) => {
-            setCode(event.target.value);
-          }}
-          placeholder="BCS301"
-          required
-        />
-        <TextField
-          label="Subject name"
-          value={title}
-          onChange={(event) => {
-            setTitle(event.target.value);
-          }}
-          placeholder="Optional"
-        />
-        <SelectField
-          label="From semester"
-          value={semester}
-          onChange={(event) => {
-            setSemester(event.target.value);
-          }}
-        >
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((number) => (
-            <option key={number} value={String(number)}>
-              Semester {number}
-            </option>
-          ))}
-        </SelectField>
-        <Button type="submit" variant="secondary">
-          <Icon name="plus" size="nav" />
+    <Card className="p-5" aria-labelledby="backlogs-title">
+      <SectionTitle
+        id="backlogs-title"
+        info="Subjects you still have to clear. Exam dates come from official notices, not from here."
+      >
+        Backlogs
+      </SectionTitle>
+      <form
+        onSubmit={(event) => void add(event)}
+        className="mb-4 grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1.6fr_10rem_auto]"
+        aria-label="Add a backlog"
+      >
+        <Field label="Subject code">
+          <Input
+            className="font-mono"
+            placeholder="BCS301"
+            required
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+          />
+        </Field>
+        <Field label="Subject name" optional>
+          <Input value={title} onChange={(event) => setTitle(event.target.value)} />
+        </Field>
+        <Field label="From semester">
+          <Select value={semester} onValueChange={setSemester} options={SEMESTER_OPTIONS} />
+        </Field>
+        <Button type="submit" icon={<Plus />} disabled={code.trim() === ''}>
           Add backlog
         </Button>
       </form>
-
       {items.length === 0 ? (
-        <EmptyState>No backlogs recorded. Nothing to clear.</EmptyState>
+        <EmptyState
+          compact
+          icon={<CircleCheck />}
+          title="No backlogs recorded"
+          description={clear ? 'Nothing to clear.' : undefined}
+        />
       ) : (
-        <TableScroll>
-          <table className={tableClass}>
-            <caption className={styles.caption}>Subjects carried from earlier semesters.</caption>
-            <thead>
+        <div className="border-t border-line">
+          {/* One rule, not a second frame: the card around it is already the edge. */}
+          <Table>
+            <TableCaption>Subjects carried from earlier semesters.</TableCaption>
+            <TableHeader>
               <tr>
-                <th scope="col">Subject</th>
-                <th scope="col">From</th>
-                <th scope="col">Attempts</th>
-                <th scope="col">Status</th>
-                <th scope="col">Change</th>
-                <th scope="col">
-                  <span className={styles.visuallyHidden}>Remove</span>
-                </th>
+                <TableHead>Subject</TableHead>
+                <TableHead className="text-right">From</TableHead>
+                <TableHead className="text-right">Attempts</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Change</TableHead>
+                <TableHead>
+                  <span className="sr-only">Remove</span>
+                </TableHead>
               </tr>
-            </thead>
-            <tbody>
-              {items.map((record) => (
-                <tr key={record.id}>
-                  {/* Student-entered text, rendered as text. Never markup. */}
-                  <th scope="row">
-                    {record.subjectCode}
-                    {record.subjectTitle !== record.subjectCode && (
-                      <span className={styles.subjectTitle}> {record.subjectTitle}</span>
+            </TableHeader>
+            <TableBody>
+              {items.map((record) => {
+                const history = historyByCourse.get(
+                  `${String(record.originSemester)}:${record.subjectCode.toUpperCase()}`,
+                );
+                return (
+                  <Fragment key={record.id}>
+                    <TableRow>
+                      <TableRowHead>
+                        <span className="font-mono text-[12px]">{record.subjectCode}</span>
+                        {record.subjectTitle !== record.subjectCode && (
+                          <span className="block text-[12px] font-normal text-ink-3">
+                            {record.subjectTitle}
+                          </span>
+                        )}
+                        {history !== undefined && history.attempts.length > 0 && (
+                          <span className="mt-0.5 block text-[12px] font-normal text-ink-3">
+                            {history.attempts.length} re-exam
+                            {history.attempts.length === 1 ? '' : 's'} recorded
+                            {history.standing === 'cleared' && history.clearedIn !== null
+                              ? ` · cleared in ${history.clearedIn}`
+                              : ''}
+                          </span>
+                        )}
+                      </TableRowHead>
+                      <TableCell className={numeric}>S{record.originSemester}</TableCell>
+                      <TableCell className={numeric}>{record.attempts}</TableCell>
+                      <TableCell>
+                        <Badge tone={STATUS_TONE[record.status]}>
+                          {STATUS_LABEL[record.status]}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="min-w-44">
+                        <Select
+                          size="sm"
+                          aria-label={`Status for ${record.subjectCode}`}
+                          value={record.status}
+                          onValueChange={(value) => void setStatus(record, value as BacklogStatus)}
+                          options={(Object.keys(STATUS_LABEL) as BacklogStatus[]).map((status) => ({
+                            value: status,
+                            label: STATUS_LABEL[status],
+                          }))}
+                        />
+                      </TableCell>
+                      <TableCell className="w-20 text-right">
+                        <IconButton
+                          size="sm"
+                          label={`Record a re-exam for ${record.subjectCode}`}
+                          onClick={() =>
+                            setRecording((open) => (open === record.id ? null : record.id))
+                          }
+                        >
+                          <RotateCcw />
+                        </IconButton>
+                        <IconButton
+                          size="sm"
+                          label={`Remove ${record.subjectCode}`}
+                          className="hover:text-danger"
+                          onClick={() => void remove(record.id)}
+                        >
+                          <Trash2 />
+                        </IconButton>
+                      </TableCell>
+                    </TableRow>
+                    {recording === record.id && (
+                      <tr>
+                        <TableCell colSpan={6} className="bg-accent-weak/20">
+                          <ReExamRecorder
+                            profileId={profileId}
+                            record={record}
+                            onCancel={() => setRecording(null)}
+                            onRecord={(attempt) => void recordAttempt(record, attempt)}
+                          />
+                        </TableCell>
+                      </tr>
                     )}
-                  </th>
-                  <td className={numericClass}>S{record.originSemester}</td>
-                  <td className={numericClass}>{record.attempts}</td>
-                  <td>
-                    <StatusPill tone={STATUS_TONE[record.status]}>
-                      {STATUS_LABEL[record.status]}
-                    </StatusPill>
-                  </td>
-                  <td>
-                    <SelectField
-                      label={`Status for ${record.subjectCode}`}
-                      value={record.status}
-                      onChange={(event) => {
-                        void setStatus(record, event.target.value as BacklogStatus);
-                      }}
-                    >
-                      <option value="active">Not cleared</option>
-                      <option value="attempted">Sat, awaiting result</option>
-                      <option value="cleared">Cleared</option>
-                    </SelectField>
-                  </td>
-                  <td>
-                    <Button
-                      variant="danger"
-                      iconOnly
-                      aria-label={`Remove ${record.subjectCode}`}
-                      onClick={() => {
-                        void remove(record.id);
-                      }}
-                    >
-                      <Icon name="trash" size="nav" />
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableScroll>
+                  </Fragment>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
       )}
-    </Panel>
+      {attempts.length > 0 && (
+        <Callout className="mt-4">
+          A recorded re-exam updates this list, not your saved SGPA or CGPA: the VTU 2022 regulation
+          is not consistent about how a cleared backlog affects them.
+        </Callout>
+      )}
+    </Card>
   );
 }

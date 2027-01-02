@@ -1,6 +1,5 @@
 {
   "name": "gradtools",
-  "license": "MIT",
   "version": "0.1.0",
   "private": true,
   "description": "Student-facing academic utility layer that brings routine academic workflows and information into one place.",
@@ -12,7 +11,26 @@
   "packageManager": "pnpm@10.26.1",
   "pnpm": {
     "overrides": {
-      "qs": "^6.16.0"
+      "qs": "6.16.2",
+      "proxy-addr": "^2.0.8",
+      "zod": "^4.6.6",
+      "undici": "7.30.1",
+      "js-yaml": "^4.3.3",
+      "source-map-js": "^1.2.2",
+      "brace-expansion@1": "^1.1.21",
+      "brace-expansion@2": "^2.1.7",
+      "brace-expansion@5": "^5.0.12",
+      "minimatch@10": "11.0.31",
+      "body-parser@2": "^2.4.0",
+      "ws": "^8.23.4",
+      "es-toolkit": "^1.53.1",
+      "cross-spawn@7": "^7.1.1",
+      "rimraf@6": "^6.1.7",
+      "parse5@8": "^8.1.1",
+      "semver@6": "^6.3.2",
+      "semver@7": "^7.8.6",
+      "tar@7": "^7.5.24",
+      "@isaacs/nonrecursive-glob-match": "^1.1.11"
     }
   },
   "scripts": {
@@ -24,7 +42,10 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "build": "pnpm -r build",
-    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build && pnpm test",
+    "qa:app": "node tests/app-qa.mjs",
+    "qa:auth": "node tests/auth-qa.mjs",
+    "qa:ux": "node tests/ux-fix-pass-qa.mjs",
     "qa:visual": "node tests/visual-qa.mjs",
     "qa:visual:seeded": "node tests/visual-qa-seeded.mjs",
     "test:api": "vitest run --project api",
@@ -35,6 +56,7 @@
     "vtu:monitor": "pnpm --filter @gradtools/api vtu:monitor",
     "vtu:normalize": "pnpm --filter @gradtools/api vtu:normalize",
     "vtu:smoke": "pnpm --filter @gradtools/api vtu:smoke",
+    "vtu:supply": "pnpm --filter @gradtools/api vtu:supply",
     "vtu:sync": "pnpm --filter @gradtools/api vtu:sync",
     "vtu:validate": "pnpm --filter @gradtools/api vtu:validate"
   },
@@ -43,13 +65,14 @@
     "@eslint/js": "^9.39.0",
     "@playwright/test": "^1.65.1",
     "@types/node": "^22.20.7",
-    "@vitest/coverage-v8": "^3.2.4",
+    "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^9.39.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "fast-check": "^4.11.0",
     "prettier": "^3.10.1",
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.74.0",
-    "vitest": "^3.2.4"
-  }
+    "vitest": "^4.1.12"
+  },
+  "license": "MIT"
 }

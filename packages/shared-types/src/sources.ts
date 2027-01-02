@@ -19,6 +19,7 @@
  */
 
 import { z } from 'zod';
+import { httpUrlSchema } from './url.js';
 
 /* -------------------------------------------------------------------------- */
 /* Source identity                                                            */
@@ -114,7 +115,7 @@ export const sourceSchema = z.object({
   id: z.string(),
   kind: sourceKindSchema,
   publisher: z.string(),
-  canonicalUrl: z.string().url(),
+  canonicalUrl: httpUrlSchema,
   authority: sourceAuthoritySchema,
   accessMethod: accessMethodSchema,
 
@@ -205,7 +206,7 @@ export const documentSchema = z.object({
   rightsStatus: rightsStatusSchema,
   presentation: presentationModeSchema,
   /** Where the original lives. Required for `link`, which is all `link` offers. */
-  sourceUrl: z.string().url().nullable(),
+  sourceUrl: httpUrlSchema.nullable(),
   licenseNote: z.string().nullable(),
   rejectionReason: z.string().nullable(),
   createdAt: z.string(),
@@ -287,7 +288,7 @@ export const questionPaperSchema = z.object({
    */
   sourceId: z.string().nullable(),
   sourceName: z.string().nullable(),
-  sourceUrl: z.string().url().nullable(),
+  sourceUrl: httpUrlSchema.nullable(),
 
   /** RIGHTS — what GradTools may actually do with it. A separate question. */
   availability: presentationModeSchema,
@@ -760,6 +761,7 @@ export const announcementCategorySchema = z.enum([
   'academic_calendar',
   'college_notice',
   'department_notice',
+  'sports',
   'general',
 ]);
 export type AnnouncementCategory = z.infer<typeof announcementCategorySchema>;
@@ -781,9 +783,15 @@ export type AnnouncementOrigin = z.infer<typeof announcementOriginSchema>;
 /**
  * Who an announcement is for.
  *
- * NULL ON AN AXIS MEANS "NOT TARGETED ON THAT AXIS", never "unknown". Every
- * non-null constraint must match for a student to see it, and a targeted notice
- * is never silently broadened (M7 §14).
+ * NULL ON AN AXIS MEANS "NOT TARGETED ON THAT AXIS". Every non-null
+ * constraint must match for a student to see it, and a targeted notice is never
+ * silently broadened (M7 §14).
+ *
+ * ALL-NULL IS NOT PROOF OF "EVERYONE". An entry that names no audience may be
+ * university-wide or may simply never have been classified, so the browser
+ * treats it as UNKNOWN: kept in the archive, never called "for you", never a
+ * phone notification. `scope: 'global'` is the explicit statement that a notice
+ * is for every student; it is set only where the source says so.
  *
  * Names accompany the identifiers because relevance is computed IN THE BROWSER
  * from the student's local profile, which holds a branch name and a college
@@ -797,6 +805,8 @@ export const announcementAudienceSchema = z.object({
   collegeId: z.string().nullable(),
   collegeName: z.string().nullable(),
   semester: z.number().int().min(1).max(8).nullable(),
+  /** Present only when the source states the notice is for every student. */
+  scope: z.literal('global').optional(),
 });
 export type AnnouncementAudience = z.infer<typeof announcementAudienceSchema>;
 
@@ -861,7 +871,7 @@ export const announcementEntrySchema = z.object({
   body: z.string().max(20000).optional(),
   category: announcementCategorySchema,
   /** Validated as http(s) here AND by a database CHECK. */
-  canonicalUrl: z.string().url().nullish(),
+  canonicalUrl: httpUrlSchema.nullish(),
   publishedAt: z.string().nullish(),
   eventStartAt: z.string().nullish(),
   deadlineAt: z.string().nullish(),

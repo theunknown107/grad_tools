@@ -51,6 +51,8 @@ function announcement(overrides: Partial<Announcement> = {}): Announcement {
       collegeId: null,
       collegeName: null,
       semester: null,
+      /* The default fixture is a notice stated to be for every student. */
+      scope: 'global',
     },
     firstSeenAt: '2026-09-08T00:00:00Z',
     lastSeenAt: '2026-09-08T00:00:00Z',
@@ -353,8 +355,8 @@ describe('notification preferences', () => {
     expect(buildNotifications(items, [], student, DEFAULT_PREFERENCES, NOW).length).toBe(0);
   });
 
-  it('starts with nothing muted and browser notifications off', () => {
-    expect(DEFAULT_PREFERENCES.muted).toEqual([]);
-    expect(DEFAULT_PREFERENCES.browserNotifications).toBe(false);
+  it('starts with nothing muted, and keeps no browser-notification switch', () => {
+    // GradTools delivers nothing outside the app, so there is nothing to switch on.
+    expect(DEFAULT_PREFERENCES).toEqual({ muted: [] });
   });
 });

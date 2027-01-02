@@ -27,8 +27,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { STUDENT_ROUTES } from '@gradtools/shared-types';
-import { apiBaseUrl } from '../repositories/reference.js';
+import { apiBaseUrl, apiConfigured } from '../repositories/reference.js';
 import { useAuth } from '../features/auth/AuthContext.js';
+import { usePageVisible } from './usePageVisible.js';
 
 export type SourceNotificationState = 'unread' | 'read' | 'dismissed';
 
@@ -76,7 +77,9 @@ export function useSourceNotifications(): SourceNotificationsState {
   const [connected, setConnected] = useState(false);
 
   const signedIn = authState.status === 'signed_in';
-  const unavailable = adapter === null || !signedIn;
+  /* No server in this build (the offline Android app): nothing to ask, so nothing to show. */
+  const unavailable = adapter === null || !signedIn || !apiConfigured();
+  const visible = usePageVisible();
 
   /** The bearer token, or null. Read per request, never held in state. */
   const authorize = useCallback(async (): Promise<Record<string, string> | null> => {
@@ -94,8 +97,8 @@ export function useSourceNotifications(): SourceNotificationsState {
     }
 
     let cancelled = false;
+    /* The last error stays until a read succeeds, so a reconnect loop cannot make the panel blink. */
     setLoading(true);
-    setError(null);
 
     void (async () => {
       try {
@@ -128,6 +131,7 @@ export function useSourceNotifications(): SourceNotificationsState {
           const live = current.filter((row) => !known.has(row.id));
           return live.length === 0 ? body.notifications : [...live, ...body.notifications];
         });
+        setError(null);
         setLoading(false);
       } catch {
         if (cancelled) return;
@@ -165,9 +169,15 @@ export function useSourceNotifications(): SourceNotificationsState {
    *
    * THE EVENT IS A HINT. Losing one costs nothing: the row is already in the
    * database, and the next connect reads it (§22).
+   *
+   * CLOSED WHILE HIDDEN. A backgrounded tab or Android app has nobody to ring
+   * for, and an open socket — or a reconnect loop retrying one — keeps the
+   * radio awake. Hidden, the stream is aborted; visible again, it reconnects
+   * once, and connecting refetches the authoritative list, so nothing that
+   * arrived meanwhile is missed.
    */
   useEffect(() => {
-    if (unavailable) return;
+    if (unavailable || !visible) return;
 
     const abort = new AbortController();
     let stopped = false;
@@ -182,6 +192,14 @@ export function useSourceNotifications(): SourceNotificationsState {
             headers: { ...headers, Accept: 'text/event-stream' },
             signal: abort.signal,
           });
+          /*
+           * 204: this server has no doorbell (it runs as a function), so do not
+           * ring again. Read the list now; becoming visible again does the same.
+           */
+          if (response.status === 204) {
+            setReloadToken((value) => value + 1);
+            return;
+          }
           if (!response.ok || response.body === null) throw new Error(String(response.status));
 
           attempt = 0;
@@ -231,7 +249,14 @@ export function useSourceNotifications(): SourceNotificationsState {
          */
         attempt += 1;
         const wait = Math.min(1000 * 2 ** attempt, 60_000);
-        await new Promise((resolve) => setTimeout(resolve, wait));
+        /* Hiding the app ends the wait too, rather than leaving a timer behind. */
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, wait);
+          abort.signal.addEventListener('abort', () => {
+            clearTimeout(timer);
+            resolve();
+          });
+        });
       }
     };
 
@@ -287,7 +312,7 @@ export function useSourceNotifications(): SourceNotificationsState {
       stopped = true;
       abort.abort();
     };
-  }, [unavailable, authorize]);
+  }, [unavailable, visible, authorize]);
 
   const markRead = useCallback(
     async (id: string): Promise<void> => {

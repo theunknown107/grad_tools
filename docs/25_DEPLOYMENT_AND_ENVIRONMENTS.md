@@ -15,9 +15,13 @@
 | **alpha** | Stage 3 release | **Real student data. No demo data ever.** | Cohort + college demo |
 | production | Future | — | Not yet defined |
 
-**Hard rule:** the alpha environment contains **no demo or sample data**. The `DEMO` markers exist so demo data is unmistakable (`09` §9.11), and a startup check refuses to boot the alpha environment if any record carries a demo marker. A screenshot of fake results circulating out of context is the fastest way to lose institutional credibility (`15` §7).
+**Hard rule:** the alpha environment contains **no demo or sample data**. The `DEMO` markers exist so demo data is unmistakable (`09` §9.11). **A startup check that refuses to boot alpha when a record carries a demo marker is planned, not implemented** (app-env audit, 2026-11-27): nothing scans for demo records at boot, so never run `db/seed-demo.ts` against an alpha database. A screenshot of fake results circulating out of context is the fastest way to lose institutional credibility (`15` §7).
 
 ## 25.2 Topology
+
+> **Hosting decided on 2026-12-25: Vercel, Supabase and Clerk.** See the
+> [target architecture](architecture/TARGET_ARCHITECTURE.md). The topology and host
+> comparison in §25.2 to §25.3 are the 2026-08 planning record and are no longer the plan.
 
 ```
 ┌──────────────────────┐
@@ -133,27 +137,48 @@ Client-side variables are prefixed `VITE_` and contain **no secrets**; a build-t
 
 **`INGESTION_ENABLED` defaults to off in every environment.** Combined with the per-source `enabled` flag and the robots constraint (`09` §9.7), three independent things must be true before any external request is made. This is deliberate belt-and-braces on the highest-consequence external behaviour.
 
-### 25.4.1 HOST — a security control, not a convenience (M5A)
+### 25.4.1 HOST, OPERATOR_TOKEN and the deployed-environment guard
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `HOST` | `127.0.0.1` | The interface the API binds to |
-| `ALLOW_PUBLIC_BIND` | unset | Deliberate override for a deployment that authenticates the private routes some other way |
+| `HOST` | `127.0.0.1` | The interface the API binds to. The Dockerfile sets `0.0.0.0` |
+| `OPERATOR_TOKEN` | unset | **SECRET.** Bearer credential for announcement entry and publication. Unset: those routes are not mounted (404). Minimum 32 characters, generated |
 | `DOCUMENT_STORAGE_ROOT` | `./.local-storage` | Object-store root. Must be outside the repository and outside any served directory |
 
-Stage 1 has no authentication, so the private document routes are
-unauthenticated by design. The bind address is what keeps them off the network,
-and **CORS is not a substitute** — it is a browser policy that `curl` ignores.
+The bind address **used to be** the security control (`ALLOW_PUBLIC_BIND`,
+§13.4a): unauthenticated operator writes were kept off the network by binding
+loopback. It no longer is. No route is unauthenticated — operator writes need
+`OPERATOR_TOKEN`, `/api/v1/me` needs a Supabase session, the rest are public
+reads — so binding publicly is safe, and `ALLOW_PUBLIC_BIND` no longer exists.
+**CORS is still not a control**: it is a browser policy that `curl` ignores.
 
-`assertSafeExposure()` runs before the server listens and **refuses to start**
-on a non-loopback `HOST` unless `ALLOW_PUBLIC_BIND=true` is set on purpose. A
-misconfiguration is therefore a loud startup failure, consistent with how the
-rest of §25.4 treats configuration.
+`assertSafeExposure()` runs before the server listens. In `APP_ENV=staging` or
+`alpha` it **refuses to start** unless `WEB_ORIGIN` is set explicitly and every
+origin in it is `https://` — the `http://localhost:5173` default would silently
+refuse the real web app. The Android app's origin, `https://localhost`,
+qualifies. Staging and Android setup: `docs/48_STAGING_AND_ANDROID.md`.
 
-**Production must set `HOST` explicitly** rather than inheriting a default. The
-loopback default is correct for local and experimental use; it is not a
-deployment strategy, and silently assuming localhost in production would hide a
-decision that ought to be made.
+The same guard refuses `DOCUMENT_AI_REQUIRE_ZDR=false`, and, when Clerk is the
+authority, an empty `CLERK_AUTHORIZED_PARTIES` or any non-`https://` party.
+
+**`APP_ENV` is read in exactly two places:** this guard (`staging`, `alpha`) and
+the startup log line. It switches nothing else — no data, jobs, logging level,
+flags or authentication path. Accepted values are `local`, `test`,
+`experimental`, `staging`, `alpha`; anything else (including `production`, which
+is "future, not defined" above) fails at load. **A production build
+(`NODE_ENV=production`, set by the Dockerfile) must run as `APP_ENV=alpha` or
+`staging`**, or the API refuses to start: an unset value (`local`) or `local` /
+`experimental` copied from an example file can no longer skip the guard. This
+applies to every `loadConfig()` entry point (the server, `db/migrate.ts`,
+`db/seed.ts`), so a migration run in a production environment needs `APP_ENV`
+too. To run the image locally, set `NODE_ENV=development`.
+
+**`alpha` is the public release** and must use a Clerk **production** instance:
+the guard refuses `sk_test_`/`pk_test_` keys in `alpha` (staging may use them).
+
+Residual: a deployment that uses neither the Dockerfile's `NODE_ENV=production`
+nor `APP_ENV=staging|alpha` still runs unguarded; the deploy checklist
+(`docs/49`) is what covers it.
 
 ### 25.4.2 The OCR worker process (M5A.3)
 
@@ -361,11 +386,11 @@ default.
 announcement source — the gate is terms status in the database, not
 configuration, so it cannot be opened by editing an environment (§14.15).
 
-### The loopback boundary
+### The operator boundary
 
-`POST /announcements/entry` and `/publish` are reachable only from the machine
-running the API. **Any deployment that puts a proxy in front of the API must not
-forward these paths**, exactly as for the document routes.
+`POST /announcements/entry` and `/publish` require `OPERATOR_TOKEN` and do not
+exist without it (§25.4.1). *Originally loopback-only; superseded by the token
+in the deployment-readiness change.*
 
 ## 25.14 M8 deployment notes
 
@@ -395,10 +420,9 @@ else works. That is the first thing to check if a hosted paper looks blank.
 
 ### The loopback boundary
 
-Unchanged. The document routes — import, process, extract, review — stay
-reachable only from the machine running the API, and any proxy in front of the
-API must not forward them. The three library reads and the file route are the
-public surface M8 adds.
+*Historical.* The document routes — import, process, extract, review — were
+reachable only from the machine running the API. They are no longer mounted by
+the API at all (§13.4a); the library reads are the public surface.
 
 ## 25.15 M9 deployment — the student cloud
 
@@ -406,6 +430,7 @@ public surface M8 adds.
 
 | Variable | Secret? | Effect |
 |---|---|---|
+| `VITE_ACCOUNTS` | Public | `on` gives the build accounts. Anything else is the account-free V1, which ignores the sign-in keys (docs/32) |
 | `VITE_SUPABASE_URL` | Public | Browser: which project to authenticate against |
 | `VITE_SUPABASE_ANON_KEY` | Public | Browser: the publishable key. Reaches only RLS-protected tables, only as whoever is signed in |
 | `SUPABASE_URL` | Public | API: the issuer a token must carry, and where the JWKS lives |
