@@ -71,8 +71,8 @@ export function LocalBackupCard({
     setSaving(true);
     setError(null);
     try {
-      await saveBackupFile(scope);
-      toast('Backup file saved', { tone: 'success' });
+      const name = await saveBackupFile(scope);
+      if (name !== null) toast(`Backup file saved: ${name}`, { tone: 'success' });
     } catch (failure) {
       setError(
         failure instanceof BackupError

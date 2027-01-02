@@ -146,3 +146,8 @@ app's first-party data to be deleted, but a Safari tab is subject to its
 seven-day rule. The Android app is a Capacitor WebView whose storage is
 app-private and not OS-backed-up (`allowBackup="false"`), so uninstalling
 removes it.
+
+The WebView drops downloads without an error, so in the Android app
+`BackupFilePlugin` opens Android's own save screen and reports success only after
+reading the file back. The file is the same as on the web. It belongs to the
+student and stays after the app is uninstalled.

@@ -105,7 +105,7 @@ export const V1_TERMS: Terms = {
 };
 
 export const V1_PRIVACY_POLICY: Terms = {
-  version: 'v1-account-free-draft.2',
+  version: 'v1-account-free-draft.3',
   effectiveDate: null,
   title: 'GradTools Privacy Policy',
   intro:
@@ -199,8 +199,8 @@ export const V1_PRIVACY_POLICY: Terms = {
       body: [
         'The Android app carries its own copy of GradTools, so opening it does not contact Vercel. Your records are kept in the app’s private storage on your phone, not in your browser. The app and the website do not share records.',
         'If you turn on low-attendance alerts, the phone shows a notification that names the course. The alert is made on the phone. Recent Android versions ask before the app may show notifications, and you can turn them off in Android’s settings.',
-        'The app is set so that Android does not include its data in cloud backups. Moving to a new phone with a transfer tool may still copy it. The app cannot save a backup file yet.',
-        'Delete all my data, clearing the app’s storage in Android’s settings, or uninstalling the app removes your records from the phone.',
+        'The app is set so that Android does not include its data in cloud backups. Moving to a new phone with a transfer tool may still copy it. Save backup file writes the file where you choose, on the phone or in an app such as an online drive. If you choose an online drive, its provider receives the file.',
+        'Delete all my data, clearing the app’s storage in Android’s settings, or uninstalling the app removes the records kept in the app. Backup files you saved stay where you put them until you delete them.',
         'Android and the web component the app uses come from Google and your phone’s maker, and work under their own privacy notices.',
         '[Where the app can be downloaded and what that place receives: to be completed before release.]',
       ],

@@ -7,6 +7,15 @@ import { clear, get, keys, set } from 'idb-keyval';
 import { DeleteDeviceDataCard } from '../src/features/auth/DeleteDeviceDataCard.js';
 import { deleteAllDeviceData, writeValue } from '../src/repositories/local/store.js';
 
+const native = vi.hoisted(() => ({
+  choose: vi.fn<(options: { name: string }) => Promise<{ chosen: boolean }>>(),
+  write: vi.fn<(options: { data: string }) => Promise<{ name: string }>>(),
+}));
+vi.mock('@capacitor/core', async (original) => ({
+  ...(await original<object>()),
+  registerPlugin: () => native,
+}));
+
 const LOCAL = ['gradtools:v1:theme', 'gradtools:haptics', 'sb-synthetic-auth-token', '__clerk_env'];
 
 beforeEach(async () => {
@@ -23,6 +32,8 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  native.choose.mockReset();
+  native.write.mockReset();
 });
 
 const openDialog = async () => {
@@ -77,10 +88,37 @@ describe('Delete all my data', () => {
     expect(onDeleted).not.toHaveBeenCalled();
   });
 
-  it('does not offer a backup in the Android app, which cannot save one', async () => {
+  it.each([
+    [
+      'says where once Android has written the file',
+      true,
+      () => Promise.resolve({ name: 'b (1).json' }),
+      /saved as b \(1\)\.json/,
+    ],
+    [
+      'claims nothing when the save screen is closed',
+      false,
+      () => Promise.reject(new Error('not reached')),
+      /The file holds your records/,
+    ],
+    [
+      'says so when the file was not written',
+      true,
+      () => Promise.reject(new Error('disk full')),
+      /was not saved/,
+    ],
+  ])('in the Android app, the backup %s', async (_, chosen, write, message) => {
     vi.stubGlobal('Capacitor', { isNativePlatform: () => true });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click');
+    native.choose.mockResolvedValue({ chosen });
+    native.write.mockImplementation(write);
     await openDialog();
-    expect(screen.queryByRole('button', { name: /backup/i })).toBeNull();
-    expect(screen.getByText(/cannot save a backup file yet/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Save a backup first' }));
+    await waitFor(() => expect(native.choose).toHaveBeenCalledOnce());
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(native.write).toHaveBeenCalledTimes(chosen ? 1 : 0);
+    if (chosen) expect(native.write.mock.calls[0]?.[0].data).toContain('gradtools-local-backup');
+    expect(click).not.toHaveBeenCalled();
+    expect(await keys()).toHaveLength(3);
   });
 });

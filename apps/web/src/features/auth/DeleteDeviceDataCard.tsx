@@ -14,8 +14,8 @@ import { ConfirmDialog } from '../../components/ui/dialog.js';
 import { Callout } from '../../components/ui/feedback.js';
 import { Checkbox } from '../../components/ui/field.js';
 import { SectionTitle } from '../../components/ui/page.js';
-import { NO_BACKUP_IN_APP, canSaveBackupFile, saveBackupFile } from '../../lib/backup-file.js';
-import { clearNativeTheme } from '../../lib/system-appearance.js';
+import { saveBackupFile } from '../../lib/backup-file.js';
+import { clearNativeTheme, isNativeApp } from '../../lib/system-appearance.js';
 import { clearShownNotifications } from '../../lib/system-notifications.js';
 import { anyAccountHoldsRecords, deleteAllDeviceData } from '../../repositories/local/store.js';
 
@@ -46,6 +46,7 @@ export function DeleteDeviceDataCard({
   const [understood, setUnderstood] = useState(false);
   const [accountRecords, setAccountRecords] = useState(false);
   const [backup, setBackup] = useState<'none' | 'saving' | 'saved' | 'failed'>('none');
+  const [fileName, setFileName] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -108,35 +109,34 @@ export function DeleteDeviceDataCard({
             does not include them.
           </Callout>
         )}
-        {canSaveBackupFile() ? (
-          <div className="mt-4">
-            <Button
-              icon={<Download />}
-              loading={backup === 'saving'}
-              disabled={deleting}
-              onClick={() => {
-                setBackup('saving');
-                void saveBackupFile(null).then(
-                  () => setBackup('saved'),
-                  () => setBackup('failed'),
-                );
-              }}
-            >
-              Save a backup first
-            </Button>
-            <p role="status" className="mt-2 text-[12px] text-ink-3">
-              {backup === 'saved'
-                ? 'Backup file created. Check that it is in your downloads before you continue.'
-                : backup === 'failed'
-                  ? 'The backup file could not be created. Nothing was deleted.'
-                  : 'The file holds your records, not your theme and other settings. It is not encrypted.'}
-            </p>
-          </div>
-        ) : (
-          <Callout tone="warning" className="mt-4">
-            {NO_BACKUP_IN_APP} If you continue, these records are gone for good.
-          </Callout>
-        )}
+        <div className="mt-4">
+          <Button
+            icon={<Download />}
+            loading={backup === 'saving'}
+            disabled={deleting}
+            onClick={() => {
+              setBackup('saving');
+              void saveBackupFile(null).then(
+                (name) => {
+                  setBackup(name === null ? 'none' : 'saved');
+                  setFileName(name);
+                },
+                () => setBackup('failed'),
+              );
+            }}
+          >
+            Save a backup first
+          </Button>
+          <p role="status" className="mt-2 text-[12px] text-ink-3">
+            {backup === 'saved'
+              ? isNativeApp()
+                ? `Backup file saved as ${fileName ?? ''} in the place you chose.`
+                : 'Backup file created. Check that it is in your downloads before you continue.'
+              : backup === 'failed'
+                ? 'The backup file was not saved. Nothing was deleted.'
+                : 'The file holds your records, not your theme and other settings. It is not encrypted.'}
+          </p>
+        </div>
         <div className="mt-4 flex items-start gap-3">
           <Checkbox
             id="delete-understood"
